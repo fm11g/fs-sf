@@ -47,8 +47,8 @@ export default function Shell({ me, children }: { me: Me; children: React.ReactN
             <Link key={n.href} href={n.href} className={(n.href === '/admin' ? path === '/admin' || path.startsWith('/admin/contents') : path.startsWith(n.href)) ? 'on' : ''}>{n.label}</Link>
           ))}
           {me.role === 'owner' && <>
-            <Link href="/policy" target="_blank">정보글 사이트 ↗</Link>
-            <Link href="/l/today" target="_blank">오늘의 랜딩 ↗</Link>
+            <a href="/out/info" target="_blank" rel="noreferrer">정보글 사이트 ↗</a>
+            <a href="/out/landings" target="_blank" rel="noreferrer">오늘의 랜딩 ↗</a>
           </>}
           <div className="acct">
             <span title={me.username || me.email}>{me.name || me.username || me.email.split('@')[0]} <small className={`role ${me.role}`}>{me.role === 'owner' ? '대표' : '직원'}</small></span>
