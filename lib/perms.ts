@@ -14,6 +14,7 @@ export const BLOCKS: Block[] = [
   { key: 'metrics', label: '작업 효율', group: '화면', href: '/admin/metrics', desc: '단계별 시간·재작업률 + API 사용량(플랫폼·모델·토큰·비용) · 이 권한이 없으면 작업대에서도 비용은 숨김' },
   { key: 'styles', label: '영상 스타일', group: '화면', href: '/admin/styles', desc: '보기: 스타일 프리셋 · 작업: 캡처·링크로 스타일 만들기·기본 스타일 지정' },
   { key: 'references', label: '참고 영상', group: '화면', href: '/admin/references', desc: '보기: 분석 결과 · 작업: 영상 추가·학습 설정·이 영상처럼 만들기' },
+  { key: 'script_samples', label: '대사 샘플', group: '화면', href: '/admin/script-samples', desc: '보기: 참고 대사 샘플 · 작업: 샘플 저장 · 수정 · 기본 적용 지정' },
   { key: 'sop', label: 'SOP · AI 제어', group: '화면', href: '/admin/sop', desc: '보기: SOP 읽기 · 작업: SOP 수정·학습 반영' },
   { key: 'landing_tpl', label: '랜딩 템플릿', group: '화면', href: '/admin/landing', desc: '보기/작업: 랜딩 HTML 템플릿 + 실제 사례(후기) 목록' },
   { key: 'leads', label: '신청 내역', group: '화면', href: '/admin/leads', desc: '개인정보가 포함됩니다' },

@@ -13,6 +13,9 @@ import UsagePanel from '../../UsagePanel';
 import RenderProgress from './RenderProgress';
 import StopBar from './StopBar';
 import SiteBox from './SiteBox';
+import ResearchView from './ResearchView';
+import SamplePicker from './SamplePicker';
+import { pickBrief } from '@/lib/research-picks';
 import { AssetLibrary, FeedbackAttach } from './Attachments';
 import type { Asset } from '@/lib/assets-client';
 
@@ -302,6 +305,8 @@ export default function Workbench({ params }: { params: { id: string } }) {
             </div>
           )}
 
+          {sel === 'script' && <SamplePicker c={c} mayWork={mayWork} onRerun={(fb) => run(fb)} onChanged={load} />}
+
           {/* 산출물 */}
           {def.kind === 'ai' && (
             <div className="card">
@@ -314,7 +319,16 @@ export default function Workbench({ params }: { params: { id: string } }) {
                 <table><tbody>{(c.script?.scenes || []).map((s) => <tr key={s.id}><td className="mute">{s.id}</td><td>{s.narration}</td><td className="mute">{s.captions.join(' / ')}</td></tr>)}</tbody></table>
               )}
               {output != null && !edit && sel === 'landing' && <p><a href={`/l/${c.slug}?preview=1`} target="_blank">공장 템플릿 미리보기 ↗</a>{(c as any).site_landing?.url && <> · <a href={(c as any).site_landing.url} target="_blank">홈페이지 오늘의 랜딩 ↗</a></>}</p>}
-              {output != null && !edit && sel !== 'script' && sel !== 'design' && <Readable value={sel === 'post' ? { ...output, body_markdown: undefined } : output} />}
+              {output != null && !edit && sel === 'research' && (
+                <ResearchView c={c} r={output} state={row.state} mayWork={mayWork}
+                  onApproveGo={approveAndGo}
+                  onRerun={(pk) => act('run', async () => {
+                    await api(`/api/contents/${c.id}`, { topic: pk.topic }, 'PATCH');
+                    setRunAt(Date.now());
+                    try { await api('/api/pipeline/research', { contentId: c.id, feedback: `${pickBrief(pk)}\n이전 조사 주제는 버리고 이 후보 기준으로 program · facts · candidates 를 새로 작성.` }); } finally { setRunAt(null); }
+                  })} />
+              )}
+              {output != null && !edit && sel !== 'script' && sel !== 'design' && sel !== 'research' && <Readable value={sel === 'post' ? { ...output, body_markdown: undefined } : output} />}
               {output != null && !edit && sel === 'post' && <pre className="md">{output.body_markdown}</pre>}
             </div>
           )}

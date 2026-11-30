@@ -56,9 +56,9 @@ const assetBlock = (assets?: Ctx['assets']) => assets?.length
   ? `\n\n## 첨부 자료 (운영자가 올린 파일 — 영상은 footage 장면이나 media 로 넣을 수 있음)\n${assets.map((a) => `- [${a.kind === 'video' ? '영상' : '이미지'} #${a.id}] ${a.name || ''}${a.note ? ` — ${a.note}` : ''} · url: ${a.url}`).join('\n')}`
   : '';
 const revise = (prev: any, feedback?: string | null) =>
-  feedback
-    ? `\n\n## 재작업 지시 (최우선 반영)\n${feedback}\n\n## 이전 산출물 (지시와 무관한 부분은 유지)\n${J(prev)}`
-    : '';
+  !feedback ? ''
+    : prev == null ? `\n\n## 운영자 지시 (최우선 반영)\n${feedback}`
+    : `\n\n## 재작업 지시 (최우선 반영)\n${feedback}\n\n## 이전 산출물 (지시와 무관한 부분은 유지)\n${J(prev)}`;
 
 type Ctx = { s: Settings; c: any; prev?: any; feedback?: string | null; assets?: { id: number; kind: string; url: string; name?: string; note?: string }[]; recentTopics?: string[]; slots?: any[]; brief?: string; cases?: any[]; casePositions?: number; style?: { key: string; name: string; style: StyleSpec } };
 
@@ -77,7 +77,7 @@ ${c.topic ? `지정 주제/힌트: "${c.topic}" — 이 주제로 조사합니�
 
 JSON 스키마:
 {
-  "candidates": [{ "topic": "", "why": "", "score": 0, "status": "접수중 | 접수예정", "deadline_iso": "YYYY-MM-DD 또는 빈 문자열(상시 · 예산 소진 시)" }],
+  "candidates": [{ "topic": "숏폼 주제 한 줄", "program": "공고 이름", "agency": "운용 기관", "amount": "한도 요약", "why": "왜 지금 · 누구에게 (40자 안팎)", "score": 0, "status": "접수중 | 접수예정", "deadline_iso": "YYYY-MM-DD 또는 빈 문자열(상시 · 예산 소진 시)", "url": "공고 원문 주소", "selected": false }],
   "topic": "선택한 주제 한 줄",
   "topic_category": "${DIMENSIONS.topic_category.values.join(' | ')} 중 하나",
   "angle": "왜 지금 이 사장님들이 봐야 하는지",
@@ -87,7 +87,7 @@ JSON 스키마:
   "risk_notes": ["확인 안 된 사항·주의점"],
   ${AI_NOTES}
 }
-candidates 는 3개.${ctx.brief || ''}${revise(prev, feedback)}`; },
+candidates 는 서로 다른 공고 3개. 그중 이번에 조사한 topic 과 같은 후보 하나에 "selected": true (운영자가 화면에서 나머지 후보도 골라 따로 진행할 수 있으니 각 후보의 공고 · 마감 · 원문 주소를 정확히). score 는 0~100 (시의성 · 타깃 적합 · 신청 가능성).${ctx.brief || ''}${revise(prev, feedback)}`; },
 
   plan: (ctx) => { const { s, c, prev, feedback } = ctx; return `조사: ${J(c.research)}
 

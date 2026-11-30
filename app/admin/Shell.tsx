@@ -14,6 +14,7 @@ const NAV: { href: string; label: string; block: string; ext?: boolean }[] = [
   { href: '/admin/program-changes', label: '공고 변경 확인', block: 'board' },
   { href: '/admin/channels', label: '채널 성과', block: 'channels' },
   { href: '/admin/metrics', label: '작업 효율', block: 'metrics' },
+  { href: '/admin/script-samples', label: '대사 샘플', block: 'script_samples' },
   { href: '/admin/sop', label: 'SOP · AI 제어', block: 'sop' },
   { href: '/admin/models', label: 'AI 모델', block: 'settings' },
   { href: '/admin/usage', label: 'API 사용량', block: 'metrics' },

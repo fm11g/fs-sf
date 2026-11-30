@@ -3,6 +3,7 @@ import { StopError, watchStep } from './stop';
 import { limitsOf } from './limits';
 import { NEWS_ROLE_LAYOUT, NEWS_ROLES } from './motion-guide';
 import { markUsed, referenceBlock } from './references';
+import { markSamplesUsed, sampleBlock, samplesFor } from './script-samples';
 import { ask, type Usage } from './llm';
 import { USER, buildSystem, reviewPrompt } from './prompts';
 import { sbAdmin } from './supabase/server';
@@ -196,7 +197,7 @@ export function lint(step: StepKey, out: any, c: any, s: Settings, extra: { slot
 const hasError = (c: Check[]) => c.some((x) => x.level === 'error');
 
 // ── 생성: 준비(prepare) → LLM 또는 에이전트 → 마무리(finalize) ─────────
-type Prep = { system: string; prompt: string; webSearch: boolean; maxTokens: number; slots?: any[]; tpl?: any; refs?: number[]; refVideos?: number[]; cases?: LandingCase[]; casePos?: Record<number, CaseField[]>; style?: StyleRow; assets?: { id: number; kind: string; url: string; name?: string; note?: string }[]; images?: string[] };
+type Prep = { system: string; prompt: string; webSearch: boolean; maxTokens: number; slots?: any[]; tpl?: any; refs?: number[]; refVideos?: number[]; samples?: number[]; cases?: LandingCase[]; casePos?: Record<number, CaseField[]>; style?: StyleRow; assets?: { id: number; kind: string; url: string; name?: string; note?: string }[]; images?: string[] };
 type Gen = { output: any; notes: any; usage: Usage; slots?: any[]; provider?: string; model?: string; tried?: any[]; input?: { system: string; prompt: string }; candidates?: number; pred_score?: number | null; judge?: any; refs?: number[] };
 
 /** 이 단계에서 모델(또는 에이전트)이 받을 지시문 전체 */
@@ -251,6 +252,13 @@ async function prepare(step: StepKey, c: any, s: Settings, sop: Sop, feedback?: 
     prep.prompt += fs.text;
     prep.refs = fs.ids;
   } catch { /* 예시 없음 */ }
+  // 참고 대사 샘플: 고른 샘플(없으면 기본 적용 샘플)의 말투 · 리듬대로
+  if (step === 'script') {
+    try {
+      const list = await samplesFor(c);
+      if (list.length) { prep.prompt += sampleBlock(list); prep.samples = list.map((x) => x.id); }
+    } catch { /* 019 마이그레이션 전 */ }
+  }
   // 참고 영상 학습: "이 영상처럼 만들기" 콘텐츠면 그 영상, 아니면 학습에 켠 참고 영상들의 재현 규칙
   try {
     const rb = await referenceBlock(step, c);
@@ -398,6 +406,7 @@ async function generate(step: StepKey, c: any, s: Settings, sop: Sop, feedback?:
   const res = ok[pick];
   const gen = await finalize(step, c, s, res.data, prep);
   if (prep.refVideos?.length) markUsed(prep.refVideos).catch(() => {});
+  if (prep.samples?.length) markSamplesUsed(prep.samples).catch(() => {});
   const pred = judge?.scores?.find((x: any) => x.i === pick)?.score ?? null;
   return {
     ...gen, usage: add(gen.usage, usage), provider: res.provider, model: res.model, tried: res.tried,
@@ -410,6 +419,8 @@ async function generate(step: StepKey, c: any, s: Settings, sop: Sop, feedback?:
 async function review(step: StepKey, c: any, s: Settings, sop: Sop, output: any, checks: Check[]) {
   const inputs = Object.fromEntries(await Promise.all(stepDef(step).deps.map(async (d) => [d, await getOutput(d, c)])));
   if (step === 'offer') (inputs as any).available_offers = s.offers;
+  // 대사 검수: 참고 샘플의 말투 · 리듬을 따랐는지도 봄
+  if (step === 'script') { try { const sm = await samplesFor(c); if (sm.length) (inputs as any).reference_samples = sm.map((x) => ({ title: x.title, note: x.note, body: x.body })); } catch { /* 없음 */ } }
   const res = await ask<any>({ ...reviewPrompt(s, step, sop, inputs, output, checks), maxTokens: 4000, chain: s.llm_chain, task: 'review', meta: { contentId: c.id, step } });
   if (hasError(checks)) res.data.verdict = 'revise';
   return res;

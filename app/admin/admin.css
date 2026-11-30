@@ -191,3 +191,52 @@
 #tpf-admin .perf-links{display:flex;gap:6px;flex-wrap:wrap}
 #tpf-admin .perf-links a{font-size:12px;padding:2px 8px;border-radius:999px;background:#eef2ff;color:var(--pri);text-decoration:none;white-space:nowrap}
 #tpf-admin .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;background:#eef2ff;color:#33415c;white-space:nowrap}
+
+/* ── 01 조사 결과 보기 ── */
+#tpf-admin .rv h3{margin:8px 0 4px;font-size:19px;line-height:1.4}
+#tpf-admin .rv h4{margin:14px 0 8px;font-size:14px}
+#tpf-admin .rv .pill.st{background:#e6f7ef;color:#14845b}
+#tpf-admin .rv .pill.st.soon,#tpf-admin .rv .pill.cur{background:#e8eeff;color:#1739a6}
+#tpf-admin .rv .pill.dd{background:#0b1b3f;color:#fff}
+#tpf-admin .rv .pill.dd.soon{background:#c0392b}
+#tpf-admin .rv .pill.dd.past{background:#9aa3b5}
+#tpf-admin .rv-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media (max-width:900px){#tpf-admin .rv-grid{grid-template-columns:1fr}}
+#tpf-admin .rv-kv{width:100%;font-size:13.5px}
+#tpf-admin .rv-kv th{width:84px;text-align:left;color:#6b7594;font-weight:600;vertical-align:top;padding:6px 8px 6px 0}
+#tpf-admin .rv-kv td{padding:6px 0;line-height:1.55}
+#tpf-admin .rv-kv ul{margin:0;padding-left:16px}
+#tpf-admin .rv-facts{margin:0;padding-left:18px;font-size:13.5px;line-height:1.6;display:grid;gap:4px}
+#tpf-admin .rv-risk{margin:0;padding-left:18px;font-size:13px;color:#8a6100}
+#tpf-admin .rv-kw{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#tpf-admin .rv-kw span{font-size:12px;padding:2px 8px;border-radius:999px;background:#f1f3f9;color:#4a5578}
+#tpf-admin .rv-cands{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:1000px){#tpf-admin .rv-cands{grid-template-columns:1fr}}
+#tpf-admin .rv-cand{position:relative;display:flex;flex-direction:column;gap:6px;padding:14px 14px 12px 14px;border:1.5px solid #e3e7f1;border-radius:14px;background:#fff;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+#tpf-admin .rv-cand:hover{border-color:#b9c6ee}
+#tpf-admin .rv-cand.on{border-color:#1739a6;box-shadow:0 0 0 3px rgba(23,57,166,.12)}
+#tpf-admin .rv-cand.past{opacity:.55;cursor:not-allowed}
+#tpf-admin .rv-cand input{position:absolute;top:14px;right:14px;width:18px;height:18px}
+#tpf-admin .rv-cand-top{display:flex;flex-wrap:wrap;gap:6px;padding-right:26px}
+#tpf-admin .rv-cand b{font-size:15px;line-height:1.45}
+#tpf-admin .rv-cand p{margin:0;font-size:13px;line-height:1.55;color:#33415c}
+#tpf-admin .rv-amt{font-size:13px;font-weight:700;color:#14845b}
+#tpf-admin .rv-cand-foot{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px}
+#tpf-admin .rv-score{position:relative;display:inline-flex;align-items:center;gap:6px;width:110px;height:8px;border-radius:99px;background:#eef1f7;font-size:0}
+#tpf-admin .rv-score i{display:block;height:100%;border-radius:99px;background:#1739a6}
+#tpf-admin .rv-act{margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border-radius:12px;background:#f6f8fd}
+#tpf-admin .rv-made{margin-top:10px;padding:12px 14px;border-radius:12px;background:#f2fbf6}
+#tpf-admin .rv-made ul{margin:6px 0 0;padding-left:18px;line-height:1.8}
+
+/* ── 대사 샘플 ── */
+#tpf-admin .ss-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:1000px){#tpf-admin .ss-grid{grid-template-columns:1fr}}
+#tpf-admin .ss-card{margin:0;display:flex;flex-direction:column;gap:6px}
+#tpf-admin .ss-card.off{opacity:.55}
+#tpf-admin .ss-body{margin:4px 0;padding:10px 12px;border-radius:10px;background:#f6f8fd;font-family:inherit;font-size:13.5px;line-height:1.7;white-space:pre-wrap;max-height:220px;overflow:auto}
+#tpf-admin .sp-box{display:flex;flex-direction:column;gap:8px}
+#tpf-admin .sp-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}
+#tpf-admin .sp-item{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border:1.5px solid #e3e7f1;border-radius:12px;cursor:pointer;background:#fff}
+#tpf-admin .sp-item.on{border-color:#1739a6;box-shadow:0 0 0 3px rgba(23,57,166,.1)}
+#tpf-admin .sp-item input{width:16px;height:16px;margin-top:2px}
+#tpf-admin .sp-item small{display:block;color:#6b7594;font-size:12px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px}
