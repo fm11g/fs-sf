@@ -132,7 +132,7 @@ export async function analyzeChannels(o: { warnings?: string[]; reanalyze?: bool
       const db_line = ls ? `DB ${ls.total}건 (유튜브 ${bc.youtube || 0} · 인스타 ${bc.instagram || 0} · 검색·정보글 ${(bc.seo || 0) + (bc.blog || 0) + (bc.naver || 0)} · 기타 ${Math.max(0, ls.total - (bc.youtube || 0) - (bc.instagram || 0) - (bc.seo || 0) - (bc.blog || 0) - (bc.naver || 0))})` : 'DB 미연동';
       const note = `채널 성과 ★${score.toFixed(1)} — ${db_line} / ` + linked.map((p: any) => `${p.platform === 'youtube' ? '유튜브' : '인스타'} DB ${p.leads ?? '-'}·조회 ${p.metrics?.views ?? '-'}·좋아요 ${p.metrics?.likes ?? '-'}·공유 ${p.metrics?.shares ?? '-'}·댓글 ${p.metrics?.comments ?? '-'}·구독 +${p.metrics?.subs_gained ?? '-'}${p.comment_analysis?.summary ? ` (${p.comment_analysis.summary})` : ''}`).join(' / ');
       // 신청으로 이어지는 단계(이벤트·랜딩·정보글)까지 함께 학습
-      for (const step of ['plan', 'script', 'copy', 'offer', 'landing', 'post'] as const) {
+      for (const step of ['plan', 'script', 'copy', 'landing', 'post'] as const) {
         try { if (await recordPerformanceRating(step, cid, score, tags, note.slice(0, 600))) learned++; } catch { /* 산출물 없음 */ }
       }
     }

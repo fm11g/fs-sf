@@ -186,15 +186,16 @@ JSON 스키마:
 }
 objections 는 2~3개.${revise(prev, feedback)}`,
 
-  landing: ({ c, prev, feedback, slots, cases, casePositions }) => `오늘 숏폼의 확정 대사와 이벤트에 맞게 랜딩페이지 문구를 교체합니다. 목표는 신청 전환입니다.
+  landing: ({ s, c, prev, feedback, slots, cases, casePositions }) => `오늘 숏폼의 확정 대사에 바로 이어지게 랜딩페이지 문구를 교체합니다. 목표는 신청 전환(내 조건으로 가능한지 무료 확인)입니다. 별도 이벤트 · 경품은 없습니다 — 영상에서 본 공고를 "내 사업장도 되는지" 확인하게 만드는 것이 전부입니다.
 조사: ${J(c.research)}
 확정 대사: ${J(c.script?.scenes?.map((x: any) => x.narration))}
-이벤트: ${J(c.offer)}
+제공 가능한 것(이 안에서만): ${s.offers || '무료 자금 진단 · 내 조건으로 가능한지 확인'}
+공고 마감(카운트다운 · 마감 문구 근거): ${c.research?.program?.deadline || c.research?.program?.deadline_iso || '없음 — 마감 문구를 쓰지 않음'}
 
 슬롯 목록 (key / 용도 / 최대 글자수 / 현재 문구 — 현재 문구의 길이·톤을 기준으로):
 ${(slots || []).map((x) => `- ${x.key} / ${x.label} / ${x.max ?? '제한없음'}자 / "${x.current}"`).join('\n')}
 
-용도가 "(선택)" 으로 시작하는 슬롯은 조사·대사·이벤트에 근거가 있을 때만 쓰고, 없으면 빈 문자열("")로 둡니다 (화면에서 자동으로 숨겨짐). 숫자·마감·수량 제한을 지어내지 마세요.
+용도가 "(선택)" 으로 시작하는 슬롯은 조사·대사에 근거가 있을 때만 쓰고, 없으면 빈 문자열("")로 둡니다 (화면에서 자동으로 숨겨짐). 숫자·마감·수량 제한을 지어내지 마세요.
 용도의 "—" 뒤는 그 슬롯의 작성 지침입니다.
 
 ${cases?.length ? `
@@ -203,8 +204,9 @@ ${cases?.length ? `
 등록된 실제 사례:
 ${cases.map((x: any) => `- #${x.id} | ${x.industry}${x.years ? ` ${x.years}년차` : ''} | ${[x.fund_type, x.badge1, x.badge2].filter(Boolean).join(' · ')} | ${x.amount} | "${x.title}"${x.tags?.length ? ` | ${x.tags.join(',')}` : ''}`).join('\n')}
 ` : ''}
-홈페이지 '오늘의 랜딩'(todaypolicyfund.co.kr/today.html) 틀에 들어갈 글도 함께 씁니다(site): 배지 20자 이하, 헤드라인 2줄(각 16자 안팎, \n 으로 줄바꿈 · 영상 훅과 같은 단어), 서브 60자 안팎(영상 → 랜딩 이어지는 한 문장), 핵심 3개(각 30자 이하, 조사 근거 있는 것만).
-JSON 스키마: { "values": { "슬롯key": "문구" },${cases?.length ? ' "cases": [사례 id 순서],' : ''} "site": { "badge": "", "headline": "", "sub": "", "points": ["", "", ""] }, ${AI_NOTES} } — 모든 슬롯 key 를 포함합니다(선택 슬롯은 "" 가능).${revise(prev, feedback)}`,
+홈페이지 '오늘의 랜딩'(todaypolicyfund.co.kr/today.html) 틀에 들어갈 글도 함께 씁니다(site): 배지 20자 이하, 헤드라인 2줄(각 16자 안팎, \n 으로 줄바꿈 · 영상 훅과 같은 단어), 서브 60자 안팎(영상에서 본 공고 → 내 조건 확인으로 이어지는 한 문장), 핵심 3개(각 30자 이하, 조사 근거 있는 것만).
+홈페이지 신청 영역 글도 씁니다(site): cta(버튼 14자 이하, 행동+얻는 것 예: "내 조건 무료 확인") · form_title(16자 이하) · steps(신청 후 진행 3단계) · faq(망설이는 이유 2~3개와 답) · disclaimer(승인은 기관 심사로 결정된다는 유의 문구) · deadline_label(공고 마감 근거가 있을 때만, 예: "12월 28일 18시 접수 마감").
+JSON 스키마: { "values": { "슬롯key": "문구" },${cases?.length ? ' "cases": [사례 id 순서],' : ''} "site": { "badge": "", "headline": "", "sub": "", "points": ["", "", ""], "cta": "", "form_title": "", "steps": ["", "", ""], "faq": [{ "q": "", "a": "" }], "disclaimer": "", "deadline_label": "" }, ${AI_NOTES} } — 모든 슬롯 key 를 포함합니다(선택 슬롯은 "" 가능).${revise(prev, feedback)}`,
 
   design: ({ c, prev, feedback, style, assets }) => {
     const st = style?.style;
@@ -234,7 +236,7 @@ JSON 스키마:
 
   copy: ({ s, c, prev, feedback }) => `조사: ${J(c.research)}
 대본: ${J(c.script)}
-이벤트: ${J(c.offer)}
+신청 안내: 이벤트 없음. 링크에서 "내 조건으로 가능한지 무료 확인" (홈페이지 신청폼)
 기본 해시태그: ${s.default_hashtags.join(' ')}
 
 ${NATURAL_VOICE}
@@ -244,12 +246,12 @@ JSON 스키마:
   "youtube": {
     "title": "40자 이하, 끝에 #shorts",
     "title_options": ["대안 제목 2개"],
-    "description": "3~5줄 요약 + 이벤트 한 줄 + {LINK} + 해시태그",
+    "description": "3~5줄 요약 + 내 조건 무료 확인 안내 한 줄 + {LINK} + 해시태그",
     "tags": ["10개 이하"],
-    "comment": "고정 댓글용 3줄 이내: 핵심 1줄 + 이벤트 1줄 + {LINK}"
+    "comment": "고정 댓글용 3줄 이내: 핵심 1줄 + 내 조건 확인 안내 1줄 + {LINK}"
   },
   "instagram": {
-    "caption": "첫 줄 훅 + 본문 요약 + 이벤트 + '프로필 링크 또는 아래 주소 👉 {LINK}' + 해시태그 15개 이하",
+    "caption": "첫 줄 훅 + 본문 요약 + 내 조건 확인 안내 + '프로필 링크 또는 아래 주소 👉 {LINK}' + 해시태그 15개 이하",
     "first_comment": "행동 유도 + {LINK}"
   },
   ${AI_NOTES}
@@ -258,7 +260,7 @@ JSON 스키마:
   post: ({ s, c, prev, feedback }) => `오늘 숏폼과 같은 주제로 '${s.brand}' 사이트 정보글을 작성하세요.
 조사: ${J(c.research)}
 숏폼 대본: ${J(c.script?.scenes?.map((x: any) => x.narration))}
-이벤트: ${J(c.offer)}
+신청 안내: 이벤트 없음 — 글 끝에서 무료 자금 진단(내 조건으로 가능한지 확인)으로 연결
 
 이 글은 '${s.brand}' 홈페이지 「정책자금 정보」에 그대로 발행되고(검색 유입 → 신청), 글 처음에 ## 소제목으로 목차가 자동 생성됩니다.
 - 제목 32자 이내: 검색어(자금 이름·대상·핵심 혜택)를 앞쪽에. 숏폼 제목을 그대로 쓰지 말고 검색형으로
@@ -268,7 +270,7 @@ JSON 스키마:
 - ## 소제목 4~6개 (목차). 소제목만 읽어도 내용이 이해되게, 질문형·키워드형. 필요하면 ### 하위 소제목
 - 표 1개 이상 (조건·금리·한도·서류 비교 등 — 조사 산출물의 숫자만)
 - 이미지 자리 4개: ![대체텍스트](IMAGE_1) … ![대체텍스트](IMAGE_4) (대체텍스트에도 키워드)
-- 본문 끝 "## 참고 공고"에 출처 링크, 마지막 문단에서 이벤트를 소개하고 [무료 자금 진단 신청]({LINK}) — {LINK} 는 홈페이지 신청폼으로 바뀜
+- 본문 끝 "## 참고 공고"에 출처 링크, 마지막 문단에서 내 조건으로 가능한지 무료로 확인할 수 있다고 안내하고 [무료 자금 진단 신청]({LINK}) — {LINK} 는 홈페이지 신청폼으로 바뀜
 - faq 3~5개: 검색에서 실제로 묻는 질문 + 2~3문장 답 (조사 근거 안에서, 승인·한도 보장 금지)
 - thumb_query: 대표 이미지로 쓸 무료 사진(Pexels·Unsplash) 영문 검색어 2~4단어. 글 주제를 보여 주는 장면·사물 위주(예: "factory machinery", "shipping containers port", "financial documents calculator"), 사람 얼굴이 크게 나오는 장면·국기·화폐 클로즈업은 피함
 

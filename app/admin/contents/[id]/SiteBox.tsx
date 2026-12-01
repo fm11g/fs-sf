@@ -39,7 +39,7 @@ export default function SiteBox({ c, onDone }: { c: any; onDone: () => void }) {
         오늘의 랜딩: {c.site_landing?.url ? <a href={c.site_landing.url} target="_blank" rel="noreferrer">{c.site_landing.url}</a> : <span className="mute">아직 안 보냄 (업로드되면 자동)</span>}
         {c.site_landing?.deadline
           ? <span className="mute"> · 마감 {new Date(c.site_landing.deadline).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })} (카운트다운 · 지나면 홈페이지에서 사라짐)</span>
-          : c.site_landing?.url ? <span className="mute"> · 마감일 없음 → {c.site_landing.expiresAt ? new Date(c.site_landing.expiresAt).toLocaleDateString('ko-KR') : '21일'}까지 노출 · 이벤트(04)에 마감일을 넣으면 카운트다운</span> : null}
+          : c.site_landing?.url ? <span className="mute"> · 마감일 없음 → {c.site_landing.expiresAt ? new Date(c.site_landing.expiresAt).toLocaleDateString('ko-KR') : '21일'}까지 노출 · 조사(01) 공고 마감일이 있으면 카운트다운</span> : null}
       </p>
       {c.research?.program?.name && (
         <p style={{ margin: '6px 0' }}>

@@ -1,4 +1,5 @@
 /** 공정 정의 — 클라이언트/서버/문서 공용 (순서 = 현황판 컬럼 순서) */
+/** 'offer'(이벤트·오퍼)는 v39 에서 공정에서 뺌 — 예전 콘텐츠 호환용으로 타입에만 남김 */
 export type StepKey = 'research' | 'plan' | 'script' | 'offer' | 'landing' | 'design' | 'copy' | 'post' | 'render' | 'publish';
 
 export type StepDef = {
@@ -15,13 +16,12 @@ export const STEP_DEFS: StepDef[] = [
   { key: 'research', no: '01', label: '조사', kind: 'ai', deps: [], field: 'research', out: '주제·공고 사실·출처' },
   { key: 'plan', no: '02', label: '기획', kind: 'ai', deps: ['research'], field: 'plan', out: '훅·40초 구성안' },
   { key: 'script', no: '03', label: '40초 대사', kind: 'ai', deps: ['research', 'plan'], field: 'script', out: '내레이션·자막' },
-  { key: 'offer', no: '04', label: '이벤트·오퍼', kind: 'ai', deps: ['research', 'plan', 'script'], field: 'offer', out: '신청 유도 이벤트' },
-  { key: 'landing', no: '05', label: '랜딩 문구', kind: 'ai', deps: ['research', 'script', 'offer'], field: null, out: '슬롯별 문구(글자수 맞춤)' },
-  { key: 'design', no: '06', label: '디자인·모션', kind: 'ai', deps: ['plan', 'script'], field: 'design', out: '장면 그래픽·폰트·색' },
-  { key: 'copy', no: '07', label: '채널 카피', kind: 'ai', deps: ['research', 'script', 'offer'], field: 'copy', out: '제목·설명·댓글·캡션' },
-  { key: 'post', no: '08', label: 'SEO 정보글', kind: 'ai', deps: ['research', 'script', 'offer'], field: 'post', out: '사이트 정보글' },
-  { key: 'render', no: '09', label: '음성·자막·BGM·렌더', kind: 'worker', deps: ['script', 'design'], field: 'video_url', out: '40초 mp4·썸네일' },
-  { key: 'publish', no: '10', label: '업로드·공개', kind: 'worker', deps: ['render', 'copy', 'landing', 'post'], field: null, out: '유튜브·인스타·랜딩·정보글' },
+  { key: 'landing', no: '04', label: '랜딩 문구', kind: 'ai', deps: ['research', 'script'], field: null, out: '슬롯별 문구(글자수 맞춤)' },
+  { key: 'design', no: '05', label: '디자인·모션', kind: 'ai', deps: ['plan', 'script'], field: 'design', out: '장면 그래픽·폰트·색' },
+  { key: 'copy', no: '06', label: '채널 카피', kind: 'ai', deps: ['research', 'script'], field: 'copy', out: '제목·설명·댓글·캡션' },
+  { key: 'post', no: '07', label: 'SEO 정보글', kind: 'ai', deps: ['research', 'script'], field: 'post', out: '사이트 정보글' },
+  { key: 'render', no: '08', label: '음성·자막·BGM·렌더', kind: 'worker', deps: ['script', 'design'], field: 'video_url', out: '40초 mp4·썸네일' },
+  { key: 'publish', no: '09', label: '업로드·공개', kind: 'worker', deps: ['render', 'copy', 'landing', 'post'], field: null, out: '유튜브·인스타·랜딩·정보글' },
 ];
 
 export const STEP_KEYS = STEP_DEFS.map((d) => d.key);

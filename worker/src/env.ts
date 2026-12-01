@@ -62,7 +62,7 @@ export async function gateOf(step: string): Promise<string> {
   return data?.gate || 'manual';
 }
 export async function syncCurrent(contentId: string) {
-  const order = ['research', 'plan', 'script', 'offer', 'landing', 'design', 'copy', 'post', 'render', 'publish'];
+  const order = ['research', 'plan', 'script', 'landing', 'design', 'copy', 'post', 'render', 'publish'];
   const { data } = await db.from('steps').select('step, state').eq('content_id', contentId);
   const cur = order.find((k) => (data || []).find((r: any) => r.step === k)?.state !== 'approved') || 'done';
   await db.from('contents').update({ current_step: cur }).eq('id', contentId);

@@ -14,7 +14,7 @@ import type { StepKey } from './steps';
  *     "이 영상처럼 만들기"로 만든 콘텐츠는 그 영상 한 편을 강하게 따라감 (내용·문장은 베끼지 않음)
  *  5) 원하면 분석 규칙을 SOP 보완 제안으로 (기존 SOP 유지, 사람이 반영)
  */
-export const REF_STEPS: StepKey[] = ['research', 'plan', 'script', 'offer', 'design', 'copy'];
+export const REF_STEPS: StepKey[] = ['research', 'plan', 'script', 'design', 'copy'];
 const clip = (v: any, n: number) => { const s = typeof v === 'string' ? v : JSON.stringify(v ?? ''); return s.length > n ? s.slice(0, n) + '…' : s; };
 
 export function parseYoutubeId(url: string): string | null {

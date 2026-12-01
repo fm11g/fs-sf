@@ -15,7 +15,7 @@
    │
    ├─ 08 SEO 정보글: 검색형 제목 · 메타 설명 · 키워드 · ## 소제목(목차) · 표 · FAQ · {LINK}
    │
-   └─ 10 업로드 완료 → 워커가 /api/notify(published) → 공장 서버 siteSync()
+   └─ 09 업로드 완료 → 워커가 /api/notify(published) → 공장 서버 siteSync()
           ├─ POST 홈페이지관리자/api/integration/posts   → 「정책자금 정보」 notice-N.html
           │     목차(TOC) · FAQ(FAQPage) · Article/Breadcrumb/VideoObject JSON-LD · 쇼츠 임베드 · 하단 신청폼 · body data-short-code
           └─ POST 홈페이지관리자/api/integration/shorts  → data/shorts.json (go.html 목적지 = 그 정보글) + shorts 테이블
@@ -59,7 +59,7 @@
 | `events.html` 오늘의 이벤트 목록 (메뉴 '오늘의 이벤트') | 진행 중인 랜딩 카드 — 마감 임박 순 · 카드별 카운트다운 | 마감되면 카드가 사라짐 |
 
 - 업로드가 끝나면 공장이 정보글 → **오늘의 랜딩**(+ 조사한 공고를 진행 중인 정책자금으로) → 숏폼 등록 순서로 보냅니다.
-- 카운트다운 마감 = 04 이벤트 `deadline_iso` → 01 조사 `program.deadline_iso` → 마감 원문 해석(예: '2026.12.15 18:00', '12월 15일 오후 6시'). 마감일이 없으면 카운트다운 없이 21일 노출.
+- 카운트다운 마감 = 01 조사 `program.deadline_iso` → 마감 원문 해석(예: '2026.12.15 18:00', '12월 15일 오후 6시'). 마감일이 없으면 카운트다운 없이 21일 노출.
 - 숏폼 링크(go.html?c=코드)는 **마감 전엔 오늘의 랜딩**, 마감 후엔 정보글로 연결됩니다.
 - 공장 관리자 상단 **'정보글 사이트 ↗'** → 홈페이지 첫 화면, **'오늘의 랜딩 ↗'** → 홈페이지 이벤트 목록(events.html). 주소는 [설정 › 홈페이지 연동]에서 바꿀 수 있습니다(비우면 기본값).
 - 공장 `/l/슬러그`·`/l/today`·`/policy` 는 홈페이지 주소가 설정돼 있으면 홈페이지 오늘의 랜딩 · 정보글 목록으로 이동합니다(공장 템플릿 검수는 `/l/슬러그?preview=1`).

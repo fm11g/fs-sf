@@ -170,6 +170,12 @@ export function lint(step: StepKey, out: any, c: any, s: Settings, extra: { slot
     else if (Date.parse(dl) < Date.now()) err('마감일이 이미 지남 — 홈페이지 랜딩이 바로 마감 처리됩니다');
   }
   if (step === 'landing') {
+    // (이벤트 단계 없음) 홈페이지 오늘의 랜딩 카운트다운 = 공고 마감일
+    const dl = isoKst(c.research?.program?.deadline_iso) || parseDeadline(c.research?.program?.deadline);
+    if (!dl) warn('공고 마감일 없음 — 홈페이지 랜딩에 카운트다운 없이 21일 노출');
+    else if (Date.parse(dl) < Date.now()) err('공고 마감일이 이미 지남 — 홈페이지 랜딩이 바로 마감 처리됩니다');
+    if (out?.site && !/심사/.test(String(out.site.disclaimer || ''))) warn('유의 문구(site.disclaimer)에 "심사" 안내가 없음');
+    if (out?.site?.cta && charLen(out.site.cta) > 14) warn('신청 버튼 문구 14자 초과');
     const all = extra.slots || [];
     const slots = all.filter((x: any) => !isCaseKey(x.key));
     const over = validate(slots, out || {});
@@ -472,6 +478,11 @@ async function finalize(step: StepKey, c: any, s: Settings, raw: any, prep: Prep
     const site = out.site && typeof out.site === 'object' ? {
       badge: String(out.site.badge || '').slice(0, 30), headline: String(out.site.headline || '').slice(0, 90),
       sub: String(out.site.sub || '').slice(0, 160), points: (Array.isArray(out.site.points) ? out.site.points : []).map((x: any) => String(x || '').slice(0, 90)).filter(Boolean).slice(0, 5),
+      // 이벤트 단계가 없으므로 신청 영역 글도 랜딩 단계에서
+      cta: String(out.site.cta || '').slice(0, 20), form_title: String(out.site.form_title || '').slice(0, 24),
+      steps: (Array.isArray(out.site.steps) ? out.site.steps : []).map((x: any) => String(x || '').slice(0, 60)).filter(Boolean).slice(0, 4),
+      faq: (Array.isArray(out.site.faq) ? out.site.faq : []).filter((x: any) => x?.q && x?.a).slice(0, 4).map((x: any) => ({ q: String(x.q).slice(0, 80), a: String(x.a).slice(0, 240) })),
+      disclaimer: String(out.site.disclaimer || '').slice(0, 160), deadline_label: String(out.site.deadline_label || '').slice(0, 40),
     } : null;
     delete (values as any).site;
     // AI 가 후기 칸을 직접 썼어도 버림 — 실제 사례 원문으로만 채움
@@ -555,7 +566,7 @@ async function generate(step: StepKey, c: any, s: Settings, sop: Sop, feedback?:
 // ── AI 검수 ─────────────────────────────────────────────────────────
 async function review(step: StepKey, c: any, s: Settings, sop: Sop, output: any, checks: Check[]) {
   const inputs = Object.fromEntries(await Promise.all(stepDef(step).deps.map(async (d) => [d, await getOutput(d, c)])));
-  if (step === 'offer') (inputs as any).available_offers = s.offers;
+  if (step === 'landing') (inputs as any).available_offers = s.offers;
   // 대사 검수: 참고 샘플의 말투 · 리듬을 따랐는지도 봄
   if (step === 'script') { try { const sm = await samplesFor(c); if (sm.length) (inputs as any).reference_samples = sm.map((x) => ({ title: x.title, note: x.note, body: x.body })); } catch { /* 없음 */ } }
   const res = await ask<any>({ ...reviewPrompt(s, step, sop, inputs, output, checks), maxTokens: 4000, chain: s.llm_chain, task: 'review', meta: { contentId: c.id, step } });

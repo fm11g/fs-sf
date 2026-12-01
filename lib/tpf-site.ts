@@ -108,22 +108,21 @@ export function fundKey(text: string) {
   return '';
 }
 
-/** 공고 마감(카운트다운 종료): 이벤트 deadline_iso → 조사 deadline_iso → 마감 글 해석 */
+/** 공고 마감(카운트다운 종료): 조사 deadline_iso → 마감 글 해석 (예전 콘텐츠는 이벤트 deadline_iso 도) */
 export function contentDeadline(c: any): string | null {
   const p = c.research?.program || {};
-  return isoKst(c.offer?.deadline_iso) || isoKst(p.deadline_iso) || parseDeadline(p.deadline) || parseDeadline(c.offer?.deadline_label) || null;
+  return isoKst(p.deadline_iso) || parseDeadline(p.deadline) || isoKst(c.offer?.deadline_iso) || parseDeadline(c.offer?.deadline_label) || null;
 }
 
 /**
  * 오늘의 랜딩 → 홈페이지 today.html?c=코드 (+ 진행 중인 정책자금 공고 1건)
- * 글: 랜딩 단계 site 블록 → 없으면 랜딩 슬롯 · 이벤트 · 기획 훅. 사례: 홈페이지 사례 중 같은 자금 종류.
+ * 글: 랜딩 단계 site 블록 → 없으면 랜딩 슬롯 · 기획 훅 (이벤트 단계 없음 — 예전 콘텐츠는 이벤트 값도 씀). 사례: 홈페이지 사례 중 같은 자금 종류.
  */
 export async function publishLanding(contentId: string) {
   const s = await getSettings();
   const db = sbAdmin();
   const { data: c } = await db.from('contents').select('id, slug, track_code, topic, research, plan, offer, post, youtube_id, published_at, site_post').eq('id', contentId).single();
   if (!c) throw new Error('콘텐츠 없음');
-  if (!c.offer) throw new Error('이벤트(04) 산출물이 없습니다');
   const code = await ensureCode(c);
   if (!code) throw new Error('콘텐츠 코드를 만들 수 없습니다');
   const { data: lv } = await db.from('landing_variants').select('*').eq('content_id', contentId).maybeSingle();
@@ -135,19 +134,20 @@ export async function publishLanding(contentId: string) {
   const strip = (x: unknown) => String(x ?? '').replace(/\\n/g, '\n').trim();
   const points = (site.points?.length ? site.points : [v.hero_point1, v.hero_point2, v.hero_point3].filter(Boolean).length ? [v.hero_point1, v.hero_point2, v.hero_point3] : (r.facts || []).slice(0, 3).map((f: any) => f.claim)).map(strip).filter(Boolean);
   const landing = {
-    code, title: strip(o.event_name) || strip(c.post?.title) || c.topic, fund,
-    badge: strip(site.badge) || [p.agency, o.event_name].filter(Boolean).join(' · ').slice(0, 30),
-    headline: strip(site.headline) || strip(v.hero_hook) || strip(c.plan?.chosen_hook) || strip(o.event_name),
-    sub: strip(site.sub) || strip(o.bridge) || strip(v.hero_q),
+    code, title: strip(c.post?.title) || strip(o.event_name) || c.topic, fund,
+    badge: strip(site.badge) || [p.agency, p.name].filter(Boolean).join(' · ').slice(0, 30),
+    headline: strip(site.headline) || strip(v.hero_hook) || strip(c.plan?.chosen_hook) || strip(p.name),
+    sub: strip(site.sub) || strip(v.hero_q) || strip(o.bridge),
     program: {
       name: p.name, agency: p.agency, amount: p.amount, rate: p.rate, period: p.period,
       target: Array.isArray(p.eligibility) ? p.eligibility : [], apply: p.how_to_apply,
       url: /^https:\/\//.test(String(p.url || '')) ? p.url : (r.facts || []).map((f: any) => f.source_url).find((u: any) => /^https:\/\//.test(String(u || ''))) || '',
     },
-    deadline, deadlineLabel: strip(o.deadline_label).slice(0, 40),
-    benefit: strip(o.main_benefit), benefits: o.benefits || [], points, steps: o.steps || [], effort: strip(o.effort),
-    faq: [...(o.objections || []), ...((c.post?.faq || []) as any[])].slice(0, 5),
-    disclaimer: strip(o.disclaimer), cta: strip(o.cta), formTitle: strip(o.form_title),
+    deadline, deadlineLabel: (strip(site.deadline_label) || strip(o.deadline_label) || strip(p.deadline)).slice(0, 40),
+    benefit: strip(o.main_benefit) || '무료 자금 진단 · 내 조건으로 가능한지 확인', benefits: o.benefits || [], points,
+    steps: site.steps?.length ? site.steps : o.steps || ['신청서 접수 (1분)', '담당자가 조건 검토 후 연락', '가능한 자금 · 준비 서류 안내'], effort: strip(o.effort) || '1분 입력 · 비용 없음',
+    faq: [...(site.faq || o.objections || []), ...((c.post?.faq || []) as any[])].slice(0, 5),
+    disclaimer: strip(site.disclaimer) || strip(o.disclaimer) || '승인 여부와 한도는 기관 심사로 결정됩니다.', cta: strip(site.cta) || strip(o.cta) || '내 조건 무료 확인', formTitle: strip(site.form_title) || strip(o.form_title) || '무료 자금 진단 신청',
     sources: (r.facts || []).filter((f: any) => /^https:\/\//.test(String(f.source_url || ''))).slice(0, 4).map((f: any) => ({ title: f.source_title || '공고 원문', url: f.source_url })),
     post: c.site_post?.slug ? `./${c.site_post.slug}.html` : null,
     youtubeId: c.youtube_id || null, publishedAt: c.published_at || new Date().toISOString(),

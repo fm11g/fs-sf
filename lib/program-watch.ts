@@ -148,10 +148,10 @@ export async function applyChange(id: number, by: string, note?: string) {
   if (CLOSED.test(String(pr.status || ch.program_status || ''))) deadline = new Date().toISOString();
   if (deadline) {
     const kst = new Date(Date.parse(deadline) + 9 * 3600e3).toISOString().slice(0, 16);
-    offer.deadline_iso = kst;
+    if (c.offer) offer.deadline_iso = kst; // 예전 콘텐츠(이벤트 단계가 있던 때)
     program.deadline_iso = kst;
   }
-  await db.from('contents').update({ research: { ...c.research, program }, offer }).eq('id', c.id);
+  await db.from('contents').update({ research: { ...c.research, program }, ...(c.offer ? { offer } : {}) }).eq('id', c.id);
   const s = await getSettings();
   let applied: any = { program: true };
   if (tpfConfig(s).api) {
