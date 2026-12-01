@@ -5,7 +5,8 @@
 
 ## 집중 포인트
 - 스타일 프리셋을 따른다: 색·폰트·굵기·자막 모양·화면 장식은 공장이 프리셋으로 고정 → 장면 구성·문구·레이어에 집중
-- 첫 장면은 breaking(속보·단독·공고 태그) 또는 headline(기사 제목 카드). 마지막은 cta
+- 정책자금 브리핑 9장면 틀 고정: 핵심·장점 breaking → 핵심 내용 headline(기사 카드) → 요건·자격 document → 최대 한도 stat → 금리·대상 list → 후기 quote → 일반 대출과 차이 compare → 접수 일정 timeline → 내 조건 확인 cta. 레이아웃은 대사 beat 로 정해지며 공장이 되돌림
+- 하단 자막은 "정책자금 브리핑" 라벨 띠(lower). 상단은 채널 표시 · 날짜 · 진행선
 - 한 장면 한 메시지. 제목은 한 줄 10자 안팎, 최대 2줄. 왼쪽 정렬
 - 숫자가 나오는 장면(stat·list·document·timeline)은 source(기관 + 문서명)를 반드시 단다
 - 일정은 timeline(마지막 = 마감), 공고 내용은 document(형광펜 = emphasis), 대비는 compare

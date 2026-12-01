@@ -1,4 +1,4 @@
-import { LAYOUT_ROLE, NEWS_ROLES } from '@/lib/motion-guide';
+import { BRIEFING_BEATS, LAYOUT_ROLE, NEWS_ROLES, beatOf } from '@/lib/motion-guide';
 import { NextRequest, NextResponse } from 'next/server';
 import { guard } from '@/lib/auth';
 import { can, canStep, visibleSteps } from '@/lib/perms';
@@ -78,10 +78,12 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       const roleOf = (id: string) => {
         const sc = (cur?.script?.scenes || []).find((x: any) => x.id === id);
         const lay = (design.scenes || []).find((x: any) => x.id === id)?.layout;
-        return NEWS_ROLES.includes(sc?.role) ? sc.role : LAYOUT_ROLE[lay] || null;
+        if (beatOf(sc?.beat)) return sc.beat;
+        const role = NEWS_ROLES.includes(sc?.role) ? sc.role : LAYOUT_ROLE[lay];
+        return BRIEFING_BEATS.find((b) => b.role === role)?.key || null;
       };
       const order = design.scene_order.map(roleOf).filter((r: any, i: number, a: any[]) => r && a.indexOf(r) === i) as string[];
-      if (order.length >= 3) {
+      if (order.length >= 5 && order[0] === 'hook' && order[order.length - 1] === 'check') {
         const { data: sv } = await db.from('settings').select('value').eq('id', 1).single();
         const v: any = sv?.value || {};
         const hist = [{ order, at: new Date().toISOString(), by: g.me.name || g.me.email, from: cur?.slug }, ...(v.news_flow_history || [])].slice(0, 20);

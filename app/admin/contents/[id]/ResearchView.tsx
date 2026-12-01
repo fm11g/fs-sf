@@ -73,6 +73,27 @@ export default function ResearchView({ c, r, state, mayWork, onApproveGo, onReru
         </div>
       </div>
 
+      {r?.briefing && (() => {
+        const b = r.briefing;
+        const rows: [string, string][] = [
+          ['1 핵심·장점', [b.hook?.benefit, b.hook?.target].filter(Boolean).join(' · ')],
+          ['2 핵심 내용', [b.core?.title, b.core?.summary].filter(Boolean).join(' — ')],
+          ['3 요건·자격', [b.notice_no, ...(b.eligibility || [])].filter(Boolean).join(' / ')],
+          ['4 최대 한도', b.limit?.value ? `${b.limit.label ? b.limit.label + ' ' : ''}${b.limit.value}${b.limit.unit || ''}${b.limit.note ? ` (${b.limit.note})` : ''}` : ''],
+          ['5 금리·대상', [b.rate?.min, (b.businesses || []).join(', '), b.preference].filter(Boolean).join(' · ')],
+          ['6 후기·인용', b.quote?.text ? `“${b.quote.text}” — ${b.quote.by || ''} (등록 사례가 있으면 사례 우선)` : '등록 사례에서 고름'],
+          ['7 일반 대출과 차이', b.vs_loan?.policy ? `${b.vs_loan.loan || '일반 대출'} → ${b.vs_loan.policy}` : ''],
+          ['8 접수 일정', (b.schedule || []).filter((x: any) => x?.date).map((x: any) => `${x.date} ${x.label}`).join(' → ')],
+          ['9 내 조건 확인', b.apply_where || '고정 댓글 링크 → 홈페이지 신청폼'],
+        ];
+        return (
+          <div style={{ marginBottom: 12 }}>
+            <h4>숏폼 9장면 재료</h4>
+            <table className="rv-kv"><tbody>{rows.map(([k, v]) => <tr key={k}><th style={{ whiteSpace: 'nowrap' }}>{k}</th><td>{v || <span className="mute">공고에 없음 — 공고 표현 · 기관 인용으로 대체</span>}</td></tr>)}</tbody></table>
+          </div>
+        );
+      })()}
+
       <div className="rv-grid">
         <div>
           <h4>공고 한눈에</h4>

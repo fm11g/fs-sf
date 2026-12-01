@@ -15,6 +15,7 @@ import StopBar from './StopBar';
 import SiteBox from './SiteBox';
 import ResearchView from './ResearchView';
 import SamplePicker from './SamplePicker';
+import Storyboard, { fromPlan, fromScript } from './Storyboard';
 import { pickBrief } from '@/lib/research-picks';
 import { AssetLibrary, FeedbackAttach } from './Attachments';
 import type { Asset } from '@/lib/assets-client';
@@ -315,6 +316,8 @@ export default function Workbench({ params }: { params: { id: string } }) {
                 {output != null && sel !== 'design' && mayWork && <button onClick={() => setEdit(!edit)}>{edit ? '보기' : '직접 수정'}</button>}
               </div>
               {output == null && <p className="mute">아직 산출물이 없습니다.</p>}
+              {output != null && !edit && sel === 'plan' && <Storyboard scenes={fromPlan(output)} title={output.working_title} hook={output.chosen_hook} />}
+              {output != null && !edit && sel === 'script' && <Storyboard scenes={fromScript(c.script, (c as any).plan)} />}
               {output != null && !edit && sel === 'script' && (
                 <table><tbody>{(c.script?.scenes || []).map((s) => <tr key={s.id}><td className="mute">{s.id}</td><td>{s.narration}</td><td className="mute">{s.captions.join(' / ')}</td></tr>)}</tbody></table>
               )}
@@ -328,7 +331,8 @@ export default function Workbench({ params }: { params: { id: string } }) {
                     try { await api('/api/pipeline/research', { contentId: c.id, feedback: `${pickBrief(pk)}\n이전 조사 주제는 버리고 이 후보 기준으로 program · facts · candidates 를 새로 작성.` }); } finally { setRunAt(null); }
                   })} />
               )}
-              {output != null && !edit && sel !== 'script' && sel !== 'design' && sel !== 'research' && <Readable value={sel === 'post' ? { ...output, body_markdown: undefined } : output} />}
+              {output != null && !edit && sel === 'plan' && <details><summary className="mute">기획 원문 (JSON)</summary><Readable value={output} /></details>}
+              {output != null && !edit && sel !== 'script' && sel !== 'design' && sel !== 'research' && sel !== 'plan' && <Readable value={sel === 'post' ? { ...output, body_markdown: undefined } : output} />}
               {output != null && !edit && sel === 'post' && <pre className="md">{output.body_markdown}</pre>}
             </div>
           )}

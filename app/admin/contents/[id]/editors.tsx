@@ -1,4 +1,5 @@
 'use client';
+import { beatOf } from '@/lib/motion-guide';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { caseValues, casePositions, isCaseKey } from '@/lib/cases';
@@ -56,11 +57,11 @@ export function ScriptEditor({ c, onSave }: { c: Content; onSave: (v: any) => vo
     setScenes(scenes.map((s, j) => (j === i ? { ...s, [k]: k === 'captions' ? v.split('\n') : v } : s)));
   return (
     <div className="card">
-      <p>내레이션 총 <b className={total > 260 || total < 200 ? 'over' : ''}>{total}자</b> (공백 제외 · 권장 210~250자 ≈ 40초)</p>
+      <p>내레이션 총 <b className={total > 290 || total < 210 ? 'over' : ''}>{total}자</b> (공백 제외 · 9장면 권장 220~280자 ≈ 40~46초)</p>
       {scenes.map((s, i) => (
         <div key={s.id} className="grid2" style={{ marginBottom: 12 }}>
-          <label>{s.id} 내레이션 ({charsNoSpace(s.narration)}자)<textarea style={{ minHeight: 90, fontFamily: 'inherit', fontSize: 14 }} value={s.narration} onChange={(e) => upd(i, 'narration', e.target.value)} /></label>
-          <label>자막 (한 줄 = 자막 1컷, 14자 이하)<textarea style={{ minHeight: 90, fontFamily: 'inherit', fontSize: 14 }} value={s.captions.join('\n')} onChange={(e) => upd(i, 'captions', e.target.value)} /></label>
+          <label>{s.id}{(s as any).beat ? ` · ${beatOf((s as any).beat)?.label || (s as any).beat}` : ''} 내레이션 ({charsNoSpace(s.narration)}자)<textarea style={{ minHeight: 90, fontFamily: 'inherit', fontSize: 14 }} value={s.narration} onChange={(e) => upd(i, 'narration', e.target.value)} /></label>
+          <label>하단 자막 (한 줄 = 자막 1컷, 18자 이하)<textarea style={{ minHeight: 90, fontFamily: 'inherit', fontSize: 14 }} value={s.captions.join('\n')} onChange={(e) => upd(i, 'captions', e.target.value)} /></label>
         </div>
       ))}
       <button className="pri" onClick={() => onSave({ total_chars: total, scenes })}>저장</button>

@@ -1,7 +1,7 @@
 import { siteUrl } from './secrets';
 import { StopError, watchStep } from './stop';
 import { limitsOf } from './limits';
-import { NEWS_ROLE_LAYOUT, NEWS_ROLES } from './motion-guide';
+import { BRIEFING_BEATS, NEWS_ROLE_LAYOUT, NEWS_ROLES, beatOf, flowOrder } from './motion-guide';
 import { markUsed, referenceBlock } from './references';
 import { markSamplesUsed, sampleBlock, samplesFor } from './script-samples';
 import { ask, type Usage } from './llm';
@@ -21,6 +21,9 @@ import { recordSopUse, sopHash } from './sop';
 import { editorialBrief, noveltyChecks } from './editorial';
 import { siteLinks } from './tpf-site';
 import { isoKst, parseDeadline } from './deadline';
+import { aiIshFindings, yoCount } from './korean-voice';
+import { ensurePlanBeats, ensureScriptBeats, numToken, fillerScene } from './briefing-fill';
+import { BUILTIN_STYLES, DEFAULT_STYLE_KEY } from './video-style';
 export { getOutput, getSettings };
 import { STEP_DEFS, STEP_KEYS, downstream, stepDef, type StepKey } from './steps';
 import type { Settings, StepRow } from './types';
@@ -104,23 +107,51 @@ export function lint(step: StepKey, out: any, c: any, s: Settings, extra: { slot
     if (!/^https?:\/\//.test(String(pg.url || ''))) warn('공고 원문 주소(program.url) 없음 — 마감 · 변경 확인이 어려움');
     const pastCands = (out?.candidates || []).filter((x: any) => { const d = isoKst(x.deadline_iso); return d && Date.parse(d) < Date.now(); }).length;
     if (pastCands) warn(`후보 중 마감 지난 공고 ${pastCands}개`);
+    // 숏폼 9장면 재료
+    const bf = out?.briefing || {};
+    const gaps = [
+      !bf.hook?.benefit && '핵심·장점', !(bf.eligibility || []).filter(Boolean).length && '요건·자격', !bf.limit?.value && '최대 한도',
+      !bf.rate?.min && '금리', !(bf.businesses || []).filter(Boolean).length && '해당 사업자', !(bf.schedule || []).filter((x: any) => x?.date).length && '접수 일정',
+    ].filter(Boolean);
+    if (!out?.briefing) warn('숏폼 9장면 재료(briefing) 없음 — 기획이 빈 장면을 기관 인용 등으로 채웁니다');
+    else if (gaps.length) warn(`9장면 재료 빈 칸: ${gaps.join(', ')} (공고에 없으면 정상 — 대사가 공고 표현으로 대체)`);
   }
   if (step === 'plan') {
     const st = out?.structure || [];
     const sum = st.reduce((n: number, x: any) => n + Number(x.seconds || 0), 0);
-    if (sum < 36 || sum > 44) warn(`장면 합계 ${sum}초 (38~42 권장)`);
-    const last = st[st.length - 1]?.role;
-    if (st.length && last !== 'apply' && last !== 'cta') err('마지막 장면이 apply(신청 안내)가 아님');
-    if (st.length && !['breaking', 'article', 'hook'].includes(st[0].role)) warn(`첫 장면 role 이 ${st[0].role} — 뉴스 브리핑은 breaking(속보) 또는 article 로 시작`);
-    if (st.length < 5 || st.length > 9) warn(`장면 ${st.length}개 (6~9 권장)`);
+    if (sum < 38 || sum > 48) warn(`장면 합계 ${sum}초 (40~46 권장)`);
+    for (const m of beatChecks(st, s)) (m.level === 'error' ? err : warn)(m.msg);
+    for (const a of aiIshFindings([out?.chosen_hook, ...st.map((x: any) => x.caption)])) warn(`훅·자막에 AI 티 나는 표현: ${a}`);
+    const noScreen = st.filter((x: any) => !x.screen?.headline).map((x: any) => x.id);
+    if (noScreen.length) warn(`화면 제목(screen.headline)이 없는 장면: ${noScreen.join(', ')} — 콘티가 비어 보임`);
+    const longCap = st.filter((x: any) => charLen(x.caption || '') > 20).map((x: any) => x.id);
+    if (longCap.length) warn(`20자 넘는 자막: ${longCap.join(', ')}`);
+    const fp = st.filter((x: any) => x._filled).map((x: any) => beatOf(x.beat)?.label);
+    if (fp.length) warn(`AI 가 빠뜨려 조사 내용으로 자동 보충한 장면: ${fp.join(', ')} — 문구 확인`);
   }
   if (step === 'script') {
     const sc = out?.scenes || [];
     const total = sc.reduce((n: number, x: any) => n + charsNoSpace(x.narration), 0);
-    if (total < 195 || total > 265) err(`내레이션 ${total}자 (210~250자 필요)`);
-    else if (total < 210 || total > 250) warn(`내레이션 ${total}자 (210~250 권장)`);
-    const long = sc.flatMap((x: any) => x.captions || []).filter((t: string) => charLen(t) > 18).length;
-    if (long) warn(`18자 넘는 자막 ${long}줄 (하단 자막 한 줄 18자 이내)`);
+    if (total < 200 || total > 320) err(`내레이션 ${total}자 (230~290자 필요 · 9장면 약 45초)`);
+    else if (total < 230 || total > 290) warn(`내레이션 ${total}자 (230~290 권장)`);
+    const yo = yoCount(sc.map((x: any) => x.narration));
+    if (yo > 1) warn(`'~요' 체 문장 ${yo}개 — 언론사 브리핑체(~습니다/~입니다)로`);
+    for (const m of beatChecks(sc, s)) (m.level === 'error' ? err : warn)(m.msg);
+    const ai = aiIshFindings(sc.flatMap((x: any) => [x.narration, ...(x.captions || [])]));
+    if (ai.length >= 3) err(`AI 티 나는 표현 ${ai.length}개: ${ai.slice(0, 4).join(' · ')} — 사람이 말하듯 다시`);
+    else for (const a of ai) warn(`AI 티 나는 표현: ${a}`);
+    const longSent = sc.flatMap((x: any) => String(x.narration || '').split(/(?<=[.?])\s+/)).filter((t: string) => charsNoSpace(t) > 38);
+    if (longSent.length) warn(`긴 문장 ${longSent.length}개 (공백 제외 38자 넘음 — 끊어 말하기): "${String(longSent[0]).slice(0, 30)}…"`);
+    const fs = sc.filter((x: any) => x._filled).map((x: any) => beatOf(x.beat)?.label);
+    if (fs.length) warn(`AI 가 빠뜨려 조사 내용으로 자동 보충한 장면: ${fs.join(', ')} — 문구 확인`);
+    const noOn = sc.filter((x: any) => !x.on_screen?.headline).map((x: any) => x.id);
+    if (noOn.length) warn(`화면 글(on_screen.headline)이 없는 장면: ${noOn.join(', ')}`);
+    const st = sc.find((x: any) => x.beat === 'limit');
+    if (st && !/\d/.test(String(st.on_screen?.value || ''))) warn('최대 한도 장면에 숫자(value)가 없음');
+    const tl = sc.find((x: any) => x.beat === 'schedule');
+    if (tl && (tl.on_screen?.items || []).length < 2) warn('접수 일정 장면 items 2줄 미만');
+    const long = sc.flatMap((x: any) => x.captions || []).filter((t: string) => charLen(t) > 20).length;
+    if (long) warn(`20자 넘는 자막 ${long}줄 (하단 자막 한 줄 20자 이내)`);
     const many = sc.filter((x: any) => (x.captions || []).length > 2).map((x: any) => x.id);
     if (many.length) warn(`자막이 3줄 이상인 장면: ${many.join(', ')} (뉴스 하단 자막은 장면당 1~2줄)`);
     const noRole = sc.filter((x: any) => !NEWS_ROLES.includes(x.role)).map((x: any) => x.id);
@@ -197,6 +228,48 @@ export function lint(step: StepKey, out: any, c: any, s: Settings, extra: { slot
 const hasError = (c: Check[]) => c.some((x) => x.level === 'error');
 
 // ── 생성: 준비(prepare) → LLM 또는 에이전트 → 마무리(finalize) ─────────
+/** 브리핑 틀 고정 (설정 briefing_lock, 기본 켬): 9장면 · 언론사 네이비 스타일 · 하단 '정책자금 브리핑' 자막 · 장식 레이어 없음 */
+export const briefingLock = (s: any) => s?.briefing_lock !== false;
+
+/** 정책자금 브리핑 9장면 검사 (기획 structure · 대사 scenes 공용) */
+function beatChecks(list: any[], s: Settings): Check[] {
+  const out: Check[] = [];
+  const want = flowOrder((s as any).news_flow_order);
+  const got = list.map((x: any) => x.beat);
+  const miss = want.filter((k) => !got.includes(k));
+  if (miss.length) out.push({ level: miss.includes('hook') || miss.includes('check') || miss.length > 2 ? 'error' : 'warn', msg: `빠진 장면: ${miss.map((k) => beatOf(k)?.label || k).join(', ')} — 9장면(핵심·장점 → … → 내 조건 확인) 틀` });
+  if (list.length && list[0]?.beat !== 'hook') out.push({ level: 'error', msg: '첫 장면이 핵심·장점(hook)이 아님' });
+  if (list.length && list[list.length - 1]?.beat !== 'check') out.push({ level: 'error', msg: '마지막 장면이 내 조건 확인(check)이 아님' });
+  const order = got.filter((k: string) => want.includes(k));
+  if (order.join() !== want.filter((k) => got.includes(k)).join()) out.push({ level: 'warn', msg: `장면 순서가 틀과 다름: ${order.join(' → ')}` });
+  const badRole = list.filter((x: any) => beatOf(x.beat) && beatOf(x.beat)!.role !== x.role).map((x: any) => x.id);
+  if (badRole.length) out.push({ level: 'warn', msg: `beat 와 화면 틀(role)이 안 맞는 장면: ${badRole.join(', ')} (공장이 자동으로 맞춤)` });
+  return out;
+}
+
+/** 장면 목록을 9장면 틀로 정리: beat 없으면 role 로 추정 · role 은 beat 기준 · id 는 s1~ */
+function normBeats(list: any[]): any[] {
+  const used = new Set<string>();
+  return (list || []).map((x: any, i: number) => {
+    let b = beatOf(x.beat);
+    if (!b) b = BRIEFING_BEATS.find((y) => y.role === (x.role === 'hook' ? 'breaking' : x.role) && !used.has(y.key));
+    if (b) used.add(b.key);
+    return { ...x, id: x.id || `s${i + 1}`, ...(b ? { beat: b.key, role: b.role } : {}) };
+  });
+}
+
+/** 후기 장면: case_id 가 있으면 등록 사례 원문(제목 · 대상)으로 교체 — 지어낸 후기 방지 */
+function applyCase(os: any, cases: LandingCase[] | undefined) {
+  const id = Number(os?.case_id);
+  const k = id ? cases?.find((x) => x.id === id) : undefined;
+  if (!id) return os;
+  if (!k) return { ...os, case_id: null };
+  const title = String(k.title || '').trim();
+  const half = title.length > 12 ? (() => { const sp = title.lastIndexOf(' ', Math.ceil(title.length / 2) + 2); return sp > 3 ? `${title.slice(0, sp)}\n${title.slice(sp + 1)}` : title; })() : title;
+  const who = [`${k.industry || ''}${k.years ? ` ${k.years}년차` : ''} 대표`.trim(), k.fund_type || k.badge1].filter(Boolean).join(' · ');
+  return { ...os, case_id: k.id, headline: half, sub: who, source: '' };
+}
+
 type Prep = { system: string; prompt: string; webSearch: boolean; maxTokens: number; slots?: any[]; tpl?: any; refs?: number[]; refVideos?: number[]; samples?: number[]; cases?: LandingCase[]; casePos?: Record<number, CaseField[]>; style?: StyleRow; assets?: { id: number; kind: string; url: string; name?: string; note?: string }[]; images?: string[] };
 type Gen = { output: any; notes: any; usage: Usage; slots?: any[]; provider?: string; model?: string; tried?: any[]; input?: { system: string; prompt: string }; candidates?: number; pred_score?: number | null; judge?: any; refs?: number[] };
 
@@ -229,7 +302,19 @@ async function prepare(step: StepKey, c: any, s: Settings, sop: Sop, feedback?: 
       ctx.casePositions = Object.keys(pos).length;
     }
   }
-  if (step === 'design') prep.style = ctx.style = await styleFor(c);
+  if (step === 'design') {
+    const navy = BUILTIN_STYLES.find((x) => x.key === DEFAULT_STYLE_KEY)!;
+    prep.style = ctx.style = briefingLock(s) ? ({ key: navy.key, name: navy.name, style: navy.style } as any) : await styleFor(c);
+  }
+  // 후기 장면(review): 등록된 실제 사례 (확인 완료가 있으면 그것만)
+  if (step === 'plan' || step === 'script') {
+    try {
+      const { data: all } = await db.from('landing_cases').select('*').eq('active', true).order('id');
+      const list = (all || []) as LandingCase[];
+      const pool = list.some((x) => x.verified) ? list.filter((x) => x.verified) : list;
+      prep.cases = ctx.cases = rankCases(pool, `${c.topic || ''} ${c.research?.topic || ''} ${c.research?.program?.name || ''} ${(c.research?.briefing?.businesses || []).join(' ')}`).slice(0, 20);
+    } catch { /* 사례 테이블 없음 */ }
+  }
   // 첨부 파일: 기획·대사·디자인은 전체 목록(자료화면 후보), 피드백에 붙인 이미지는 AI 가 직접 봄(비전)
   try {
     const { data: rows } = await db.from('content_assets').select('id, kind, url, name, note, step').eq('content_id', c.id).order('created_at');
@@ -276,12 +361,32 @@ async function finalize(step: StepKey, c: any, s: Settings, raw: any, prep: Prep
   const notes = out._ai ?? null;
   delete out._ai;
 
+  if (step === 'plan') {
+    out.structure = normBeats(out.structure).map((x: any) => ({ ...x, screen: x.screen ? applyCase(x.screen, prep.cases) : x.screen }));
+    if (briefingLock(s)) out.structure = ensurePlanBeats(out.structure, c.research, (s as any).news_flow_order).structure;
+  }
   if (step === 'script') {
+    const plan = new Map((c.plan?.structure || []).map((x: any) => [x.id, x]));
+    out.scenes = normBeats(out.scenes).map((x: any) => {
+      const p: any = plan.get(x.id) || {};
+      let os = { ...(p.screen || {}), ...Object.fromEntries(Object.entries(x.on_screen || {}).filter(([, v]) => v !== '' && v != null && !(Array.isArray(v) && !v.length))) };
+      if (x.beat === 'review') os = applyCase(os, prep.cases);
+      if (x.beat === 'eligibility' && !os.tag) os.tag = '공고';
+      if (x.beat === 'hook' && !os.tag) os.tag = '속보';
+      const captions = (Array.isArray(x.captions) && x.captions.length ? x.captions : p.caption ? [p.caption] : []).slice(0, 2);
+      return { ...x, on_screen: os, captions };
+    });
+    if (briefingLock(s)) {
+      out.scenes = ensureScriptBeats(out.scenes, c.plan, c.research, (s as any).news_flow_order).scenes
+        .map((x: any) => ({ ...x, captions: (x.captions || []).filter(Boolean).slice(0, 1) })); // 뉴스 하단 자막: 장면당 1줄
+    }
     out.total_chars = (out.scenes || []).reduce((n: number, x: any) => n + charsNoSpace(x.narration), 0);
   }
   if (step === 'design') {
     // 스타일 프리셋(색·폰트·굵기·자막·화면 장식)을 그대로 적용 — AI 는 장면 구성·문구·레이어만
-    const st = prep.style || (await styleFor(c));
+    const lock = briefingLock(s);
+    const navy = BUILTIN_STYLES.find((x) => x.key === DEFAULT_STYLE_KEY)!;
+    const st: any = lock ? { key: navy.key, name: navy.name, style: navy.style } : prep.style || (await styleFor(c));
     const { caption_label, ticker, ...rest } = out;
     // 대본의 role·on_screen 으로 빈 레이아웃·문구를 채우고, 첨부 번호(media_id)를 실제 파일 주소로
     const byId = new Map((c.script?.scenes || []).map((x: any) => [x.id, x]));
@@ -297,16 +402,48 @@ async function finalize(step: StepKey, c: any, s: Settings, raw: any, prep: Prep
       const os = sc.on_screen || {};
       const y: any = { ...x, layers: cleanLayers(x.layers) };
       if (!y.layout && NEWS_ROLE_LAYOUT[sc.role]) y.layout = NEWS_ROLE_LAYOUT[sc.role];
+      // 9장면 틀: 장면의 화면 틀은 대사 beat 기준으로 고정 (디자인이 다른 레이아웃을 골라도 되돌림)
+      if (sc.beat && beatOf(sc.beat) && NEWS_ROLE_LAYOUT[sc.role] && y.layout !== 'footage') y.layout = NEWS_ROLE_LAYOUT[sc.role];
+      y.beat = sc.beat || y.beat;
       for (const k of ['tag', 'kicker', 'headline', 'sub', 'value', 'unit', 'cta', 'source']) if (!y[k] && os[k]) y[k] = os[k];
+      if (sc.beat === 'review' && os.case_id) { y.headline = os.headline; y.sub = os.sub; y.source = ''; }
+      if ((!y.emphasis || !y.emphasis.length) && Array.isArray(os.emphasis) && os.emphasis.length) y.emphasis = os.emphasis;
       if ((!y.items || !y.items.length) && Array.isArray(os.items) && os.items.length) y.items = os.items;
       const media = mediaOf(y.media, os);
       if (media) y.media = media; else delete y.media;
       if (y.layout === 'footage' && !y.media) y.layout = 'headline'; // 첨부 영상이 없으면 자료화면 대신 기사 카드
       return y;
     }) };
+    if (lock) {
+      // 첨부 이미지 틀 그대로: 장식 레이어 없음 · 숫자 강조 · 한도 숫자 보정
+      out.scenes = out.scenes.map((y: any) => {
+        const z: any = { ...y, layers: [] };
+        if (z.layout === 'breaking' && (!z.emphasis || !z.emphasis.length)) { const n = numToken(z.headline); if (n) z.emphasis = [n]; }
+        if (z.layout === 'stat' && !/\d/.test(String(z.value || ''))) { const f = fillerScene('limit', c.research).on_screen; z.value = f.value; z.unit = z.unit || f.unit; }
+        if (z.layout === 'document' && !z.tag) z.tag = '공고';
+        if (z.layout === 'breaking' && !z.tag) z.tag = '속보';
+        if (typeof z.headline === 'string' && !z.headline.includes('\n') && z.headline.length > 11 && ['breaking', 'headline', 'quote', 'cta'].includes(z.layout)) {
+          const h = z.headline; const mid = Math.ceil(h.length / 2); let best = -1;
+          for (let i = 0; i < h.length; i++) if (h[i] === ' ' && (best < 0 || Math.abs(i - mid) < Math.abs(best - mid))) best = i;
+          if (best > 0) z.headline = `${h.slice(0, best)}\n${h.slice(best + 1)}`;
+        }
+        return z;
+      });
+    }
     out = applyStyle(out, st.style);
     out.style_key = st.key;
     if (st.style.caption.label && typeof caption_label === 'string' && caption_label.trim()) out.caption.label = caption_label.trim().slice(0, 12);
+    if (out.template === 'news' && out.caption && !out.caption.label && out.caption.box === 'lower') out.caption.label = '정책자금 브리핑';
+    if (lock) { out.caption = { ...out.caption, box: 'lower', label: '정책자금 브리핑' }; out.chrome = { ...out.chrome, ticker: false }; delete out.chrome.tickerText; }
+    // 대본에 있는데 디자인이 빠뜨린 장면은 대본 화면 글로 채움 (9장면 유지)
+    const have = new Set((out.scenes || []).map((x: any) => x.id));
+    for (const sc of (c.script?.scenes || []) as any[]) {
+      if (have.has(sc.id) || !NEWS_ROLE_LAYOUT[sc.role]) continue;
+      const os = sc.on_screen || {};
+      out.scenes.push({ id: sc.id, beat: sc.beat, layout: NEWS_ROLE_LAYOUT[sc.role], ...os, headline: os.headline || sc.captions?.[0] || '', layers: [] });
+    }
+    const pos = new Map<string, number>((c.script?.scenes || []).map((x: any, i: number) => [x.id, i] as [string, number]));
+    out.scenes.sort((a: any, b: any) => (pos.get(a.id) ?? 99) - (pos.get(b.id) ?? 99));
     if (st.style.chrome.ticker && typeof ticker === 'string' && ticker.trim()) out.chrome.tickerText = ticker.trim().slice(0, 60);
     if (c.design?.size) out.size = c.design.size; // 편집기에서 바꾼 영상 크기 유지
   }
@@ -454,6 +591,16 @@ async function settle(step: StepKey, contentId: string, row: StepRow, s: Setting
   let extra = 0;
 
   if (sop.gate === 'auto') {
+    // 자동 승인 단계: 규칙 오류가 있으면 오류 내용을 지시로 1회 재작업 (자동 실행이 멈추지 않게)
+    if (hasError(checks) && regen) {
+      try {
+        gen = await regen(`규칙 검사 오류를 모두 고치세요:\n${checks.filter((x) => x.level === 'error').map((x) => `- ${x.msg}`).join('\n')}`);
+        usage = add(usage, gen.usage);
+        extra = 1;
+        c = await loadContent(contentId);
+        checks = lint(step, gen.output, c, s, { slots: gen.slots });
+      } catch { /* 재작업 실패 → 사람 검수 */ }
+    }
     if (!hasError(checks)) { state = 'approved'; decidedBy = 'auto'; }
   } else if (sop.gate === 'ai') {
     try {

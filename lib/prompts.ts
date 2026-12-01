@@ -1,18 +1,19 @@
 import { FONT_NAMES } from './fonts';
-import { LAYER_GUIDE, NEWS_LAYOUT_GUIDE, NEWS_ROLES, newsFlow, styleBlock } from './motion-guide';
+import { BEAT_KEYS, LAYER_GUIDE, NEWS_LAYOUT_GUIDE, NEWS_ROLES, newsFlow, styleBlock } from './motion-guide';
 import type { StyleSpec } from './video-style';
 import type { Settings } from './types';
 import type { Sop } from './sop';
 import { stepDef, type StepKey } from './steps';
 import { DIMENSIONS } from './editorial-taxonomy';
+import { NATURAL_VOICE, VOICE_EXAMPLES } from './korean-voice';
 
 export const todayKST = () =>
   new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' }).format(new Date());
 
 const ROLE: Record<string, string> = {
   research: '조사 담당. 웹 검색(및 연결된 MCP 도구)으로 최신 공고를 확인합니다.',
-  plan: '기획 담당. 40초 세로 숏폼을 정책자금 뉴스 브리핑 형식으로 구성합니다.',
-  script: '뉴스 브리핑 대본 작가. 뉴스 앵커가 정책자금 공고를 브리핑하듯, AI 성우가 읽을 40초 내레이션과 기사 제목 같은 하단 자막을 씁니다.',
+  plan: '기획 담당. 40초 세로 숏폼을 정책자금 브리핑 9장면(핵심·장점 → 핵심 내용 → 요건·자격 → 최대 한도 → 금리·대상 → 후기 → 일반 대출과 차이 → 접수 일정 → 내 조건 확인) 콘티로 구성합니다.',
+  script: '정책자금 브리핑 대본 작가. 뉴스 앵커가 공고를 브리핑하듯, AI 성우가 읽을 40초 내레이션 · 화면 글(on_screen) · 하단 자막을 9장면 틀에 맞춰 씁니다.',
   offer: '전환 기획자. 영상에서 랜딩으로 넘어온 사람이 신청하게 만드는 이벤트를 설계합니다.',
   landing: '랜딩페이지 카피라이터. 슬롯별 글자수(공백 포함)를 절대 넘기지 않습니다. 줄바꿈은 \\n (글자수 제외).',
   design: `방송 뉴스 모션그래픽 디자이너. 1080x1920 세로 숏폼을 언론사처럼 공식적이고 신뢰감 있게 설계합니다.
@@ -41,7 +42,7 @@ export function buildSystem(s: Settings, step: StepKey, sop: Sop) {
 - 금지 표현: ${s.banned_phrases.join(', ')}. 승인·한도를 보장하는 말 금지.
 - 출력 JSON 스키마와 글자수 상한을 지킵니다.
 - 사장님이 바로 이해하는 쉬운 말, 짧은 문장, 숫자 중심.
-
+${['plan', 'script', 'design'].includes(step) ? '- 영상 형식은 정책자금 브리핑 9장면(핵심·장점 → 핵심 내용 → 요건·자격 → 최대 한도 → 최저 금리·대상 사업자 → 받은 후기 → 일반 대출과 차이 → 접수 일정 → 내 조건 확인)으로 고정입니다. 아래 SOP 에 예전 장면 순서(속보 → 숫자 → 3가지 …)가 적혀 있으면 무시하고 이 9장면을 따릅니다.\n' : ''}
 ## 이 단계의 SOP (운영자가 관리하는 지침 — 집중 포인트를 최우선으로)
 ${sop.content}
 
@@ -55,6 +56,10 @@ const J = (v: any) => JSON.stringify(v);
 const assetBlock = (assets?: Ctx['assets']) => assets?.length
   ? `\n\n## 첨부 자료 (운영자가 올린 파일 — 영상은 footage 장면이나 media 로 넣을 수 있음)\n${assets.map((a) => `- [${a.kind === 'video' ? '영상' : '이미지'} #${a.id}] ${a.name || ''}${a.note ? ` — ${a.note}` : ''} · url: ${a.url}`).join('\n')}`
   : '';
+/** 후기 장면용 등록된 실제 사례 (AI 는 번호만 고르고, 문구는 공장이 원문으로 넣음) */
+const caseBlock = (cases?: any[]) => cases?.length
+  ? `\n\n## 등록된 실제 사례 (후기 장면 review 에 case_id 로 하나 고름 — 오늘 주제의 업종 · 자금 용도와 가장 가까운 것)\n${cases.slice(0, 20).map((x: any) => `- #${x.id} | ${x.industry}${x.years ? ` ${x.years}년차` : ''} | ${[x.fund_type, x.badge1].filter(Boolean).join(' · ')} | ${x.amount} | "${x.title}"`).join('\n')}`
+  : '\n\n## 등록된 실제 사례: 없음 → 후기 장면(review)은 조사 briefing.quote(기관 보도자료 · 공고문 인용)로. 지어낸 후기 금지';
 const revise = (prev: any, feedback?: string | null) =>
   !feedback ? ''
     : prev == null ? `\n\n## 운영자 지시 (최우선 반영)\n${feedback}`
@@ -83,15 +88,30 @@ JSON 스키마:
   "angle": "왜 지금 이 사장님들이 봐야 하는지",
   "program": { "name": "", "agency": "", "amount": "", "rate": "", "period": "접수 기간 원문", "eligibility": [""], "how_to_apply": "", "deadline": "마감 원문 (예: 2026.12.15 18:00, 예산 소진 시)", "deadline_iso": "YYYY-MM-DD 또는 YYYY-MM-DDTHH:mm (한국 시간). 공고 원문에 마감일이 없으면 빈 문자열", "start_iso": "접수 시작일 YYYY-MM-DD (모르면 빈 문자열)", "status": "접수중 | 접수예정", "url": "공고 원문 주소 (https)", "changes": [{ "what": "정정 · 연장 등 변경 내용", "url": "변경 공고 주소", "date": "" }] },
   "facts": [{ "claim": "", "source_title": "", "source_url": "", "date": "" }],
+  "briefing": {
+    "hook": { "benefit": "가장 큰 장점 한 줄 (숫자 포함, 예: 시설자금 최대 60억 지원)", "target": "누가 (예: 연매출 5억 이상 제조업)", "number": "강조할 숫자 (예: 60억)" },
+    "core": { "kicker": "부처 · 분류 (예: 중소벤처기업부 · 정책)", "title": "기사 제목처럼 무엇이 달라졌나", "summary": "왜 지금 · 무엇이 좋아졌나 한 문장", "source": "보도자료 · 공고 이름" },
+    "notice_no": "공고 번호 (원문에 있으면, 예: 제2026-112호)",
+    "eligibility": ["지원 대상: …", "업력 · 매출 요건: …", "지원 한도: …", "제외 대상: …"],
+    "limit": { "value": "숫자만 (예: 60)", "unit": "억 원", "label": "무엇의 한도 (예: 기업당 시설자금)", "note": "조건 · 별도 한도", "source": "" },
+    "rate": { "min": "최저 금리 또는 공고의 금리 표현 그대로 (예: 연 2.5%~, 정책자금 기준금리 연동)", "note": "변동 · 우대 금리", "source": "" },
+    "businesses": ["해당 사업자 · 업종 (예: 제조업, 지식서비스업)"],
+    "preference": "우대 조건 (있으면)",
+    "quote": { "text": "기관 보도자료 · 공고문에서 인용할 짧은 문장 (원문 그대로 30자 이내)", "by": "누가 (기관 · 문서)", "url": "" },
+    "vs_loan": { "loan": "일반 대출 특징 (담보 · 신용 · 금리)", "policy": "이 자금의 차이 (정부 보증 · 장기 · 저금리 · 거치 기간 등 공고 근거)" },
+    "schedule": [{ "date": "MM.DD (원문 날짜)", "label": "접수 시작 · 서류 보완 · 접수 마감 (18시) 등" }],
+    "apply_where": "신청 경로 (예: 중진공 누리집 온라인 접수)"
+  },
   "keywords": ["SEO 키워드 8~12개"],
   "risk_notes": ["확인 안 된 사항·주의점"],
   ${AI_NOTES}
 }
+briefing 은 숏폼 9장면(핵심·장점 → 핵심 내용 → 요건·자격 → 최대 한도 → 금리·대상 사업자 → 후기 → 일반 대출과 차이 → 접수 일정 → 내 조건 확인)의 재료입니다. 공고 원문에서 확인한 것만 채우고, 모르는 칸은 빈 문자열("")로 둡니다(지어내기 금지). schedule 은 원문 날짜만 2~4개, 마지막이 마감.
 candidates 는 서로 다른 공고 3개. 그중 이번에 조사한 topic 과 같은 후보 하나에 "selected": true (운영자가 화면에서 나머지 후보도 골라 따로 진행할 수 있으니 각 후보의 공고 · 마감 · 원문 주소를 정확히). score 는 0~100 (시의성 · 타깃 적합 · 신청 가능성).${ctx.brief || ''}${revise(prev, feedback)}`; },
 
   plan: (ctx) => { const { s, c, prev, feedback } = ctx; return `조사: ${J(c.research)}
 
-40초 숏폼 기획안을 만드세요.
+정책자금 브리핑 숏폼(약 40초 · 9장면) 기획안을 만드세요. 기획 결과가 곧 영상 콘티입니다 — 장면마다 화면에 뜰 글(screen)과 하단 자막(caption)까지 적습니다.
 JSON 스키마:
 {
   "working_title": "",
@@ -102,32 +122,42 @@ JSON 스키마:
   "hook_options": [{ "type": "${DIMENSIONS.hook_type.values.join('|')}", "text": "" }],
   "chosen_hook": "",
   "mood": "urgent | calm | hopeful | serious",
-  "structure": [{ "id": "s1", "role": "${NEWS_ROLES.join('|')}", "point": "이 장면에서 전달할 한 가지", "seconds": 4 }],
+  "structure": [{ "id": "s1", "beat": "${BEAT_KEYS.join('|')}", "role": "${NEWS_ROLES.join('|')}", "point": "이 장면에서 전달할 한 가지", "seconds": 5,
+    "screen": { "tag": "", "kicker": "", "headline": "", "sub": "", "value": "", "unit": "", "items": [], "emphasis": [], "cta": "", "source": "", "case_id": null },
+    "caption": "하단 자막 한 줄 (20자 이내, 뉴스 자막처럼)" }],
   "cta": "${s.cta_text} 를 자연스럽게 변형",
   ${AI_NOTES}
 }
 
 ${newsFlow((s as any).news_flow_order)}
 
-장면 6~9개, seconds 합계 38~42, 첫 장면 role 은 breaking(또는 article), 마지막은 apply. chosen_hook 은 1장면 내레이션이 됨. hook_options 3개는 서로 다른 type.${assetBlock(ctx.assets)}${ctx.brief || ''}${revise(prev, feedback)}`; },
+seconds 합계 40~46. chosen_hook = 1장면(hook) 내레이션 — 대상 호명 + 최대 금액(가장 큰 장점)을 뉴스 리드 문장으로 짧게 (예: "연매출 5억 원 넘는 제조업 대표님, 시설자금 최대 60억 원 공고가 나왔습니다."). hook_options 3개는 서로 다른 type. caption 은 뉴스 자막처럼 20자 이내 한 줄.
 
-  script: ({ s, c, prev, feedback, assets }) => `조사: ${J(c.research)}
-기획: ${J(c.plan)}
+${NATURAL_VOICE}
+screen 은 role 별로 위 'on_screen 예' 의 칸만 채웁니다 (조사 briefing 의 값을 그대로 옮기고 글자수만 다듬기).${caseBlock(ctx.cases)}${assetBlock(ctx.assets)}${ctx.brief || ''}${revise(prev, feedback)}`; },
+
+  script: ({ s, c, prev, feedback, assets, cases }) => `조사: ${J(c.research)}
+기획(콘티): ${J(c.plan)}
 
 ${newsFlow((s as any).news_flow_order)}
 
 규칙:
-- 기획 structure 의 id·role 그대로 장면 분할 (role 이 기획에 없으면 위 흐름에서 고름)
-- 전체 내레이션 공백 제외 210~250자 · 앵커 브리핑체 평서문 · 장면당 1~2문장
-- captions: 화면 아래 자막. 장면당 1줄(길면 2줄), 한 줄 18자 이내(공백 포함), 그 장면의 요지를 기사 제목처럼 — 내레이션을 그대로 쪼개지 않아도 됨
-- on_screen: 그 장면 화면에 띄울 핵심(디자인이 그대로 씀). role 별 필요한 것만:
-  breaking{tag,kicker,headline} · stat{kicker,headline,value,unit,source} · points{headline,items[3]} · compare{headline,items["라벨|내용"×2]}
-  quote{headline(인용문),sub(누가)} · document{kicker(공고번호),headline(공고 제목),items[3~5]} · timeline{headline,items["날짜|내용"]}
-  apply{headline,cta} · article{kicker,headline,sub,source} · footage{media_id(첨부 영상 #번호),headline,sub}
-- 숫자·날짜·기관은 조사 facts 에 있는 것만 (없으면 그 장면을 빼고 다음 장면으로)
+- 기획 structure 의 id · beat · role 그대로 장면 분할 (기획 screen 을 on_screen 의 출발점으로)
+- 전체 내레이션 공백 제외 230~290자 · 장면당 1~2개의 짧은 리포트 문장 (장면당 25~32자) · 아래 '말투' 지침이 최우선
+- captions: 화면 아래 '정책자금 브리핑' 자막. 장면당 정확히 1줄, 20자 이내(공백 포함), 그 장면 요지를 기사 제목처럼 — 내레이션 첫 구절이나 요지 (예: "연매출 5억 넘는 제조업 대표님," · "공고문 핵심은 이렇습니다" · "일반 대출과 무엇이 다를까요" · "고정 댓글에서 확인하세요")
+- on_screen: 그 장면 화면에 띄울 글(디자인 · 렌더가 그대로 씀). role 별:
+  breaking{tag,kicker,headline,emphasis,sub,source} · article{kicker,headline,sub,source} · document{tag:"공고",kicker(공고번호),headline(공고 제목),items[3~4],emphasis,source}
+  stat{kicker,headline,value(숫자만),unit,sub,source} · points{kicker,headline,items[3] "머리말: 내용",emphasis} · quote{case_id,headline(후기 · 인용 2줄),sub(— 누가)}
+  compare{headline,items["일반 대출|…","정책자금|…"]} · timeline{headline,items["MM.DD|내용" 2~4개, 마지막=마감]} · apply{kicker,headline(2줄),cta,sub}
+- 숫자 · 날짜 · 기관 · 금리는 조사(briefing · facts · program)에 있는 것만. 장면을 빼지 말고 '근거가 없을 때' 방식으로 채웁니다
+- 후기(review) 장면: 아래 등록 사례가 있으면 case_id 를 넣고 그 사례의 제목 · 대상만 사용(공장이 원문으로 교체). 없으면 조사 briefing.quote 를 인용하고 sub 에 기관명
+
+${NATURAL_VOICE}
+
+${VOICE_EXAMPLES}
 
 JSON 스키마:
-{ "total_chars": 0, "scenes": [{ "id": "s1", "role": "breaking", "narration": "", "captions": [""], "on_screen": { "tag": "", "kicker": "", "headline": "", "sub": "", "value": "", "unit": "", "items": [], "cta": "", "source": "", "media_id": null } }], ${AI_NOTES} }${assetBlock(assets)}${revise(prev, feedback)}`,
+{ "total_chars": 0, "scenes": [{ "id": "s1", "beat": "hook", "role": "breaking", "narration": "", "captions": [""], "on_screen": { "tag": "", "kicker": "", "headline": "", "sub": "", "value": "", "unit": "", "items": [], "emphasis": [], "cta": "", "source": "", "case_id": null, "media_id": null } }], ${AI_NOTES} }${caseBlock(cases)}${assetBlock(assets)}${revise(prev, feedback)}`,
 
   offer: ({ s, c, prev, feedback }) => `조사: ${J(c.research)}
 기획: ${J(c.plan)}
@@ -186,7 +216,7 @@ JSON 스키마: { "values": { "슬롯key": "문구" },${cases?.length ? ' "cases
 ${st ? styleBlock(style.name, st) : ''}
 
 장면마다 화면 그래픽을 설계하세요. 자막은 하단에 따로 나가므로 화면 글자는 핵심 단어·숫자만.
-${news ? `대본 장면의 role·on_screen 을 우선 따릅니다 — role → layout: breaking→breaking, stat→stat, points→list, compare→compare, quote→quote, document→document, timeline→timeline, apply→cta, article→headline, footage→footage. on_screen 의 글을 그대로 쓰되 글자수 규칙에 맞게만 다듬습니다. on_screen.media_id 가 있으면 첨부 목록의 그 url 을 media 로 넣습니다.` : ''}
+${news ? `대본은 정책자금 브리핑 9장면(beat)입니다 — 장면 수 · 순서 · 문구를 바꾸지 말고 화면만 설계합니다. role → layout: breaking→breaking, stat→stat, points→list, compare→compare, quote→quote, document→document, timeline→timeline, apply→cta, article→headline, footage→footage. on_screen 의 글을 그대로 쓰되 글자수 규칙에 맞게만 다듬습니다. on_screen.media_id 가 있으면 첨부 목록의 그 url 을 media 로 넣습니다.` : ''}
 ${news ? NEWS_LAYOUT_GUIDE : 'layout: hook(큰 질문), stat(큰 숫자+단위), list(항목 2~4개), compare(2항목), quote(한 문장), cta(행동 유도). motion: pop, slide, typewriter, countup, zoom.'}
 글자수: headline 한 줄 10자 안팎(최대 2줄, \n), sub 24자 이하, list items 각 18자 이하, kicker 14자 이하, source 30자 이하.
 숫자·기관명·날짜는 조사 산출물에 있는 것만. 출처가 없으면 source 를 비우고 숫자 장면을 만들지 마세요.
@@ -196,7 +226,7 @@ ${LAYER_GUIDE}
 JSON 스키마:
 {
   "scenes": [{ "id": "s1", "layout": "${news ? 'breaking' : 'hook'}", "kicker": "", "tag": "", "headline": "", "sub": "", "items": [], "value": "", "unit": "", "emphasis": [], "source": "", "cta": "", "media": null, "layers": [] }],
-  "caption_label": "하단 자막 라벨 (8자 이내, 예: 정책자금 브리핑 — 스타일에 라벨이 있을 때만)",
+  "caption_label": "하단 자막 라벨 — 기본 \"정책자금 브리핑\" (8자 이내)",
   "ticker": "티커 문구 (스타일이 티커를 쓸 때만, 40자 이내 · 오늘 공고 요약)",
   ${AI_NOTES}
 }${assetBlock(assets)}${revise(prev, feedback)}`;
@@ -206,6 +236,8 @@ JSON 스키마:
 대본: ${J(c.script)}
 이벤트: ${J(c.offer)}
 기본 해시태그: ${s.default_hashtags.join(' ')}
+
+${NATURAL_VOICE}
 
 JSON 스키마:
 {
@@ -249,7 +281,7 @@ export function reviewPrompt(s: Settings, step: StepKey, sop: Sop, inputs: Recor
   return {
     system: `당신은 '${s.brand}' 제작팀의 품질 검수자입니다. '${stepDef(step).label}' 단계 산출물을 SOP의 체크리스트와 금지 항목으로 엄격하게 검수합니다.
 작성자를 봐주지 않습니다. 사실 오류·근거 없는 숫자·금지 표현(${s.banned_phrases.join(', ')})·승인 보장 뉘앙스는 무조건 revise 입니다.
-취향 차이만으로는 반려하지 않습니다. 오늘: ${todayKST()}.
+취향 차이만으로는 반려하지 않습니다. 오늘: ${todayKST()}.${step === 'script' || step === 'plan' ? '\n대사는 소리 내어 읽었을 때 사람이 하는 말인지 봅니다. 방송 뉴스 브리핑체(~습니다/~입니다, 주어 → 사실 → 숫자)가 아니거나, "~요/~죠" 구어체 · AI 상투어(알아보겠습니다 · 살펴보겠습니다 · 놓치지 마세요 · 중요합니다 · 다양한 · ~를 통해 · 또한 · 여러분 · 느낌표) · 번역투가 있으면 revise 하고, feedback 에 어색한 문장과 고친 예를 짝지어 적습니다.' : ''}
 
 ## SOP
 ${sop.content}`,

@@ -29,35 +29,127 @@ export const NEWS_ROLE_LAYOUT: Record<string, string> = {
 };
 export const NEWS_ROLES = Object.keys(NEWS_ROLE_LAYOUT);
 
-/** 뉴스 흐름 표의 각 줄 (role → 화면·내레이션 예·자막 예) */
-const FLOW_ROWS: Record<string, string> = {
-  breaking: '| breaking | 속보 태그 + 기관 + 2줄 헤드라인 | "중소벤처기업진흥공단이 제조업 시설자금 공고를 냈습니다." | 이번 주 시설자금 공고가 나왔습니다 |',
-  stat: '| stat | 핵심 숫자 하나 크게 | "기업당 최대 60억 원까지 지원합니다." | 기업당 최대 60억 원까지 지원합니다 |',
-  points: '| points | 꼭 알아야 할 3가지 (대상·한도·마감) | "핵심 세 가지만 정리합니다. 대상은 연매출 5억 이상 제조업…" | 핵심 세 가지만 정리합니다 |',
-  compare: '| compare | 일반 대출 vs 정책자금 | "일반 대출과 무엇이 다를까요? 정부가 보증해 금리가 낮습니다." | 일반 대출과 무엇이 다를까요 |',
-  quote: '| quote | 기관·보도자료 인용 | "공단은 설비 투자 기업을 우선 지원하겠다고 밝혔습니다." | 우선 지원한다고 밝혔습니다 |',
-  document: '| document | 공고문 요약 카드(형광펜) | "공고문 핵심은 이렇습니다." | 공고문 핵심은 이렇습니다 |',
-  timeline: '| timeline | 접수 일정 (마지막=마감) | "접수는 11월 20일부터 28일까지입니다." | 접수는 11월 20일부터 28일까지 |',
-  apply: '| apply | 신청 방법 · 내 조건 확인 | "내 조건으로 가능한지 고정 댓글에서 30초 만에 확인하세요." | 고정 댓글에서 확인하세요 |',
-  article: '| article | 기사 카드 (보도·정책 변화 소개) | "정부가 올해 설비투자 정책자금을 늘렸습니다." | 설비투자 정책자금 확대 |',
-  footage: '| footage | 자료화면 (첨부 영상) | "공단은 스마트공장 설비 기업을 우선 지원합니다." | 스마트공장 설비 우선 지원 |',
-};
-export const DEFAULT_FLOW_ORDER = ['breaking', 'stat', 'points', 'compare', 'quote', 'document', 'timeline', 'apply'];
+/**
+ * ★ 정책자금 브리핑 9장면 (기본 · 고정 순서) — 조사 · 기획 · 대사 · 디자인 · 렌더가 같은 틀을 씀
+ *  beat = 그 장면이 전할 내용, role = 화면 틀(레이아웃). 순서: 핵심·장점 → 핵심 내용 → 요건·자격 → 최대 한도 → 금리·대상 사업자 → 후기 → 일반 대출과 차이 → 접수 일정 → 내 조건 확인
+ */
+export type Beat = { key: string; role: string; label: string; sec: number; screen: string; on: string; narr: string; cap: string; research: string; fallback: string };
+export const BRIEFING_BEATS: Beat[] = [
+  {
+    key: 'hook', role: 'breaking', label: '핵심·장점 (오프닝)', sec: 5,
+    screen: '속보 태그 + 기관 + 2줄 큰 제목(최대 금액 노랑 강조) + 빨간 선 + 대상 한 줄 + 출처',
+    on: 'tag "속보"(또는 공고·마감임박) · kicker 기관명 · headline "제조업 시설자금\\n최대 60억 지원" · emphasis ["60억"] · sub "연매출 5억 이상 제조업 대상" · source "중진공 2026년 신시장진출지원자금 공고"',
+    narr: '"연매출 5억 원 넘는 제조업 대표님, 시설자금 최대 60억 원 공고가 나왔습니다."',
+    cap: '연매출 5억 넘는 제조업 대표님,',
+    research: 'briefing.hook (가장 큰 장점 한 줄 · 대상 · 최대 금액)',
+    fallback: '없음 — 반드시 있어야 함',
+  },
+  {
+    key: 'core', role: 'article', label: '핵심 내용', sec: 5,
+    screen: '흰 기사 카드: 분류(부처 · 정책) + 기사 제목 2줄 + 요약 1줄 + 출처',
+    on: 'kicker "중소벤처기업부 · 정책" · headline "제조업 설비투자\\n정책자금 확대된다" · sub "올해 하반기 시설자금 예산이 늘어 신청 문턱이 낮아졌습니다" · source "중기부 보도자료"',
+    narr: '"중기부가 하반기 시설자금 예산을 늘렸습니다. 신청 문턱도 낮아졌습니다."',
+    cap: '설비투자 정책자금 확대',
+    research: 'briefing.core (무엇이 · 왜 지금 달라졌나 · 출처)',
+    fallback: '공고 목적·지원 규모 요약으로 기사 카드',
+  },
+  {
+    key: 'eligibility', role: 'document', label: '요건·자격', sec: 5,
+    screen: '공고문 카드: "공고" + 공고 번호 + 공고 제목 + 요건 3~4줄(첫 줄·핵심 형광펜) + 출처',
+    on: 'tag "공고" · kicker "제2026-112호" · headline "2026 신시장진출지원자금\\n시설자금 공고" · items ["지원 대상: 업력 3년 이상 제조업","매출 요건: 연매출 5억 원 이상","지원 한도: 기업당 최대 60억 원","제외: 휴·폐업, 세금 체납 기업"] · emphasis ["업력 3년","5억"] · source "중진공 누리집"',
+    narr: '"공고문 핵심은 이렇습니다. 업력 3년, 연매출 5억 원 이상 제조업입니다."',
+    cap: '공고문 핵심은 이렇습니다',
+    research: 'briefing.eligibility[] · briefing.notice_no',
+    fallback: '공고 번호가 없으면 kicker 비움',
+  },
+  {
+    key: 'limit', role: 'stat', label: '최대 한도', sec: 4,
+    screen: '큰 숫자: 무엇의 한도인지 + 짧은 제목 + 숫자(카운트업) + 단위 + 조건 한 줄 + 출처',
+    on: 'kicker "기업당 지원 한도" · headline "시설자금 최대 한도" · value "60" · unit "억 원" · sub "운전자금은 별도 한도 적용" · source "중진공 공고 제2026-112호"',
+    narr: '"지원 한도는 기업당 최대 60억 원입니다. 운전자금은 별도입니다."',
+    cap: '기업당 최대 60억 원까지 지원됩니다',
+    research: 'briefing.limit {value, unit, note, source}',
+    fallback: '한도가 공고에 없으면 지원 총 규모(예산)로',
+  },
+  {
+    key: 'rate', role: 'points', label: '최저 금리·해당 사업자', sec: 5,
+    screen: '번호 목록 3줄: 금리 · 대상 업종 · 우대 (머리말: 내용)',
+    on: 'kicker "금리 · 대상" · headline "최저 금리와 대상 사업자" · items ["금리: 정책자금 기준금리 연동","대상: 제조업 · 지식서비스업","우대: 수출 · 스마트공장 기업"] · emphasis ["기준금리"] · source "공고문"',
+    narr: '"금리는 정책자금 기준금리 연동, 제조업과 지식서비스업이 대상입니다."',
+    cap: '금리와 대상 업종은 이렇습니다',
+    research: 'briefing.rate {min, note} · briefing.businesses[] · briefing.preference',
+    fallback: '금리 숫자가 공고에 없으면 "금리: 공고 기준금리 연동" 처럼 공고 표현 그대로',
+  },
+  {
+    key: 'review', role: 'quote', label: '받은 후기', sec: 5,
+    screen: '큰 따옴표 + 후기 한 줄(2줄) + 누구 (— 업종 · 연차 대표)',
+    on: 'case_id(아래 등록 사례 번호) · headline "설비 바꾸고\\n납기가 빨라졌습니다" · sub "제조업 7년차 대표 · 시설자금"',
+    narr: '"먼저 받은 한 제조업체 대표는 납기가 빨라졌다고 전했습니다."',
+    cap: '먼저 받은 대표의 이야기입니다',
+    research: '(등록된 실제 사례 — 조사가 아니라 [실제 사례] 목록에서 고름) · 사례가 없을 때 briefing.quote',
+    fallback: '등록 사례가 없으면 기관 보도자료 · 공고문 인용(briefing.quote)으로 — 지어낸 후기 금지',
+  },
+  {
+    key: 'diff', role: 'compare', label: '일반 대출과 차이', sec: 4,
+    screen: '두 패널: 위 일반 대출(회색) ▼ 아래 정책자금(파랑 강조)',
+    on: 'headline "일반 대출과 차이" · items ["일반 대출|담보 · 신용 위주, 한도 제한","정책자금|정부 보증, 장기 저금리"]',
+    narr: '"일반 대출과 무엇이 다를까요. 정부 보증으로 장기 저금리가 가능합니다."',
+    cap: '일반 대출과 무엇이 다를까요',
+    research: 'briefing.vs_loan {loan, policy}',
+    fallback: '공고에 비교 근거가 없으면 제도 일반 특징(정부 보증 · 장기 상환)만 — 숫자 비교 금지',
+  },
+  {
+    key: 'schedule', role: 'timeline', label: '접수 일정', sec: 4,
+    screen: '세로 타임라인 2~4줄(날짜 · 내용) — 마지막 줄 = 마감(빨간 점)',
+    on: 'headline "접수 일정" · items ["11.20|온라인 접수 시작","11.24|서류 보완 기간","11.28|접수 마감 (18시)"]',
+    narr: '"접수는 11월 20일부터 28일 오후 6시까지입니다."',
+    cap: '접수는 11월 20일부터 28일까지',
+    research: 'briefing.schedule[{date,label}] (공고 원문 날짜만)',
+    fallback: '시작일을 모르면 "공고|공고 게시" + "마감일|접수 마감" 2줄 · 상시 접수면 "상시|예산 소진 시 마감"',
+  },
+  {
+    key: 'check', role: 'apply', label: '내 조건으로 확인', sec: 4,
+    screen: '신청 방법: 작은 머리말 + 2줄 제목 + 흰 버튼 띠(빨간 선 + ↓) + 무료·심사 안내',
+    on: 'kicker "신청 방법" · headline "내 조건으로\\n가능한지 확인" · cta "고정 댓글 링크에서 30초 확인" · sub "상담은 무료 · 승인은 기관 심사로 결정"',
+    narr: '"내 조건으로 가능한지 고정 댓글에서 30초 만에 확인하세요."',
+    cap: '고정 댓글에서 확인하세요',
+    research: '—',
+    fallback: '없음 — 반드시 마지막',
+  },
+];
+export const BEAT_KEYS = BRIEFING_BEATS.map((b) => b.key);
+export const beatOf = (k?: string | null) => BRIEFING_BEATS.find((b) => b.key === k);
+export const DEFAULT_FLOW_ORDER = BEAT_KEYS;
+/** 저장된 순서가 장면(beat) 키일 때만 사용 (예전 role 순서는 무시 → 기본 9장면) */
+export function flowOrder(order?: string[] | null): string[] {
+  const o = Array.isArray(order) ? order.filter((k, i) => beatOf(k) && order.indexOf(k) === i) : [];
+  if (o.length < 5 || o[0] !== 'hook' || o[o.length - 1] !== 'check') return BEAT_KEYS;
+  return o;
+}
 
-/** 운영자가 정한 순서(편집기에서 장면을 옮기면 저장됨)를 반영한 뉴스 흐름 지침 */
+/** 운영자가 정한 순서(설정 > 브리핑 장면 순서)를 반영한 9장면 지침 — 기획 · 대사 공용 */
 export function newsFlow(order?: string[] | null) {
-  const custom = Array.isArray(order) && order.filter((r) => FLOW_ROWS[r]).length >= 3;
-  const main = custom ? order!.filter((r, i) => FLOW_ROWS[r] && order!.indexOf(r) === i) : DEFAULT_FLOW_ORDER;
-  const optional = Object.keys(FLOW_ROWS).filter((r) => !main.includes(r));
-  return `정책자금 뉴스 브리핑 흐름 (뉴스 앵커가 공고를 브리핑하듯)${custom ? ' — ★ 운영자가 편집기에서 정한 장면 순서입니다. 이 순서를 그대로 따르세요' : ' — 기본 구성'}:
-| 순서 | role | 화면 | 내레이션 예 (앵커 브리핑체 "~습니다/~입니다") | 하단 자막 예 |
-${main.map((r, i) => FLOW_ROWS[r].replace(/^\| /, `| ${i + 1} | `)).join('\n')}
-${optional.length ? `선택(필요할 때만): ${optional.join(' · ')} — article 은 기사 카드, footage 는 첨부 영상이 있을 때 자료화면` : ''}
+  const keys = flowOrder(order);
+  const custom = keys.join() !== BEAT_KEYS.join();
+  const rows = keys.map((k, i) => { const b = beatOf(k)!; return `| ${i + 1} | ${b.key} | ${b.role} | ${b.label} | ${b.screen} | ${b.narr} | ${b.cap} |`; }).join('\n');
+  const ons = keys.map((k, i) => { const b = beatOf(k)!; return `${i + 1}. ${b.key}(${b.role}) — on_screen 예: ${b.on}\n   근거: ${b.research} · 근거가 없을 때: ${b.fallback}`; }).join('\n');
+  return `★ 정책자금 브리핑 ${keys.length}장면 — 이 순서 · 이 구성 그대로 만듭니다${custom ? ' (운영자가 설정에서 정한 순서)' : ''}.
+흐름: 핵심과 장점(멈추게) → 핵심 내용 → 요건·자격 → 최대 한도 → 최저 금리·대상 사업자 → 받은 후기 → 일반 대출과 차이 → 접수 일정 → 내 조건으로 가능한지 확인(신청)
+| 순서 | beat | role | 내용 | 화면 | 내레이션 예 (톤 참고용 · 사실은 조사 기준) | 하단 자막 예 |
+|---|---|---|---|---|---|---|
+${rows}
+
+장면별 화면 글(on_screen) 예시와 근거:
+${ons}
+
 규칙:
-- ${custom ? '위 순서대로 장면을 배치. 주제에 맞지 않는 장면(인용할 발언·비교 대상이 없음 등)만 빼고, 남은 장면의 앞뒤 순서는 바꾸지 말 것' : '기본 8장면(선택 포함 최대 9). 주제에 맞지 않는 장면은 빼고 6장면까지 줄여도 됨. 1(속보)과 마지막(신청)은 고정, 사이는 주제에 맞게 순서를 바꿔도 됨'}
-- 없는 사실을 지어내 장면을 채우지 말 것 · 장면마다 메시지 하나 · 숫자는 한 장면에 하나 · 모든 숫자·기관·날짜는 조사 facts 에 있는 것만
-- 말투: 뉴스 앵커 브리핑 — 짧은 평서문, 감탄·과장·반말 금지, "대표님" 호명은 첫 장면에서 한 번까지
-- 하단 자막(captions): 장면당 1줄(길면 2줄), 한 줄 18자 이내, 그 장면 내레이션의 요지를 기사 제목처럼`;
+- 장면 수 = ${keys.length}개, id 는 s1~s${keys.length}, 각 장면에 beat 와 role 을 위 표 그대로. 순서를 바꾸거나 장면을 빼지 않습니다 (근거가 없으면 '근거가 없을 때' 방식으로 채움)
+- 첫 장면(hook)은 결과값이 바로 "핵심과 장점"이 되게: 대상 호명 + 최대 금액(또는 가장 큰 혜택) 숫자. 인사 · 서론 금지
+- 없는 사실을 지어내지 않습니다 — 숫자 · 기관 · 날짜 · 금리는 조사 산출물에 있는 것만. 후기는 등록된 실제 사례(case_id)만, 없으면 기관 인용
+- 장면마다 메시지 하나 · 숫자는 한 장면에 하나(한도 장면 제외)
+- 말투: 방송 뉴스 브리핑체 — 경제부 기자 리포트처럼 "~습니다/~입니다" 평서문, 주어 → 사실 → 숫자 순으로 짧게. "~요/~죠" 구어체 · AI 상투어 · 번역투 · 감탄 · 과장 금지, "대표님" 호명은 첫 장면 한 번
+- 하단 자막(captions): 장면당 정확히 1줄, 20자 이내, 뉴스 자막처럼 (위 '하단 자막 예' 톤)
+- 화면 제목(headline)은 한 줄 11자 안팎 · 최대 2줄(\\n) — 자막과 같은 문장을 반복하지 말고 화면은 핵심 단어 · 숫자`;
 }
 export const NEWS_FLOW = newsFlow();
 /** 레이아웃 → 뉴스 role (편집기에서 옮긴 순서를 role 순서로 바꿀 때) */

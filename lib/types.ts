@@ -4,8 +4,10 @@ export type Settings = {
   voice_id: string;
   tts_model: string;
   tts_speed: number;
-  /** 뉴스 장면 기본 순서 (role) — 편집기에서 장면을 옮기면 저장, 다음 기획·대사가 이 순서를 따름 */
+  /** 브리핑 장면 순서 (beat 키: hook…check) — 비어 있거나 예전 role 순서면 기본 9장면 */
   news_flow_order?: string[];
+  /** 브리핑 틀 고정 (기본 켬): 9장면 보충 · 언론사 네이비 스타일 · '정책자금 브리핑' 자막 · 장식 레이어 없음 */
+  briefing_lock?: boolean;
   news_flow_history?: { order: string[]; at: string; by: string; from?: string }[];
   /** AI 목소리 제공자·예비 순서·제공자별 목소리 (worker/video/tts-core.ts) */
   tts_provider?: 'fish' | 'elevenlabs' | 'google' | 'openai' | 'oss';

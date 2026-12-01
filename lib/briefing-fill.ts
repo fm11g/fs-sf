@@ -1,0 +1,160 @@
+/**
+ * 9장면 보정 — AI 가 장면을 빠뜨리거나 순서를 바꿔도, 자동 실행 결과가 항상 정책자금 브리핑 9장면이 되게 함.
+ * 빠진 장면은 조사 산출물(briefing · program · facts)로만 채움 (지어내지 않음 · 근거 없으면 공고 표현 · 일반 안내).
+ */
+import { BRIEFING_BEATS, beatOf, flowOrder } from './motion-guide';
+
+/** 받침에 맞는 조사: josa('공단','이','가') */
+export const josa = (w: string, a: string, b: string) => { const c = (w || '').trim().slice(-1).charCodeAt(0); if (c < 0xac00 || c > 0xd7a3) return w + b; return w + ((c - 0xac00) % 28 ? a : b); };
+const t = (v: any) => (typeof v === 'string' ? v.trim() : v == null ? '' : String(v).trim());
+const cut = (v: string, n: number) => (v.length > n ? v.slice(0, n).trim() : v);
+/** "2026-11-28" → "11.28" */
+const md = (v: string) => { const m = t(v).match(/(\d{4})[-.](\d{1,2})[-.](\d{1,2})/); return m ? `${m[2].padStart(2, '0')}.${m[3].padStart(2, '0')}` : t(v); };
+const mdKo = (v: string) => { const m = md(v).match(/^(\d{2})\.(\d{2})$/); return m ? `${Number(m[1])}월 ${Number(m[2])}일` : t(v); };
+/** 제목을 두 줄로 (가운데 가까운 띄어쓰기에서) */
+export const twoLines = (v: string) => {
+  const s = t(v);
+  if (s.includes('\n') || s.length <= 11) return s;
+  const mid = Math.ceil(s.length / 2);
+  let best = -1;
+  for (let i = 0; i < s.length; i++) if (s[i] === ' ' && (best < 0 || Math.abs(i - mid) < Math.abs(best - mid))) best = i;
+  return best > 0 ? `${s.slice(0, best)}\n${s.slice(best + 1)}` : s;
+};
+/** 제목 안의 금액 · 비율 같은 숫자 토큰 (강조용) */
+export const numToken = (v: string) => (t(v).match(/\d[\d,.]*\s?(조|억|천만|만)?\s?(원|%|배|년|개월)?/) || [''])[0].trim();
+
+export function fillerScene(key: string, r: any): { narration: string; captions: string[]; on_screen: any } {
+  const b = r?.briefing || {};
+  const p = r?.program || {};
+  const agency = t(p.agency) || '공고 기관';
+  const name = t(p.name) || t(r?.topic) || '정책자금';
+  const src = cut(`${agency} ${t(p.name)}`.trim(), 30);
+  switch (key) {
+    case 'hook': {
+      const benefit = t(b.hook?.benefit) || [name, t(p.amount)].filter(Boolean).join(' ');
+      const target = t(b.hook?.target) || (Array.isArray(p.eligibility) ? t(p.eligibility[0]) : '');
+      const num = t(b.hook?.number) || numToken(benefit);
+      return {
+        narration: `${target ? `${target} 대표님, ` : ''}${benefit} 공고가 나왔습니다.`,
+        captions: [cut(target ? `${target} 대표님,` : benefit, 20)],
+        on_screen: { tag: /예정/.test(t(p.status)) ? '공고' : '속보', kicker: agency, headline: twoLines(benefit), emphasis: num ? [num] : [], sub: target ? `${target} 대상` : '', source: src },
+      };
+    }
+    case 'core': {
+      const title = t(b.core?.title) || name;
+      const sum = t(b.core?.summary) || t(r?.angle);
+      return {
+        narration: sum ? `${sum.replace(/[.。]?$/, '')}${/[다요]$/.test(sum) ? '.' : '입니다.'}` : `${josa(agency, '이', '가')} ${name} 공고를 냈습니다.`,
+        captions: [cut(title.replace(/\n/g, ' '), 20)],
+        on_screen: { kicker: t(b.core?.kicker) || `${agency} · 공고`, headline: twoLines(title), sub: cut(sum, 40), source: t(b.core?.source) || src },
+      };
+    }
+    case 'eligibility': {
+      const items = (Array.isArray(b.eligibility) && b.eligibility.filter(Boolean).length ? b.eligibility : Array.isArray(p.eligibility) ? p.eligibility : []).filter(Boolean).slice(0, 4).map((x: string) => cut(t(x), 24));
+      return {
+        narration: `공고문 핵심은 이렇습니다. ${items[0] ? `${items[0].replace(/^[^:]+:\s*/, '')}${/다$/.test(items[0]) ? '.' : ' 기업이 대상입니다.'}` : '지원 대상과 요건을 공고에서 확인해야 합니다.'}`,
+        captions: ['공고문 핵심은 이렇습니다'],
+        on_screen: { tag: '공고', kicker: t(b.notice_no), headline: twoLines(name), items: items.length ? items : ['지원 대상 · 요건: 공고 확인 필요'], emphasis: [], source: src },
+      };
+    }
+    case 'limit': {
+      const v = t(b.limit?.value) || numToken(t(p.amount)).replace(/[^\d.,]/g, '');
+      const unit = t(b.limit?.unit) || (t(p.amount).match(/(억|천만|만)\s?원/) || [''])[0];
+      const label = t(b.limit?.label) || '기업당 지원 한도';
+      return {
+        narration: v ? `지원 한도는 ${label.replace(/\s*(지원\s*)?한도$/, '').trim()} 최대 ${v}${unit}입니다.${t(b.limit?.note) ? ` ${t(b.limit.note).replace(/[.]?$/, '.')}` : ''}` : '지원 한도는 기업별 심사로 정해집니다.',
+        captions: [cut(v ? `최대 ${v}${unit}까지 지원됩니다` : '한도는 심사로 결정됩니다', 20)],
+        on_screen: { kicker: label, headline: '최대 지원 한도', value: v || '—', unit, sub: cut(t(b.limit?.note), 28), source: t(b.limit?.source) || src },
+      };
+    }
+    case 'rate': {
+      const rate = t(b.rate?.min) || t(p.rate) || '공고 확인 필요';
+      const biz = (b.businesses || []).filter(Boolean).slice(0, 3).join(' · ');
+      const items = [`금리: ${rate}`, biz ? `대상: ${biz}` : '', t(b.preference) ? `우대: ${t(b.preference)}` : ''].filter(Boolean).map((x) => cut(x, 22));
+      return {
+        narration: `금리는 ${rate.replace(/^연\s*/, '연 ')}입니다.${biz ? ` ${josa(biz.replace(/ · /g, ', '), '이', '가')} 지원 대상입니다.` : ''}`,
+        captions: ['금리와 대상 업종은 이렇습니다'],
+        on_screen: { kicker: '금리 · 대상', headline: '최저 금리와 대상 사업자', items, emphasis: [], source: t(b.rate?.source) || src },
+      };
+    }
+    case 'review': {
+      // 사례 · 인용 근거가 없으면 공고 자체를 인용 (발언을 지어내지 않음)
+      const q = t(b.quote?.text);
+      const by = t(b.quote?.by) || agency;
+      return {
+        narration: q ? `${josa(by, '은', '는')} "${q}"라고 밝혔습니다.` : `${josa(agency, '은', '는')} 이번 공고에서 지원 대상과 한도를 이렇게 밝혔습니다.`,
+        captions: [cut(q ? q : '공고 내용은 이렇습니다', 18)],
+        on_screen: { headline: twoLines(q || [t(b.hook?.benefit) || t(p.amount), t(b.hook?.target)].filter(Boolean)[0] || name), sub: q ? by : `${agency} 공고`, source: '' },
+      };
+    }
+    case 'diff': {
+      const loan = t(b.vs_loan?.loan) || '담보 · 신용 위주, 한도 제한';
+      const pol = t(b.vs_loan?.policy) || '정부 지원, 장기 · 저금리';
+      return {
+        narration: `일반 대출과 무엇이 다를까요. ${b.vs_loan?.policy ? `정책자금은 ${josa(pol.replace(/\s*·\s*/g, ' '), '이', '가')} 다릅니다.` : '정책자금은 정부가 지원하는 장기 저금리 대출입니다.'}`,
+        captions: ['일반 대출과 무엇이 다를까요'],
+        on_screen: { headline: '일반 대출과 차이', items: [`일반 대출|${cut(loan, 18)}`, `정책자금|${cut(pol, 18)}`] },
+      };
+    }
+    case 'schedule': {
+      let rows: string[] = (b.schedule || []).filter((x: any) => x?.date).slice(0, 4).map((x: any) => `${md(x.date)}|${cut(t(x.label), 14)}`);
+      if (rows.length < 2) {
+        const st = t(p.start_iso), dl = t(p.deadline_iso);
+        rows = [st ? `${md(st)}|접수 시작` : '공고|공고 게시', dl ? `${md(dl)}|접수 마감` : '마감|예산 소진 시 마감'];
+      }
+      const last = rows[rows.length - 1].split('|')[0];
+      const first = rows[0].split('|')[0];
+      return {
+        narration: /^\d/.test(last) ? `접수는 ${/^\d/.test(first) && first !== last ? `${mdKo(first)}부터 ` : ''}${mdKo(last)}까지입니다.` : '접수는 예산이 소진되면 마감됩니다.',
+        captions: [cut(/^\d/.test(last) ? `접수는 ${mdKo(last)}까지` : '예산 소진 시 마감', 20)],
+        on_screen: { headline: '접수 일정', items: rows },
+      };
+    }
+    default: // check
+      return {
+        narration: '내 조건으로 가능한지 고정 댓글에서 30초 만에 확인하세요.',
+        captions: ['고정 댓글에서 확인하세요'],
+        on_screen: { kicker: '신청 방법', headline: '내 조건으로\n가능한지 확인', cta: '고정 댓글 링크에서 30초 확인', sub: '상담은 무료 · 승인은 기관 심사로 결정' },
+      };
+  }
+}
+
+/** 기획 structure 를 9장면으로: 빠진 장면은 조사로 채우고 틀 순서대로, id s1~ */
+export function ensurePlanBeats(structure: any[], r: any, order?: string[] | null) {
+  const keys = flowOrder(order);
+  const by = new Map(structure.filter((x) => beatOf(x.beat)).map((x) => [x.beat, x]));
+  const filled: string[] = [];
+  const out = keys.map((k, i) => {
+    const b = beatOf(k)!;
+    let x = by.get(k);
+    if (!x) {
+      const f = fillerScene(k, r);
+      filled.push(b.label);
+      x = { beat: k, role: b.role, point: b.label, seconds: b.sec, screen: f.on_screen, caption: f.captions[0], _filled: true };
+    }
+    return { ...x, id: `s${i + 1}`, beat: k, role: b.role, seconds: Number(x.seconds) || b.sec };
+  });
+  return { structure: out, filled };
+}
+
+/** 대사 scenes 를 9장면으로 (기획 id 와 맞춤) */
+export function ensureScriptBeats(scenes: any[], plan: any, r: any, order?: string[] | null) {
+  const keys = flowOrder(order);
+  const by = new Map(scenes.filter((x) => beatOf(x.beat)).map((x) => [x.beat, x]));
+  const planBy = new Map((plan?.structure || []).map((x: any) => [x.beat, x]));
+  const filled: string[] = [];
+  const out = keys.map((k, i) => {
+    const b = beatOf(k)!;
+    const pl: any = planBy.get(k);
+    let x = by.get(k);
+    if (!x || !t(x.narration)) {
+      const f = fillerScene(k, r);
+      filled.push(b.label);
+      x = { ...f, on_screen: { ...f.on_screen, ...(pl?.screen || {}) }, captions: pl?.caption ? [pl.caption] : f.captions, _filled: true };
+    }
+    return { ...x, on_screen: x.on_screen || {}, captions: x.captions || [], id: pl?.id || `s${i + 1}`, beat: k, role: b.role };
+  });
+  return { scenes: out, filled };
+}
+
+export const BEAT_LABELS = BRIEFING_BEATS.map((b) => b.label);

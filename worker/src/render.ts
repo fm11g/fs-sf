@@ -172,8 +172,8 @@ async function renderInner(contentId: string, s: any, wd: Watchdog) {
   }).eq('id', contentId);
   // 규칙 검사 + 결정 방식 적용 (영상 내용은 사람이 확인하는 것이 기본)
   const checks = [
-    totalSec < 35 || totalSec > 45
-      ? { level: totalSec < 30 || totalSec > 50 ? 'error' : 'warn', msg: `영상 길이 ${totalSec.toFixed(1)}초 (35~45초 권장) → 대사 글자수나 말 속도를 조정` }
+    totalSec < 36 || totalSec > 50
+      ? { level: totalSec < 30 || totalSec > 60 ? 'error' : 'warn', msg: `영상 길이 ${totalSec.toFixed(1)}초 (9장면 36~50초 권장) → 대사 글자수나 말 속도를 조정` }
       : { level: 'ok', msg: `영상 길이 ${totalSec.toFixed(1)}초` },
     bgmUrl ? { level: 'ok', msg: 'BGM 적용' } : { level: 'warn', msg: 'BGM 없음 (설정에서 음원 업로드)' },
   ];
