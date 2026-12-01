@@ -3,8 +3,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { guard } from '@/lib/auth';
 import { can, canStep, visibleSteps } from '@/lib/perms';
 import { sbAdmin } from '@/lib/supabase/server';
-import { ensureSteps, onEdited } from '@/lib/pipeline';
-import { STEP_DEFS, type StepKey } from '@/lib/steps';
+import { ensureSteps, onEdited, syncCurrent } from '@/lib/pipeline';
+import { STEP_DEFS, STEP_KEYS, type StepKey } from '@/lib/steps';
 import { reapStale } from '@/lib/stop';
 import { limitsOf } from '@/lib/limits';
 import { getSettings } from '@/lib/settings';
@@ -27,6 +27,10 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     db.from('jobs').select('*').eq('content_id', params.id).order('created_at', { ascending: false }).limit(40),
     db.from('exemplars').select('id, step, kind, score, tags, note, used_in, created_at').eq('content_id', params.id).order('created_at', { ascending: false }),
   ]);
+  // 공정에서 빠진 단계(예: 04 이벤트·오퍼)에 멈춰 있던 콘텐츠 → 첫 미승인 단계로 바로잡음
+  if (content && content.current_step && content.current_step !== 'done' && !(STEP_KEYS as string[]).includes(content.current_step)) {
+    try { content.current_step = await syncCurrent(params.id); } catch { /* 무시 */ }
+  }
   if (g.me.role === 'staff' && content) {
     // 직원: 권한 블록에 있는 단계의 산출물만 (나머지 필드는 아예 빼고 보냄)
     const keys = new Set(visibleSteps(g.me).map((d) => d.key) as string[]);

@@ -11,10 +11,24 @@ export async function board(limit = 60) {
   const { data: steps } = ids.length
     ? await db.from('steps').select('content_id, step, state, attempts, decided_by, finished_at, updated_at').in('content_id', ids)
     : { data: [] as any[] };
-  return (contents || []).map((c: any) => ({
-    ...c,
-    steps: Object.fromEntries((steps || []).filter((s: any) => s.content_id === c.id).map((s: any) => [s.step, s])),
-  }));
+  const valid = new Set<string>([...STEP_KEYS, 'done']);
+  const fix: { id: string; cur: string }[] = [];
+  const out = (contents || []).map((c: any) => {
+    // 공정에서 빠진 단계(예: v39 에서 삭제한 04 이벤트·오퍼) 기록은 숨김
+    const st = Object.fromEntries((steps || []).filter((s: any) => s.content_id === c.id && STEP_KEYS.includes(s.step)).map((s: any) => [s.step, s]));
+    let cur = c.current_step;
+    // 저장된 현재 단계가 지금 공정에 없으면(예: 'offer') 첫 미승인 단계로 다시 계산 → 현황판 칸에 다시 보임
+    if (!cur || !valid.has(cur)) {
+      cur = c.published_at ? 'done' : STEP_KEYS.find((k) => st[k]?.state !== 'approved') || 'done';
+      fix.push({ id: c.id, cur });
+    }
+    // 단계 행이 아직 없는 새 단계(예: 예전 콘텐츠의 04 랜딩) → 대기로 표시
+    for (const k of STEP_KEYS) if (!st[k]) st[k] = { content_id: c.id, step: k, state: 'pending', attempts: 0 };
+    return { ...c, current_step: cur, steps: st };
+  });
+  // DB 에도 바로잡아 둠 (다음부터는 계산 없이)
+  if (fix.length) await Promise.all(fix.map((f) => db.from('contents').update({ current_step: f.cur }).eq('id', f.id))).catch(() => {});
+  return out;
 }
 
 const avg = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
