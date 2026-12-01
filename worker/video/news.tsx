@@ -10,7 +10,7 @@ export const NEWS_LAYOUTS: [string, string][] = [
   ['breaking', '속보 오프닝 (태그 + 큰 제목)'], ['headline', '기사 제목 카드'], ['stat', '데이터 (큰 숫자)'], ['list', '요점 번호 목록'],
   ['compare', '비교 (두 패널)'], ['quote', '인용'], ['document', '공고문 요약'], ['timeline', '일정 (날짜|내용)'], ['cta', '안내 (신청 방법)'], ['footage', '자료화면 (영상·이미지)'],
 ];
-export const NEWS_THEME = { bg: '#0B1424', bg2: '#0F1D33', accent: '#2B6CDF', text: '#FFFFFF', sub: '#AAB6C8', surface: '#FFFFFF', ink: '#0E1726', alert: '#D6282E', line: 'rgba(255,255,255,0.16)' };
+export const NEWS_THEME = { bg: '#0A1120', bg2: '#0D1525', accent: '#2B6CDF', text: '#FFFFFF', sub: '#AAB6C8', surface: '#FFFFFF', ink: '#0E1726', alert: '#D6282E', line: 'rgba(255,255,255,0.16)' };
 
 const t0 = (f: number, fps: number) => f / fps;
 
@@ -65,10 +65,10 @@ export const NewsChrome: React.FC<{ p: ShortProps; k: number; W: number; H: numb
     <>
       {ch.backdrop && (
         <>
-          {ch.grid !== false && (
+          {!!ch.grid && (
             <div style={{ position: 'absolute', inset: 0, backgroundImage: `linear-gradient(${alpha(light ? '#000000' : '#FFFFFF', 0.035)} 1px, transparent 1px), linear-gradient(90deg, ${alpha(light ? '#000000' : '#FFFFFF', 0.035)} 1px, transparent 1px)`, backgroundSize: `${72 * k}px ${72 * k}px` }} />
           )}
-          <div style={{ position: 'absolute', inset: 0, background: `radial-gradient(120% 70% at 0% 0%, ${alpha(th.accent, 0.18)} 0%, transparent 55%)` }} />
+          <div style={{ position: 'absolute', inset: 0, background: `radial-gradient(120% 70% at 0% 0%, ${alpha(th.accent, ch.glow ?? 0.18)} 0%, transparent 55%)` }} />
           <div style={{ position: 'absolute', inset: 0, background: light ? 'none' : 'radial-gradient(130% 90% at 50% 40%, transparent 55%, rgba(0,0,0,.45) 100%)' }} />
         </>
       )}
@@ -270,7 +270,8 @@ export const NewsScene: React.FC<{ s: SceneProps; p: ShortProps; len: number; k:
         <div style={{ height: 3 * k, background: '#111827', margin: `${28 * k}px 0 ${18 * k}px` }} />
         {(s.items || []).map((it, i) => {
           const at = 0.45 + i * 0.22;
-          const mark = (s.emphasis || []).some((w) => w && it.includes(w)) || i === 0;
+          const emp = (s.emphasis || []).filter(Boolean);
+          const mark = emp.length ? emp.some((w) => it.includes(w)) || i === 0 : i < 2; // 강조 단어가 없으면 첫 두 줄 형광펜
           return (
             <div key={i} style={{ position: 'relative', fontFamily: font(BF), fontWeight: fw(BF, 500), fontSize: 40 * sc.body * k, lineHeight: 1.55, padding: `${8 * k}px 0`, opacity: prog(t, at - 0.15, 0.3), wordBreak: 'keep-all' }}>
               {mark && <span style={{ position: 'absolute', left: -6 * k, right: 0, top: '52%', height: '42%', background: 'rgba(255,214,74,.55)', transform: `scaleX(${prog(t, at, 0.5)})`, transformOrigin: 'left' }} />}

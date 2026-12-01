@@ -114,7 +114,7 @@ export type SceneProps = {
 };
 export type Chrome = {
   brand?: boolean; date?: boolean; progress?: boolean; backdrop?: boolean;
-  ticker?: boolean; tickerLabel?: string; tickerText?: string; source?: boolean; bug?: string; grid?: boolean;
+  ticker?: boolean; tickerLabel?: string; tickerText?: string; source?: boolean; bug?: string; grid?: boolean; /** 왼쪽 위 브랜드색 빛 세기 (0~0.4, 기본 0.18) */ glow?: number;
 };
 export type ShortProps = {
   template?: 'news' | 'classic';

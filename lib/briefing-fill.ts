@@ -12,9 +12,9 @@ const cut = (v: string, n: number) => (v.length > n ? v.slice(0, n).trim() : v);
 const md = (v: string) => { const m = t(v).match(/(\d{4})[-.](\d{1,2})[-.](\d{1,2})/); return m ? `${m[2].padStart(2, '0')}.${m[3].padStart(2, '0')}` : t(v); };
 const mdKo = (v: string) => { const m = md(v).match(/^(\d{2})\.(\d{2})$/); return m ? `${Number(m[1])}월 ${Number(m[2])}일` : t(v); };
 /** 제목을 두 줄로 (가운데 가까운 띄어쓰기에서) */
-export const twoLines = (v: string) => {
+export const twoLines = (v: string, max = 11) => {
   const s = t(v);
-  if (s.includes('\n') || s.length <= 11) return s;
+  if (s.includes('\n') || s.length <= max) return s;
   const mid = Math.ceil(s.length / 2);
   let best = -1;
   for (let i = 0; i < s.length; i++) if (s[i] === ' ' && (best < 0 || Math.abs(i - mid) < Math.abs(best - mid))) best = i;
@@ -54,7 +54,7 @@ export function fillerScene(key: string, r: any): { narration: string; captions:
       return {
         narration: `공고문 핵심은 이렇습니다. ${items[0] ? `${items[0].replace(/^[^:]+:\s*/, '')}${/다$/.test(items[0]) ? '.' : ' 기업이 대상입니다.'}` : '지원 대상과 요건을 공고에서 확인해야 합니다.'}`,
         captions: ['공고문 핵심은 이렇습니다'],
-        on_screen: { tag: '공고', kicker: t(b.notice_no), headline: twoLines(name), items: items.length ? items : ['지원 대상 · 요건: 공고 확인 필요'], emphasis: [], source: src },
+        on_screen: { tag: '공고', kicker: t(b.notice_no), headline: twoLines(name, 16), items: items.length ? items : ['지원 대상 · 요건: 공고 확인 필요'], emphasis: [], source: src },
       };
     }
     case 'limit': {

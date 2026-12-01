@@ -208,7 +208,7 @@ ${cases.map((x: any) => `- #${x.id} | ${x.industry}${x.years ? ` ${x.years}년�
 홈페이지 신청 영역 글도 씁니다(site): cta(버튼 14자 이하, 행동+얻는 것 예: "내 조건 무료 확인") · form_title(16자 이하) · steps(신청 후 진행 3단계) · faq(망설이는 이유 2~3개와 답) · disclaimer(승인은 기관 심사로 결정된다는 유의 문구) · deadline_label(공고 마감 근거가 있을 때만, 예: "12월 28일 18시 접수 마감").
 JSON 스키마: { "values": { "슬롯key": "문구" },${cases?.length ? ' "cases": [사례 id 순서],' : ''} "site": { "badge": "", "headline": "", "sub": "", "points": ["", "", ""], "cta": "", "form_title": "", "steps": ["", "", ""], "faq": [{ "q": "", "a": "" }], "disclaimer": "", "deadline_label": "" }, ${AI_NOTES} } — 모든 슬롯 key 를 포함합니다(선택 슬롯은 "" 가능).${revise(prev, feedback)}`,
 
-  design: ({ c, prev, feedback, style, assets }) => {
+  design: ({ s, c, prev, feedback, style, assets }) => {
     const st = style?.style;
     const news = (st?.template || 'news') === 'news';
     return `기획: ${J(c.plan)}
@@ -217,7 +217,7 @@ JSON 스키마: { "values": { "슬롯key": "문구" },${cases?.length ? ' "cases
 
 ${st ? styleBlock(style.name, st) : ''}
 
-장면마다 화면 그래픽을 설계하세요. 자막은 하단에 따로 나가므로 화면 글자는 핵심 단어·숫자만.
+장면마다 화면 그래픽을 설계하세요. 자막은 하단에 따로 나가므로 화면 글자는 핵심 단어·숫자만.${(s as any)?.briefing_lock !== false ? '\n★ 브리핑 틀 고정: 색 · 폰트 · 배치 · 자막 띠 · 모션은 공장이 기준 디자인(언론사 네이비)으로 고정합니다. layers · els · bg · media 는 넣지 말고, 장면별 문구(kicker · tag · headline · sub · items · value · unit · emphasis · source · cta)만 정확히 채우세요. emphasis 는 제목 · 목록 안의 핵심 숫자 1개(예: 60억) — 노란색으로 강조됩니다. 공고문(document) 장면은 형광펜 칠할 단어를 emphasis 로.' : ''}
 ${news ? `대본은 정책자금 브리핑 9장면(beat)입니다 — 장면 수 · 순서 · 문구를 바꾸지 말고 화면만 설계합니다. role → layout: breaking→breaking, stat→stat, points→list, compare→compare, quote→quote, document→document, timeline→timeline, apply→cta, article→headline, footage→footage. on_screen 의 글을 그대로 쓰되 글자수 규칙에 맞게만 다듬습니다. on_screen.media_id 가 있으면 첨부 목록의 그 url 을 media 로 넣습니다.` : ''}
 ${news ? NEWS_LAYOUT_GUIDE : 'layout: hook(큰 질문), stat(큰 숫자+단위), list(항목 2~4개), compare(2항목), quote(한 문장), cta(행동 유도). motion: pop, slide, typewriter, countup, zoom.'}
 글자수: headline 한 줄 10자 안팎(최대 2줄, \n), sub 24자 이하, list items 각 18자 이하, kicker 14자 이하, source 30자 이하.

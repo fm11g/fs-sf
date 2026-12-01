@@ -25,11 +25,11 @@ export const BUILTIN_STYLES: { key: string; name: string; desc: string; style: S
     key: 'news-navy', name: '언론사 · 네이비', desc: '방송 뉴스 그래픽 — 짙은 남색 바탕, 파란 채널 표시, 빨간 속보 태그, 하단 자막 띠',
     style: {
       template: 'news',
-      theme: { bg: '#0B1424', bg2: '#0F1D33', accent: '#2B6CDF', text: '#FFFFFF', sub: '#AAB6C8', surface: '#FFFFFF', ink: '#0E1726', alert: '#D6282E', line: 'rgba(255,255,255,0.16)' },
+      theme: { bg: '#0A1120', bg2: '#0D1525', accent: '#2B6CDF', text: '#FFFFFF', sub: '#AAB6C8', surface: '#FFFFFF', ink: '#0E1726', alert: '#D6282E', line: 'rgba(255,255,255,0.16)' },
       fonts: { title: 'Pretendard', body: 'Pretendard', caption: 'Pretendard', number: 'Pretendard', titleWeight: 800, bodyWeight: 500, numberWeight: 800 },
       scale: { title: 1, body: 1, caption: 1 },
       caption: { box: 'lower', bg: '#0B1220', bgOpacity: 0.88, color: '#FFFFFF', highlight: '#FFD54A', font: 'Pretendard', size: 54, weight: 700, align: 'left', anim: 'wipe', label: '정책자금 브리핑', accentBar: true, maxWidth: 84, bottom: 380 },
-      chrome: { brand: true, date: true, progress: true, backdrop: true, grid: true, ticker: false, source: true },
+      chrome: { brand: true, date: true, progress: true, backdrop: true, grid: false, glow: 0.12, ticker: false, source: true },
       motion: { intensity: 'low', presets: ['wipeRight', 'slideUp', 'countUp'], notes: '마스크 리빌·와이프 위주, 튀는 효과 없음' },
       layouts: ['breaking', 'stat', 'list', 'document', 'timeline', 'cta'],
       rules: ['왼쪽 정렬', '숫자는 출처와 함께', '이모지 쓰지 않음', '한 장면 한 메시지'],
@@ -105,7 +105,7 @@ export function cleanStyle(v: any): StyleSpec {
       padX: num(c.padX, 0, 80, 34), padY: num(c.padY, 0, 60, 22), radius: num(c.radius, 0, 60, 4), lineHeight: num(c.lineHeight, 1, 2, 1.36), letterSpacing: num(c.letterSpacing, -0.1, 0.2, -0.01),
     },
     chrome: {
-      brand: ch.brand !== false, date: ch.date !== false, progress: ch.progress !== false, backdrop: ch.backdrop !== false, grid: !!ch.grid,
+      brand: ch.brand !== false, date: ch.date !== false, progress: ch.progress !== false, backdrop: ch.backdrop !== false, grid: !!ch.grid, ...(ch.glow != null && isFinite(Number(ch.glow)) ? { glow: Math.max(0, Math.min(0.4, Number(ch.glow))) } : {}),
       ticker: !!ch.ticker, tickerLabel: typeof ch.tickerLabel === 'string' ? ch.tickerLabel.slice(0, 8) : undefined, source: ch.source !== false,
     },
     motion: { intensity: one(v?.motion?.intensity, ['low', 'mid', 'high'] as const, 'low'), presets: Array.isArray(v?.motion?.presets) ? v.motion.presets.slice(0, 8).map(String) : [], notes: String(v?.motion?.notes || '').slice(0, 200) },

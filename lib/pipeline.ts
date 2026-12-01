@@ -424,6 +424,9 @@ async function finalize(step: StepKey, c: any, s: Settings, raw: any, prep: Prep
       // 첨부 이미지 틀 그대로: 장식 레이어 없음 · 숫자 강조 · 한도 숫자 보정
       out.scenes = out.scenes.map((y: any) => {
         const z: any = { ...y, layers: [] };
+        // 첨부 기준 디자인 그대로: AI 가 넣은 요소별 위치 · 색 · 장면 배경 · 레이아웃 숨김은 버림, 자료화면은 footage 장면에서만
+        delete z.els; delete z.bg; delete z.hideLayout; delete z.motion;
+        if (z.layout !== 'footage') delete z.media;
         if (z.layout === 'breaking' && (!z.emphasis || !z.emphasis.length)) { const n = numToken(z.headline); if (n) z.emphasis = [n]; }
         if (z.layout === 'stat' && !/\d/.test(String(z.value || ''))) { const f = fillerScene('limit', c.research).on_screen; z.value = f.value; z.unit = z.unit || f.unit; }
         if (z.layout === 'document' && !z.tag) z.tag = '공고';
