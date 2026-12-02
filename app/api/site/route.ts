@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { guard } from '@/lib/auth';
 import { getSettings } from '@/lib/settings';
 import { hydrateEnv } from '@/lib/secrets';
-import { siteSync, syncLeads, tpfConfig } from '@/lib/tpf-site';
+import { previewPost, siteSync, syncLeads, tpfConfig } from '@/lib/tpf-site';
 import { pushMetrics } from '@/lib/performance';
 
 export const dynamic = 'force-dynamic';
@@ -20,6 +20,7 @@ export async function GET(req: NextRequest) {
 
 /**
  * { action: 'sync', contentId, force? }  업로드된 숏폼 → 홈페이지 정보글 발행(force 면 다시 씀) + 숏폼 등록
+ * { action: 'preview', contentId }        정보글 발행 전 미리보기 (사이트 디자인 그대로 HTML + 대표 이미지)
  * { action: 'leads' }                     홈페이지 신청(DB) 수 지금 받아오기
  * { action: 'test' }                      연결 확인 (신청 수 조회 1회)
  * { action: 'metrics' }                   DB 수 받아오기 + 홈페이지 관리자에 콘텐츠별 조회·공유·구독·점수 보내기
@@ -32,6 +33,10 @@ export async function POST(req: NextRequest) {
     if (b.action === 'sync') {
       if (!b.contentId) return NextResponse.json({ error: 'contentId 필요' }, { status: 400 });
       return NextResponse.json(await siteSync(String(b.contentId), { force: !!b.force }));
+    }
+    if (b.action === 'preview') {
+      if (!b.contentId) return NextResponse.json({ error: 'contentId 필요' }, { status: 400 });
+      return NextResponse.json(await previewPost(String(b.contentId)));
     }
     if (b.action === 'leads' || b.action === 'test') {
       const r = await syncLeads(b.action === 'test' ? { days: 7 } : {});

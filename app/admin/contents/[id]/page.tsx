@@ -333,7 +333,7 @@ export default function Workbench({ params }: { params: { id: string } }) {
               })()}
               {output != null && !edit && sel === 'landing' && <LandingReview variant={variant} c={c} />}
               {output != null && !edit && sel === 'copy' && <CopyReview copy={output} thumb={c.thumbnail_url} />}
-              {output != null && !edit && sel === 'post' && <PostReview post={output} />}
+              {output != null && !edit && sel === 'post' && <PostReview post={output} contentId={c.id} stamp={row?.updated_at || ''} />}
               {output != null && !edit && sel === 'plan' && <Storyboard scenes={fromPlan(output)} title={output.working_title} hook={output.chosen_hook} />}
               {output != null && !edit && sel === 'script' && <Storyboard scenes={fromScript(c.script, (c as any).plan)} />}
               {output != null && !edit && sel === 'script' && (

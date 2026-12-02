@@ -388,3 +388,17 @@
   #tpf-admin .ps-art{padding:14px;max-height:none}
   #tpf-admin video{max-width:100%;height:auto}
 }
+
+/* ── 정보글: 홈페이지 디자인 그대로 미리보기 ── */
+#tpf-admin .sprv-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-bottom:8px}
+#tpf-admin .sprv-h .mute{font-size:12.5px}
+#tpf-admin .sprv-dev{margin-left:auto;display:flex;gap:4px}
+#tpf-admin .sprv-body{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+#tpf-admin .sprv-stage{background:#e5e7eb;border-radius:14px;padding:14px;display:flex;justify-content:center;height:760px}
+#tpf-admin .sprv-stage iframe{border:0;background:#fff;height:100%;width:100%;border-radius:6px;box-shadow:0 8px 24px rgba(15,23,42,.12)}
+#tpf-admin .sprv-stage.mobile iframe{width:390px;border-radius:24px;border:8px solid #111827;box-sizing:content-box}
+#tpf-admin .sprv-side small{display:block;color:var(--mute);font-size:11.5px;font-weight:700;margin-bottom:6px}
+#tpf-admin .sprv-side img{width:100%;border-radius:10px;border:1px solid var(--line);display:block}
+#tpf-admin .sprv-nothumb{aspect-ratio:1200/630;border-radius:10px;background:#0b7a70;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px}
+@media (max-width:1100px){#tpf-admin .sprv-body{grid-template-columns:1fr}#tpf-admin .sprv-side{max-width:420px}}
+@media (max-width:900px){#tpf-admin .sprv-stage{padding:0;background:none;height:680px}#tpf-admin .sprv-stage.mobile iframe{width:100%;border:0;border-radius:10px}}

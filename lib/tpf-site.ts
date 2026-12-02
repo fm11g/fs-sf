@@ -68,6 +68,35 @@ async function igPermalink(mediaId: string) {
   } catch { return null; }
 }
 
+/** 정보글 → 홈페이지 관리자에 보내는 내용 (발행 · 미리보기 공용 — 미리보기가 실제 발행과 똑같이 보이게) */
+function postBody(c: any, code: string, category: string | null, photo: any) {
+  const p = c.post;
+  return {
+    code,
+    title: p.title, description: p.meta_description, keywords: p.keywords || [],
+    markdown: p.body_markdown, faq: p.faq || [], images: c.images || [],
+    youtubeId: c.youtube_id || null,
+    photoUrl: photo?.url || null, photoCredit: photo?.credit || null, // 없으면 홈페이지가 브랜드 카드로
+    category,
+    date: kstDate(c.published_at),
+  };
+}
+
+/** 발행 전 미리보기: 홈페이지 관리자가 실제 발행과 같은 틀로 그린 페이지 HTML + 대표 이미지 (저장소에는 아무것도 안 씀) */
+export async function previewPost(contentId: string) {
+  await hydrateEnv();
+  const s = await getSettings();
+  const db = sbAdmin();
+  const { data: c } = await db.from('contents').select('id, slug, track_code, topic, post, images, youtube_id, published_at, research').eq('id', contentId).single();
+  if (!c?.post?.body_markdown) throw new Error('정보글 산출물이 없습니다');
+  const code = (await ensureCode(c)) || 'preview';
+  const p = c.post;
+  const category = p.category || c.research?.topic_category || null;
+  const photo = await findPhoto([p.thumb_query, p.thumb_query_alt, defaultQuery(`${category || ''} ${p.title || ''} ${c.topic || ''}`)]).catch(() => null);
+  const r = await call(s, '/api/integration/preview', { method: 'POST', body: postBody(c, code, category, photo) });
+  return { html: r.html as string, thumb: (r.thumb as string) || null, category: r.category || category, photo: photo ? { source: photo.credit?.source, name: photo.credit?.name } : null };
+}
+
 /** 정보글 발행 (같은 코드면 홈페이지가 기존 글을 유지 · force 면 다시 씀) */
 export async function publishPost(contentId: string, o: { force?: boolean } = {}) {
   await hydrateEnv(); // 사진 검색 키(PEXELS_API_KEY 등)
@@ -81,18 +110,7 @@ export async function publishPost(contentId: string, o: { force?: boolean } = {}
   // 대표 이미지 사진: 정보글 단계 thumb_query(영문) → 분류 기본 검색어
   const category = p.category || c.research?.topic_category || null;
   const photo = c.site_post?.id && !o.force ? null : await findPhoto([p.thumb_query, p.thumb_query_alt, defaultQuery(`${category || ''} ${p.title || ''} ${c.topic || ''}`)]).catch(() => null);
-  const r = await call(s, '/api/integration/posts', {
-    method: 'POST',
-    body: {
-      code, force: !!o.force,
-      title: p.title, description: p.meta_description, keywords: p.keywords || [],
-      markdown: p.body_markdown, faq: p.faq || [], images: c.images || [],
-      youtubeId: c.youtube_id || null,
-      photoUrl: photo?.url || null, photoCredit: photo?.credit || null,  // 없으면 홈페이지가 브랜드 카드로
-      category,
-      date: kstDate(c.published_at),
-    },
-  });
+  const r = await call(s, '/api/integration/posts', { method: 'POST', body: { ...postBody(c, code, category, photo), force: !!o.force } });
   const site_post = { id: r.id, slug: r.slug, url: r.url, commit: r.commit?.url ?? r.commit ?? null, at: new Date().toISOString(), photo: photo ? { id: photo.id, source: photo.credit.source } : c.site_post?.photo ?? null, skipped: !!r.skipped };
   await db.from('contents').update({ site_post }).eq('id', contentId);
   return site_post;

@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 /**
  * 단계별 '최종 형태' 검토 화면 — JSON 대신 실제로 보일 모습으로.
@@ -120,8 +120,65 @@ function md(src: string) {
   return out.join('');
 }
 
-export function PostReview({ post }: { post: any }) {
+/** 홈페이지에 발행될 모습 그대로 — 사이트 관리자가 실제 발행과 같은 틀(사이트 메뉴 · 글 디자인 · 신청폼 · 푸터)로 그린 페이지 */
+export function SitePreview({ contentId, stamp }: { contentId: string; stamp?: string }) {
+  const [d, setD] = useState<{ html: string; thumb: string | null; category?: string; photo?: any } | null>(null);
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [dev, setDev] = useState<'mobile' | 'pc'>('mobile');
+  const load = async () => {
+    setBusy(true); setErr('');
+    try {
+      const r = await fetch('/api/site', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'preview', contentId }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || j.error) throw new Error(j.error || `실패 ${r.status}`);
+      setD(j);
+    } catch (e: any) { setErr(e.message); }
+    setBusy(false);
+  };
+  useEffect(() => { load(); }, [contentId, stamp]);
+  return (
+    <div className="sprv">
+      <div className="sprv-h">
+        <b>🌐 홈페이지에 이렇게 발행됩니다</b>
+        <span className="mute">todaypolicyfund.co.kr 정책자금 소식 · 실제 사이트 디자인 그대로</span>
+        <span className="sprv-dev">
+          <button className={dev === 'mobile' ? 'pri' : ''} onClick={() => setDev('mobile')}>모바일</button>
+          <button className={dev === 'pc' ? 'pri' : ''} onClick={() => setDev('pc')}>PC</button>
+          <button onClick={load} disabled={busy}>{busy ? '그리는 중…' : '↻ 다시 그리기'}</button>
+        </span>
+      </div>
+      {err && <p className="bad" style={{ margin: '6px 0' }}>⚠ 사이트 디자인 미리보기를 못 불러왔습니다 — {err}{/연동 미설정|401|404/.test(err) ? ' · [설정 > 홈페이지 연동]과 [연결·키] TPF_ADMIN_KEY 를 확인하세요. 아래 간단 보기로 내용은 확인할 수 있습니다.' : ''}</p>}
+      {d && (
+        <div className="sprv-body">
+          <div className={`sprv-stage ${dev}`}>
+            <iframe title="홈페이지 미리보기" srcDoc={d.html} sandbox="allow-scripts allow-same-origin" />
+          </div>
+          <aside className="sprv-side">
+            <small>목록 카드 · 메인 소식 · 카톡 공유 대표 이미지</small>
+            {d.thumb ? <img src={d.thumb} alt="대표 이미지" /> : <div className="sprv-nothumb">대표 이미지 없음 → 브랜드 카드</div>}
+            {d.photo && <p className="mute" style={{ fontSize: 12, margin: '4px 0 0' }}>사진: {d.photo.name} · {d.photo.source} (발행할 때 다시 고를 수 있음)</p>}
+            {d.category && <p className="mute" style={{ fontSize: 12, margin: '2px 0 0' }}>분류: {d.category}</p>}
+          </aside>
+        </div>
+      )}
+      {!d && !err && <p className="mute">사이트 디자인으로 그리는 중… (사진 고르기 포함 5~10초)</p>}
+    </div>
+  );
+}
+
+export function PostReview({ post, contentId, stamp }: { post: any; contentId?: string; stamp?: string }) {
+  const [view, setView] = useState<'site' | 'simple'>(contentId ? 'site' : 'simple');
   if (!post) return null;
+  if (contentId) return (
+    <div>
+      <div className="tabs-pill" style={{ marginBottom: 10 }}>
+        <button className={view === 'site' ? 'on' : ''} onClick={() => setView('site')}>사이트 디자인 그대로</button>
+        <button className={view === 'simple' ? 'on' : ''} onClick={() => setView('simple')}>간단 보기 · 검색 결과</button>
+      </div>
+      {view === 'site' ? <SitePreview contentId={contentId} stamp={stamp} /> : <PostReview post={post} />}
+    </div>
+  );
   const toc = String(post.body_markdown || '').split('\n').filter((l) => /^##\s/.test(l)).map((l) => l.replace(/^##\s+/, '').replace(/^\d+[.)]\s*/, ''));
   const chars = String(post.body_markdown || '').replace(/\s/g, '').length;
   return (
