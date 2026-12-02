@@ -301,3 +301,90 @@
   #tpf-admin .wl-cur{grid-column:1/-1;order:4}
   #tpf-admin .wl-go{grid-row:1;grid-column:2}
 }
+
+/* ── 검토 화면 (ReviewBar · 랜딩 · 카피 · 정보글) ── */
+#tpf-admin .rvb{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin:4px 0 14px;padding:12px;border-radius:12px;background:#f8fafc;border:1px solid var(--line)}
+#tpf-admin .rvb-v{display:flex;align-items:center;font-weight:800;padding:8px 14px;border-radius:10px;font-size:15px}
+#tpf-admin .rvb-v.ok{background:#dcfce7;color:#166534}
+#tpf-admin .rvb-v.warn{background:#fef3c7;color:#92400e}
+#tpf-admin .rvb-v.bad{background:#fee2e2;color:#991b1b}
+#tpf-admin .rvb-s{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:70px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:4px 10px}
+#tpf-admin .rvb-s b{font-size:20px;line-height:1.1}
+#tpf-admin .rvb-s small{font-size:11px;color:var(--mute)}
+#tpf-admin .rvb-look{flex:1;min-width:240px;display:flex;flex-direction:column;gap:3px;font-size:13px}
+#tpf-admin .rvb-look small{color:var(--mute);font-size:11.5px;font-weight:700}
+#tpf-admin .rvb-look label{display:flex;gap:6px;align-items:flex-start;cursor:pointer}
+#tpf-admin .rvb-look label.done{color:var(--mute);text-decoration:line-through}
+#tpf-admin .lrv{display:grid;grid-template-columns:340px minmax(0,1fr);gap:18px;align-items:start}
+#tpf-admin .lrv-phone{border:8px solid #111827;border-radius:28px;padding:18px 16px;background:#fff;max-height:640px;overflow:auto}
+#tpf-admin .lrv-top{font-size:12px;font-weight:700;color:#0b7a70}
+#tpf-admin .lrv-dl{display:inline-block;margin-top:6px;font-size:12px;font-weight:700;color:#b91c1c;background:#fee2e2;padding:3px 8px;border-radius:999px}
+#tpf-admin .lrv-phone h3{font-size:21px;line-height:1.3;margin:8px 0 6px;word-break:keep-all}
+#tpf-admin .lrv-sub{font-size:14px;color:#475569;margin:0 0 10px}
+#tpf-admin .lrv-pts{list-style:none;padding:0;margin:0 0 12px;font-size:13.5px;display:grid;gap:4px}
+#tpf-admin .lrv-form{background:#f1f5f9;border-radius:14px;padding:12px;display:grid;gap:8px}
+#tpf-admin .lrv-in{background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:9px;color:#94a3b8;font-size:13px}
+#tpf-admin .lrv-btn{background:#0b7a70;color:#fff;font-weight:800;text-align:center;padding:12px;border-radius:10px}
+#tpf-admin .lrv-form small{font-size:11px;color:#64748b}
+#tpf-admin .lrv-steps{font-size:13px;padding-left:18px;margin:12px 0}
+#tpf-admin .lrv-faq details{border-top:1px solid #e2e8f0;padding:7px 0;font-size:13px}
+#tpf-admin .lrv-faq summary{font-weight:700;cursor:pointer}
+#tpf-admin .lrv-side table{font-size:13px}
+#tpf-admin .cprv{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+#tpf-admin .cp-card{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fff;display:grid;gap:8px;align-content:start}
+#tpf-admin .cp-plat{font-weight:800;font-size:13px}
+#tpf-admin .cp-plat.yt{color:#dc2626}
+#tpf-admin .cp-plat.ig{color:#c026d3}
+#tpf-admin .cp-thumb{aspect-ratio:9/16;max-height:260px;background:#0A1120;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:12px;overflow:hidden;justify-self:start;width:146px}
+#tpf-admin .cp-thumb img{width:100%;height:100%;object-fit:cover}
+#tpf-admin .cp-title{font-size:16px;line-height:1.35}
+#tpf-admin .cp-alt{font-size:12px;color:var(--mute)}
+#tpf-admin .cp-sec small{font-size:11.5px;color:var(--mute);font-weight:700}
+#tpf-admin .cp-sec p{white-space:pre-wrap;margin:3px 0 0;font-size:13.5px;line-height:1.55}
+#tpf-admin .cp-sec.pin{background:#f8fafc;border-radius:8px;padding:8px}
+#tpf-admin .cp-tags{display:flex;flex-wrap:wrap;gap:4px}
+#tpf-admin .cp-tags span{font-size:12px;color:#1d4ed8;background:#eff6ff;border-radius:999px;padding:2px 8px}
+#tpf-admin .psrv{display:grid;gap:14px}
+#tpf-admin .ps-serp{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}
+#tpf-admin .ps-serp>small{color:var(--mute);font-size:11.5px;font-weight:700}
+#tpf-admin .ps-url{font-size:12px;color:#166534;margin-top:4px}
+#tpf-admin .ps-t{font-size:18px;color:#1a0dab;margin:2px 0}
+#tpf-admin .ps-d{font-size:13.5px;color:#4d5156}
+#tpf-admin .ps-k{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;font-size:12px}
+#tpf-admin .ps-k span:not(.mute){background:#f1f5f9;border-radius:999px;padding:2px 8px}
+#tpf-admin .ps-art{border:1px solid var(--line);border-radius:12px;padding:18px 20px;background:#fff;max-width:760px;max-height:720px;overflow:auto}
+#tpf-admin .ps-cat{font-size:12px;font-weight:800;color:#0b7a70}
+#tpf-admin .ps-art h2{font-size:22px;line-height:1.35;margin:6px 0 12px}
+#tpf-admin .ps-toc{background:#f8fafc;border-radius:10px;padding:10px 14px;font-size:13.5px;margin-bottom:14px}
+#tpf-admin .ps-toc ol{margin:6px 0 0;padding-left:18px}
+#tpf-admin .ps-body{font-size:14.5px;line-height:1.75}
+#tpf-admin .ps-body h3{font-size:17px;margin:18px 0 6px}
+#tpf-admin .ps-body h4{font-size:15px;margin:14px 0 4px}
+#tpf-admin .ps-body p.tbl{font-family:ui-monospace,monospace;font-size:12px;margin:0;white-space:pre}
+#tpf-admin .ps-faq details{border-top:1px solid #e2e8f0;padding:8px 0}
+#tpf-admin .ps-faq summary{font-weight:700;cursor:pointer}
+
+/* ── 모바일 관리자 다듬기 ── */
+@media (max-width:900px){
+  #tpf-admin h1{font-size:20px;line-height:1.35}
+  #tpf-admin .card{padding:14px;border-radius:14px}
+  #tpf-admin table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;white-space:normal}
+  #tpf-admin .row{flex-wrap:wrap}
+  #tpf-admin button,#tpf-admin select,#tpf-admin input:not([type=checkbox]):not([type=radio]):not([type=range]){min-height:40px;font-size:15px}
+  #tpf-admin textarea{font-size:15px}
+  /* 작업대: 단계 목록은 가로로 넘기는 칩 */
+  #tpf-admin .bench{gap:12px}
+  #tpf-admin .rail{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;margin:0 -14px;padding-left:14px;padding-right:14px;scroll-snap-type:x proximity;position:static}
+  #tpf-admin .rail-item{flex:none;scroll-snap-align:start;grid-template-columns:auto auto;min-width:150px;padding:8px 10px}
+  #tpf-admin .rail-item>:nth-child(n+3){display:none}
+  #tpf-admin .rail-label small{display:none}
+  /* 현황판 칸: 손가락으로 옆으로 */
+  #tpf-admin .kanban{grid-auto-columns:78%;scroll-snap-type:x mandatory}
+  #tpf-admin .kanban .col{scroll-snap-align:start}
+  #tpf-admin .lrv{grid-template-columns:1fr}
+  #tpf-admin .lrv-phone{max-height:none}
+  #tpf-admin .rvb{padding:10px}
+  #tpf-admin .rvb-v{width:100%;justify-content:center}
+  #tpf-admin .ps-art{padding:14px;max-height:none}
+  #tpf-admin video{max-width:100%;height:auto}
+}

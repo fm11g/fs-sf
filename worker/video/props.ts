@@ -1,4 +1,4 @@
-import type { ShortProps, SceneProps } from './common';
+import type { Outro, ShortProps, SceneProps } from './common';
 import { NEWS_THEME } from './news';
 
 /**
@@ -22,7 +22,7 @@ export const captionsOf = (sc: any, g: any) => (Array.isArray(g?.captions) && g.
 /** 음성 길이 추정 (TTS 전 미리보기용): 공백 제외 초당 약 5.8자 */
 export const estimateSec = (text: string) => Math.max(1.6, (text || '').replace(/\s/g, '').length / 5.8 + 0.25);
 
-export function buildProps(c: any, o: { brand: string; dateLabel: string; audio?: { id: string; url: string; duration: number }[]; bgmUrl?: string | null }): ShortProps {
+export function buildProps(c: any, o: { brand: string; dateLabel: string; audio?: { id: string; url: string; duration: number }[]; bgmUrl?: string | null; bgmVolume?: number | null; outro?: Outro | null }): ShortProps {
   const d = c.design || {};
   // 장면 순서: 편집기에서 옮긴 순서(design.scene_order)가 있으면 그 순서, 없으면 대사 순서. 목소리·자막은 id 로 따라감
   const order: string[] = Array.isArray(d.scene_order) ? d.scene_order : [];
@@ -49,7 +49,9 @@ export function buildProps(c: any, o: { brand: string; dateLabel: string; audio?
     theme: template === 'news' ? { ...NEWS_THEME, ...(d.theme || {}) } : d.theme || { bg: '#0B1B3F', bg2: '#132B63', accent: '#FFD400', text: '#FFFFFF', sub: '#A9BCE6' },
     fonts: { ...DEFAULT_FONTS[template], ...(d.fonts || {}) },
     scale: d.scale || { title: 1, body: 1, caption: 1 },
-    scenes, bgmUrl: o.bgmUrl ?? null, bgmVolume: d.bgm_volume ?? 0.12,
+    scenes, bgmUrl: o.bgmUrl ?? null, bgmVolume: d.bgm_volume ?? o.bgmVolume ?? 0.12,
+    // 엔딩 카드: 영상별 설정(design.outro) > 공장 설정(o.outro). on:false 면 끔
+    outro: d.outro?.on === false ? null : o.outro || d.outro ? { ...(o.outro || {}), ...(d.outro || {}) } : null,
     size: d.size || { w: 1080, h: 1920 }, caption: d.caption || {}, chrome: d.chrome || {},
   };
 }

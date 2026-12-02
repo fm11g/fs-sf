@@ -7,7 +7,8 @@ import {
 import { Captions } from './caption';
 import { Layers } from './layers';
 import { NewsChrome, NewsScene, SceneMediaBg } from './news';
-import { FPS, Emph, elT, font, fw, sizeOf, totalFrames, type ElKey, type SceneProps, type ShortProps } from './common';
+import { OutroCard } from './outro';
+import { FPS, Emph, elT, font, fw, outroSec, sizeOf, totalFrames, type ElKey, type SceneProps, type ShortProps } from './common';
 export * from './common';
 
 /**
@@ -65,6 +66,13 @@ export const Short: React.FC<ShortProps> = (p) => {
           {s.audioUrl && <Audio src={s.audioUrl} />}
         </Sequence>
       ))}
+
+      {/* 엔딩 카드: 로고 + 사이트 주소 (상단 표시 · 자막 위에 덮음) */}
+      {outroSec(p) > 0 && p.outro && (
+        <Sequence from={start} durationInFrames={Math.max(1, durationInFrames - start)} name="outro">
+          <OutroCard o={p.outro} p={p} len={Math.max(1, durationInFrames - start)} k={k} W={W} H={H} />
+        </Sequence>
+      )}
 
       {p.bgmUrl && vol > 0 && (
         <Audio

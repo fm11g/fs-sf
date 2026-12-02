@@ -45,7 +45,8 @@ export async function log(contentId: string, step: string, status: string, messa
 export async function uploadPublic(path: string, body: Buffer, contentType: string) {
   const { error } = await db.storage.from('media').upload(path, body, { contentType, upsert: true });
   if (error) throw new Error(`스토리지 업로드 실패 ${path}: ${error.message}`);
-  return db.storage.from('media').getPublicUrl(path).data.publicUrl;
+  // 같은 경로에 다시 올려도 CDN·브라우저가 예전 파일을 주지 않게 버전 꼬리표 (편집기에서 대사를 바꾼 뒤 다시 렌더 → 새 목소리)
+  return `${db.storage.from('media').getPublicUrl(path).data.publicUrl}?v=${Date.now().toString(36)}`;
 }
 
 /** 단계 상태 기록 (관리자 현황판·효율 지표와 공유) */

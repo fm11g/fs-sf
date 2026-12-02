@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
  * 목소리 미리 듣기 { text?, provider?, settings? } — 저장 전 설정값(settings)으로도 들어 볼 수 있음. 응답: 오디오 파일
  */
 export async function POST(req: NextRequest) {
-  const g = await guard(req, 'settings');
+  const g = await guard(req, 'board'); // 작업대 · 편집기에서도 목소리 미리 듣기
   if (g.deny) return g.deny;
   const b = await req.json().catch(() => ({}));
   await hydrateEnv(true);

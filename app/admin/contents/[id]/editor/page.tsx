@@ -14,6 +14,7 @@ import { Color, Field, FontSelect, Seg, WeightSelect } from './controls';
 import CaptionPanel from './CaptionPanel';
 import LayerPanel from './LayerPanel';
 import StylePanel from './StylePanel';
+import VoiceBox from '../VoiceBox';
 import type { PreviewHandle } from './Preview';
 
 const Preview = dynamic(() => import('./Preview'), { ssr: false, loading: () => <div className="ed-ph">미리보기 불러오는 중…</div> });
@@ -61,7 +62,8 @@ export default function VideoEditor({ params }: { params: { id: string } }) {
   const [bgmId, setBgmId] = useState<string | null>(null);
   const [sel, setSel] = useState(0);
   const [el, setEl] = useState<ElKey>('headline');
-  const [tab, setTab] = useState<'scene' | 'el' | 'layers' | 'caption' | 'all'>('scene');
+  const [tab, setTab] = useState<'scene' | 'el' | 'layers' | 'caption' | 'audio' | 'all'>('scene');
+  const [pv0, setPv0] = useState<any>(null); // 공장 설정의 엔딩 카드 · BGM 기본 음량
   const [selLayer, setSelLayer] = useState<string | null>(null);
   const [styleKey, setStyleKey] = useState<string | null>(null);
   const [drag, setDrag] = useState(false);
@@ -78,6 +80,7 @@ export default function VideoEditor({ params }: { params: { id: string } }) {
     api(`/api/contents/${params.id}`).then((d) => {
       const content = d.content;
       setC(content);
+      if (d.preview) setPv0(d.preview);
       const ds = clone(content.design || {});
       const isNews = ds.template === 'news';
       ds.theme = { ...(isNews ? NEWS_THEME : DEFAULT_THEME), ...(ds.theme || {}) };
@@ -131,8 +134,9 @@ export default function VideoEditor({ params }: { params: { id: string } }) {
       return s && (a.text == null ? !gg?.narration : a.text === narrationOf(s, gg));
     });
     const dateLabel = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric' }).format(new Date());
-    return buildProps({ script: c.script, design }, { brand: design.brand_text || '오늘의 정책자금', dateLabel, audio, bgmUrl });
-  }, [c, design, bgmId, bgms]);
+    const tr = bgmId ? bgms.find((b) => b.id === bgmId) : null;
+    return buildProps({ script: c.script, design }, { brand: design.brand_text || '오늘의 정책자금', dateLabel, audio, bgmUrl, bgmVolume: tr?.volume ?? pv0?.bgm_volume ?? null, outro: pv0?.outro ?? null });
+  }, [c, design, bgmId, bgms, pv0]);
   const starts = useMemo(() => (props ? sceneStarts(props) : []), [props]);
 
   const pick = (i: number) => {
@@ -294,7 +298,7 @@ export default function VideoEditor({ params }: { params: { id: string } }) {
         {/* 속성 패널 */}
         <div className="ed-panel card">
           <div className="tabs">
-            {([['scene', '장면'], ['el', '요소'], ['layers', '모션'], ['caption', '자막'], ['all', '스타일·전체']] as const).map(([k, l]) => (
+            {([['scene', '장면'], ['el', '요소'], ['layers', '모션'], ['caption', '자막'], ['audio', '소리·엔딩'], ['all', '스타일·전체']] as const).map(([k, l]) => (
               <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>
             ))}
           </div>
@@ -414,15 +418,47 @@ export default function VideoEditor({ params }: { params: { id: string } }) {
               <StylePanel contentId={params.id} design={design} change={change} styleKey={styleKey} setStyleKey={setStyleKey} onMsg={setMsg} />
               <hr />
               <Field label="브랜드 문구 (채널 표시 기본값)"><input value={design.brand_text || ''} placeholder="오늘의 정책자금" onChange={(e) => change((d) => { d.brand_text = e.target.value || undefined; })} /></Field>
-              <hr />
-              <b>배경음악</b>
-              <select value={bgmId ?? ''} onChange={(e) => setBgmId(e.target.value || null)} disabled={!mayRender}>
-                <option value="">{c.audio?.bgmUrl ? '지난 렌더 곡 / 자동 선택' : '자동 선택 (분위기에 맞춰)'}</option>
-                {bgms.map((b) => <option key={b.id} value={b.id}>{b.title}{b.mood ? ` · ${b.mood}` : ''}</option>)}
-              </select>
-              <Field label={`음악 크기 ${Math.round((design.bgm_volume ?? 0.12) * 100)}%`}><input type="range" min={0} max={0.5} step={0.01} value={design.bgm_volume ?? 0.12} onChange={(e) => change((d) => { d.bgm_volume = Number(e.target.value); })} /></Field>
+              <p className="mute">배경음악 · 음량 · 목소리 · 엔딩 카드는 [소리·엔딩] 탭에서.</p>
             </div>
           )}
+
+          {tab === 'audio' && (() => {
+            const tr = bgmId ? bgms.find((b) => b.id === bgmId) : null;
+            const baseVol = tr?.volume ?? pv0?.bgm_volume ?? 0.12;
+            const vol = design.bgm_volume ?? baseVol;
+            const oc = design.outro || {};
+            const outroOn = pv0?.outro ? oc.on !== false : oc.on === true;
+            return (
+              <div className="ed-form">
+                <b>🎵 배경음악</b>
+                <select value={bgmId ?? ''} onChange={(e) => setBgmId(e.target.value || null)} disabled={!mayRender}>
+                  <option value="">{c.audio?.bgmUrl ? '지난 렌더 곡 / 자동 선택' : '자동 선택 (기획 분위기에 맞춰)'}</option>
+                  {bgms.map((b) => <option key={b.id} value={b.id}>{b.title}{b.mood ? ` · ${b.mood}` : ''}</option>)}
+                </select>
+                {(tr?.url || c.audio?.bgmUrl) && <audio src={tr?.url || c.audio?.bgmUrl} controls preload="none" style={{ width: '100%', height: 34 }} />}
+                <Field label={`음악 크기 ${Math.round(vol * 100)}%${design.bgm_volume == null ? ' (기본값)' : ''}`}>
+                  <div className="row" style={{ gap: 6 }}>
+                    <input type="range" min={0} max={0.5} step={0.01} value={vol} onChange={(e) => change((d) => { d.bgm_volume = Number(e.target.value); })} style={{ flex: 1 }} />
+                    {design.bgm_volume != null && <button onClick={() => change((d) => { delete d.bgm_volume; })}>기본값</button>}
+                  </div>
+                </Field>
+                <div className="row" style={{ gap: 4 }}>{[0, 0.06, 0.12, 0.2, 0.3].map((x) => <button key={x} className={Math.abs(vol - x) < 0.005 ? 'pri' : ''} onClick={() => change((d) => { d.bgm_volume = x; })}>{x === 0 ? '끄기' : `${Math.round(x * 100)}%`}</button>)}</div>
+                <p className="mute" style={{ margin: 0 }}>미리보기에서 바로 들어 볼 수 있습니다 (내레이션 대비 12% 안팎 권장).</p>
+                <hr />
+                <VoiceBox compact contentId={params.id} design={design} mayWork={mayRender || mayEdit} sample={narr} onSaved={(voice) => { change((d) => { if (voice) d.voice = voice; else delete d.voice; }, false); setSaved((sv) => { try { const o = JSON.parse(sv); if (voice) o.voice = voice; else delete o.voice; return JSON.stringify(o); } catch { return sv; } }); }} />
+                <hr />
+                <b>🏁 엔딩 카드 (로고 + 사이트 주소)</b>
+                <label className="row" style={{ gap: 6 }}><input type="checkbox" checked={outroOn} onChange={(e) => change((d) => { d.outro = { ...(d.outro || {}), on: e.target.checked }; })} /> 이 영상 끝에 넣기</label>
+                {outroOn && <>
+                  <Field label="사이트 주소"><input value={oc.url || ''} placeholder={pv0?.outro?.url || 'https://todaypolicyfund.co.kr'} onChange={(e) => change((d) => { d.outro = { ...(d.outro || {}), url: e.target.value || undefined }; })} /></Field>
+                  <Field label="아래 한 줄"><input value={oc.tagline || ''} placeholder={pv0?.outro?.tagline || '내 조건으로 가능한지 무료 확인'} onChange={(e) => change((d) => { d.outro = { ...(d.outro || {}), tagline: e.target.value || undefined }; })} /></Field>
+                  <Field label={`길이 ${Number(oc.sec ?? pv0?.outro?.sec ?? 2.8).toFixed(1)}초`}><input type="range" min={1.5} max={6} step={0.1} value={oc.sec ?? pv0?.outro?.sec ?? 2.8} onChange={(e) => change((d) => { d.outro = { ...(d.outro || {}), sec: Number(e.target.value) }; })} /></Field>
+                  <button onClick={() => { const len = props.scenes.reduce((n: number, x: any) => n + x.durationSec, 0); pv.current?.seek(Math.round((len + 0.8) * 30)); }}>▶ 엔딩 카드 보기</button>
+                </>}
+                <p className="mute" style={{ margin: 0 }}>공장 전체 기본값은 [설정 &gt; 엔딩 카드]에서 바꿉니다.</p>
+              </div>
+            );
+          })()}
         </div>
       </div>
 
@@ -459,6 +495,7 @@ export default function VideoEditor({ params }: { params: { id: string } }) {
         #tpf-editor .ed-form input[type=number]{padding:4px 6px}
         #tpf-editor .ed-ph{aspect-ratio:9/16;max-width:400px;margin:0 auto;display:grid;place-items:center;background:#0b1b3f;color:#fff;border-radius:12px}
         @media (max-width:1200px){#tpf-editor .ed-grid{grid-template-columns:1fr}#tpf-editor .ed-scenes{grid-auto-flow:column;grid-auto-columns:160px;overflow-x:auto}#tpf-editor .ed-panel{position:static;max-height:none}}
+        @media (max-width:760px){#tpf-editor h1{font-size:17px}#tpf-editor h1 .mute{display:block;font-size:12px}#tpf-editor .tabs{display:flex;overflow-x:auto;gap:4px}#tpf-editor .tabs button{flex:none}#tpf-editor .ed-scenes{grid-auto-columns:140px}}
       `}</style>
     </div>
   );

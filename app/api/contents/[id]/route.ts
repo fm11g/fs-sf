@@ -7,6 +7,7 @@ import { ensureSteps, onEdited, syncCurrent } from '@/lib/pipeline';
 import { STEP_DEFS, STEP_KEYS, type StepKey } from '@/lib/steps';
 import { reapStale } from '@/lib/stop';
 import { limitsOf } from '@/lib/limits';
+import { outroOf } from '@/lib/outro';
 import { getSettings } from '@/lib/settings';
 
 export const dynamic = 'force-dynamic';
@@ -20,7 +21,10 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   const db = sbAdmin();
   await reapStale().catch(() => {}); // 응답 없는 작업 자동 정지
   const steps = await ensureSteps(params.id);
-  const limits = limitsOf(await getSettings().catch(() => ({}))); // 작업대의 자동 정지 카운트다운용
+  const sv: any = await getSettings().catch(() => ({}));
+  const limits = limitsOf(sv); // 작업대의 자동 정지 카운트다운용
+  // 미리보기(작업대 · 편집기)도 렌더와 같은 엔딩 카드 · BGM 음량을 쓰게
+  const preview = { outro: outroOf(sv), bgm_volume: sv.bgm_volume ?? null, brand: sv.brand || '오늘의 정책자금' };
   const [{ data: content }, { data: variant }, { data: jobs }, { data: exemplars }] = await Promise.all([
     db.from('contents').select('*').eq('id', params.id).single(),
     db.from('landing_variants').select('*, landing_templates(slots)').eq('content_id', params.id).maybeSingle(),
@@ -45,10 +49,10 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       steps: Object.fromEntries(Object.entries(steps).filter(([k]) => keys.has(k))),
       jobs: (jobs || []).filter((j: any) => keys.has(j.step) || (j.step === 'voice' && keys.has('render'))),
       exemplars: (exemplars || []).filter((x: any) => keys.has(x.step)),
-      me: { role: 'staff', perms: g.me.perms }, limits,
+      me: { role: 'staff', perms: g.me.perms }, limits, preview,
     });
   }
-  return NextResponse.json({ content, variant, steps, jobs, exemplars: exemplars || [], me: { role: g.me.role }, limits });
+  return NextResponse.json({ content, variant, steps, jobs, exemplars: exemplars || [], me: { role: g.me.role }, limits, preview });
 }
 
 /** 산출물 직접 수정 → 해당 단계는 '검수 대기', 하위 단계는 '재작업 필요' */

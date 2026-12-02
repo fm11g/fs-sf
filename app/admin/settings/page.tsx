@@ -5,6 +5,8 @@ import { NOTIFY_EVENTS } from '@/lib/notify-events';
 import VoicePanel from './VoicePanel';
 import NewsOrderPanel from './NewsOrderPanel';
 import SitePanel from './SitePanel';
+import BgmPanel from './BgmPanel';
+import OutroPanel from './OutroPanel';
 
 const FIELDS: [string, string, 'text' | 'number' | 'bool' | 'list' | 'json'][] = [
   ['brand', '채널명', 'text'],
@@ -28,16 +30,12 @@ const FIELDS: [string, string, 'text' | 'number' | 'bool' | 'list' | 'json'][] =
 export default function SettingsPage() {
   const sb = sbBrowser();
   const [v, setV] = useState<any>(null);
-  const [bgms, setBgms] = useState<any[]>([]);
-  const [bgm, setBgm] = useState({ title: '', mood: 'hopeful' });
   const [prov, setProv] = useState<any>(null);
   const [notes, setNotes] = useState<any[]>([]);
   const [exp, setExp] = useState<any>(null);
   const load = async () => {
     const { data } = await sb.from('settings').select('value').eq('id', 1).single();
     setV(data?.value || {});
-    const { data: b } = await sb.from('bgm_tracks').select('*').order('created_at', { ascending: false });
-    setBgms(b || []);
     fetch('/api/providers').then((r) => r.json()).then(setProv).catch(() => {});
     fetch('/api/export').then((r) => r.json()).then(setExp).catch(() => {});
     sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(15).then(({ data: n }) => setNotes(n || []));
@@ -49,15 +47,7 @@ export default function SettingsPage() {
     const { error } = await sb.from('settings').update({ value: v, updated_at: new Date().toISOString() }).eq('id', 1);
     alert(error ? error.message : '저장했습니다');
   };
-  const upload = async (file: File) => {
-    const path = `bgm/${Date.now()}-${file.name.replace(/[^\w.-]/g, '_')}`;
-    const { error } = await sb.storage.from('media').upload(path, file, { contentType: file.type });
-    if (error) return alert(error.message);
-    const url = sb.storage.from('media').getPublicUrl(path).data.publicUrl;
-    await sb.from('bgm_tracks').insert({ title: bgm.title || file.name, mood: bgm.mood, url });
-    load();
-  };
-
+  
   return (
     <>
       <h1>설정 · BGM · 채널</h1>
@@ -176,23 +166,8 @@ export default function SettingsPage() {
           <p className="mute">키는 Vercel 환경변수에서 설정합니다 (ANTHROPIC_API_KEY / OPENAI_API_KEY / OSS_BASE_URL·OSS_MODEL). 오픈소스 모델로 조사 단계를 돌리려면 TAVILY_API_KEY 또는 SEARXNG_URL 이 필요합니다. 현재 검색 백엔드: {prov.search_backend}</p>
         </div>
       )}
-      <div className="card">
-        <h2>BGM 라이브러리</h2>
-        <p className="mute">저작권 확인된 음원만 올리세요(YouTube 오디오 보관함 등). 렌더 시 기획 무드에 맞는 곡을 자동 선택하고 내레이션 아래로 볼륨을 낮춥니다.</p>
-        <div className="row" style={{ marginBottom: 10 }}>
-          <input placeholder="곡 제목" value={bgm.title} onChange={(e) => setBgm({ ...bgm, title: e.target.value })} />
-          <select value={bgm.mood} onChange={(e) => setBgm({ ...bgm, mood: e.target.value })}>
-            {['urgent', 'calm', 'hopeful', 'serious'].map((m) => <option key={m}>{m}</option>)}
-          </select>
-          <input type="file" accept="audio/*" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
-        </div>
-        <table><tbody>
-          {bgms.map((b) => (
-            <tr key={b.id}><td>{b.title}</td><td><span className="tag">{b.mood}</span></td><td><audio src={b.url} controls style={{ height: 32 }} /></td>
-              <td><button onClick={async () => { await sb.from('bgm_tracks').update({ active: !b.active }).eq('id', b.id); load(); }}>{b.active ? '사용 중' : '꺼짐'}</button></td></tr>
-          ))}
-        </tbody></table>
-      </div>
+      <BgmPanel v={v} setV={setV} onSave={save} />
+      <OutroPanel v={v} setV={setV} onSave={save} />
 
       <div className="card">
         <h2>채널 연결</h2>

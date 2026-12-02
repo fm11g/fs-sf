@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import ElevenPicker from './ElevenPicker';
 
 type P = { id: 'fish' | 'elevenlabs' | 'google' | 'openai' | 'oss'; label: string; note: string; ready: boolean };
 
@@ -79,11 +80,9 @@ export default function VoicePanel({ v, setV, onSave }: { v: any; setV: (x: any)
         <div className="slot"><b>보이스 ID (reference_id)</b><input value={v.voice_id || ''} onChange={(e) => set('voice_id', e.target.value.trim())} placeholder="fish.audio 목소리 페이지 주소 끝의 ID" /><span /></div>
         <div className="slot"><b>모델</b><input value={v.tts_model || ''} onChange={(e) => set('tts_model', e.target.value.trim())} placeholder="s1" /><span /></div>
       </>}
-      {(provider === 'elevenlabs' || fallback.includes('elevenlabs')) && <>
-        <h3>ElevenLabs</h3>
-        <div className="slot"><b>보이스 ID</b><input value={v.eleven_voice_id || ''} onChange={(e) => set('eleven_voice_id', e.target.value.trim())} placeholder="Voices → 목소리 → ID 복사 (예: JBFqnCBsd6RMkjVDRZzb)" /><span className="mute">내 보이스 라이브러리에 추가한 목소리</span></div>
-        <div className="slot"><b>모델</b><input list="e-models" value={v.eleven_model || ''} onChange={(e) => set('eleven_model', e.target.value.trim())} placeholder="eleven_multilingual_v2" /><span className="mute">multilingual_v2 안정적 · v3 표현력 · flash_v2_5 빠르고 저렴</span></div>
-        <datalist id="e-models">{['eleven_multilingual_v2', 'eleven_v3', 'eleven_flash_v2_5', 'eleven_turbo_v2_5'].map((x) => <option key={x} value={x} />)}</datalist>
+      {(provider === 'elevenlabs' || fallback.includes('elevenlabs') || ps.find((p) => p.id === 'elevenlabs')?.ready) && <>
+        <h3>ElevenLabs <span className="mute" style={{ fontWeight: 400, fontSize: 12 }}>모델 · 목소리를 고르고 아래 [▶ ElevenLabs]로 들어 본 뒤 저장</span></h3>
+        <ElevenPicker v={v} onChange={(p) => setV({ ...v, ...p })} />
         <div className="slot"><b>안정성 · 유사도 · 스타일</b>
           <div className="row" style={{ gap: 6 }}>
             {([['eleven_stability', 0.5], ['eleven_similarity', 0.75], ['eleven_style', 0]] as const).map(([k, d]) => (

@@ -14,8 +14,11 @@ export default function Models() {
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
 
+  const [live, setLive] = useState<{ claude: { id: string; name: string }[]; openai: string[] }>({ claude: [], openai: [] });
   const load = () => api('/api/models').then((d) => { setSaved(d.saved || {}); setApplied(d.applied); setProv(d.providers); });
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); api('/api/models/list').then((d) => setLive({ claude: d.claude || [], openai: d.openai || [] })).catch(() => {}); }, []);
+  // 기본 목록 + 계정에서 실제로 쓸 수 있는 Claude 모델(새 모델이 나오면 자동으로 보임)
+  const claudeOpts = [...CLAUDE_MODELS.map((m) => ({ id: m.id, label: m.label, note: m.note })), ...live.claude.filter((m) => !CLAUDE_MODELS.some((x) => x.id === m.id)).map((m) => ({ id: m.id, label: m.name, note: '계정에서 사용 가능' }))];
 
   const post = async (body: any, note: string, key = 'x') => {
     setBusy(key); setMsg('');
@@ -67,6 +70,7 @@ export default function Models() {
       {GROUPS.map((gname) => (
         <div className="card" key={gname}>
           <h2>{gname}</h2>
+          {gname === GROUPS[0] && <datalist id="oa-models">{live.openai.map((m) => <option key={m} value={m} />)}</datalist>}
           <table>
             <thead><tr><th style={{ width: 210 }}>작업</th><th style={{ width: 150 }}>분류</th><th>Claude 모델</th><th>생각 깊이</th><th style={{ width: 70 }}>비용</th><th style={{ width: 90 }}></th></tr></thead>
             <tbody>
@@ -88,11 +92,15 @@ export default function Models() {
                         {own?.tier && own.tier !== t.tier && <div className="mute">추천: {TIERS[t.tier].label}</div>}
                       </td>
                       <td>
-                        <select value={a.claude} disabled={busy === t.key} onChange={(e) => setTask(t.key, { claude: e.target.value })} style={{ width: '100%', minWidth: 160 }}>
-                          {CLAUDE_MODELS.map((m) => <option key={m.id} value={m.id} title={m.note}>{m.label}</option>)}
-                          {!CLAUDE_MODELS.some((m) => m.id === a.claude) && <option value={a.claude}>{a.claude}</option>}
+                        <select value={a.claude} disabled={busy === t.key} onChange={(e) => {
+                          if (e.target.value === '__custom') { const id = prompt('모델 ID 직접 입력 (예: claude-opus-5-5)', a.claude); if (id?.trim()) setTask(t.key, { claude: id.trim() }); return; }
+                          setTask(t.key, { claude: e.target.value });
+                        }} style={{ width: '100%', minWidth: 160 }}>
+                          {claudeOpts.map((m) => <option key={m.id} value={m.id} title={m.note}>{m.label}</option>)}
+                          {!claudeOpts.some((m) => m.id === a.claude) && <option value={a.claude}>{a.claude}</option>}
+                          <option value="__custom">✎ 직접 입력…</option>
                         </select>
-                        <div className="mute" style={{ marginTop: 2 }}>{CLAUDE_MODELS.find((m) => m.id === a.claude)?.note}</div>
+                        <div className="mute" style={{ marginTop: 2 }}>{claudeOpts.find((m) => m.id === a.claude)?.note}</div>
                       </td>
                       <td>
                         <div className="seg">
@@ -111,7 +119,7 @@ export default function Models() {
                       <tr><td colSpan={6} className="adv">
                         <div className="row">
                           <label>먼저 쓸 제공자 <select value={own?.provider || ''} onChange={(e) => setTask(t.key, { provider: e.target.value || undefined })}>{PROVIDERS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
-                          <label>OpenAI 모델 <input placeholder={prov?.openai?.model || 'gpt-5.5'} defaultValue={own?.openai || ''} onBlur={(e) => e.target.value !== (own?.openai || '') && setTask(t.key, { openai: e.target.value || undefined })} /></label>
+                          <label>OpenAI 모델 <input list="oa-models" placeholder={prov?.openai?.model || 'gpt-5.5'} defaultValue={own?.openai || ''} onBlur={(e) => e.target.value !== (own?.openai || '') && setTask(t.key, { openai: e.target.value || undefined })} /></label>
                           <label>오픈소스 모델 <input placeholder={prov?.oss?.model || '(연결·키 기본값)'} defaultValue={own?.oss || ''} onBlur={(e) => e.target.value !== (own?.oss || '') && setTask(t.key, { oss: e.target.value || undefined })} /></label>
                         </div>
                         <p className="mute" style={{ margin: '6px 0 0' }}>

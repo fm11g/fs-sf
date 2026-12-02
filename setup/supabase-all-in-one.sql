@@ -952,5 +952,11 @@ create policy admin_all on public.script_samples for all to authenticated using 
 alter table public.contents add column if not exists script_samples bigint[];
 
 
+-- ===== 020_bgm_volume.sql =====
+-- 020: BGM 곡별 기본 음량 · 메모 (설정 > BGM 라이브러리에서 이름 · 종류 · 음량 수정, 삭제)
+alter table public.bgm_tracks add column if not exists volume numeric;          -- 0~0.5, 비우면 공장 기본(설정 bgm_volume, 기본 0.12)
+alter table public.bgm_tracks add column if not exists note text;               -- 메모 (출처 · 라이선스 등)
+alter table public.bgm_tracks add column if not exists updated_at timestamptz default now();
+
 -- 확인용: 테이블 목록 (26개가 나오면 완료)
 select table_name from information_schema.tables where table_schema = 'public' order by table_name;

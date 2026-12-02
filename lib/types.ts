@@ -12,7 +12,10 @@ export type Settings = {
   /** AI 목소리 제공자·예비 순서·제공자별 목소리 (worker/video/tts-core.ts) */
   tts_provider?: 'fish' | 'elevenlabs' | 'google' | 'openai' | 'oss';
   tts_fallback?: ('fish' | 'elevenlabs' | 'google' | 'openai' | 'oss')[];
-  eleven_voice_id?: string; eleven_model?: string; eleven_stability?: number; eleven_similarity?: number; eleven_style?: number;
+  eleven_voice_id?: string; eleven_voice_name?: string; eleven_model?: string; eleven_stability?: number; eleven_similarity?: number; eleven_style?: number;
+  /** BGM 공장 기본 음량 (0~0.5) · 엔딩 카드 */
+  bgm_volume?: number;
+  outro_on?: boolean; outro_url?: string; outro_tagline?: string; outro_sec?: number; outro_logo_url?: string;
   google_voice?: string; google_lang?: string;
   openai_tts_model?: string; openai_tts_voice?: string; openai_tts_instructions?: string;
   oss_tts_model?: string; oss_tts_voice?: string;

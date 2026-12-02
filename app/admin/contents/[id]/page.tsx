@@ -16,6 +16,12 @@ import SiteBox from './SiteBox';
 import ResearchView from './ResearchView';
 import SamplePicker from './SamplePicker';
 import Storyboard, { fromPlan, fromScript } from './Storyboard';
+import dynamic from 'next/dynamic';
+import { CopyReview, LandingReview, PostReview, ReviewBar } from './Reviews';
+import StylePick from './StylePick';
+import VoiceBox from './VoiceBox';
+import { previewProps } from '@/lib/preview-props';
+const Frames = dynamic(() => import('./Frames'), { ssr: false, loading: () => <p className="mute">장면 화면 그리는 중…</p> });
 import { pickBrief } from '@/lib/research-picks';
 import { AssetLibrary, FeedbackAttach } from './Attachments';
 import type { Asset } from '@/lib/assets-client';
@@ -37,6 +43,7 @@ export default function Workbench({ params }: { params: { id: string } }) {
   const [edit, setEdit] = useState(false);
   const [exemplars, setExemplars] = useState<any[]>([]);
   const [learnMsg, setLearnMsg] = useState<{ text: string; step?: string } | null>(null);
+  const [preview, setPreview] = useState<any>(null);
   const [limits, setLimits] = useState<{ step_timeout_sec: number; render_timeout_min: number; render_stall_sec: number } | null>(null);
   const [runAt, setRunAt] = useState<number | null>(null); // 이 화면에서 [실행]을 누른 시각 (서버 기록 전에도 타이머 표시)
   const stopAuto = useRef(false);
@@ -48,6 +55,7 @@ export default function Workbench({ params }: { params: { id: string } }) {
     const d = await api(`/api/contents/${params.id}`);
     setC(d.content); setVariant(d.variant); setSteps(d.steps); setJobs(d.jobs || []); setExemplars(d.exemplars || []);
     if (d.limits) setLimits(d.limits);
+    if (d.preview) setPreview(d.preview);
     const vis = ALL_STEPS.filter((x) => d.steps[x.key]);
     setSel((cur) => cur || (vis.find((x) => d.steps[x.key]?.state !== 'approved')?.key ?? vis[vis.length - 1]?.key ?? null));
   }, [params.id]);
@@ -265,6 +273,7 @@ export default function Workbench({ params }: { params: { id: string } }) {
             )}
           </div>
 
+          {sel === 'render' && c.design && <VoiceBox contentId={c.id} design={c.design} mayWork={mayWork} sample={c.script?.scenes?.[0]?.narration} onSaved={() => load()} />}
           {sel === 'render' && <RenderProgress contentId={c.id} active={busy === 'render' || row.state === 'running'} onFinish={load} canStop={mayWork} />}
 
           {def.kind === 'ai' && output != null && mayWork && (
@@ -307,6 +316,7 @@ export default function Workbench({ params }: { params: { id: string } }) {
           )}
 
           {sel === 'script' && <SamplePicker c={c} mayWork={mayWork} onRerun={(fb) => run(fb)} onChanged={load} />}
+          {sel === 'design' && <StylePick c={c} preview={preview} mayWork={mayWork} onRun={(fb) => run(fb)} onChanged={load} />}
 
           {/* 산출물 */}
           {def.kind === 'ai' && (
@@ -316,6 +326,14 @@ export default function Workbench({ params }: { params: { id: string } }) {
                 {output != null && sel !== 'design' && mayWork && <button onClick={() => setEdit(!edit)}>{edit ? '보기' : '직접 수정'}</button>}
               </div>
               {output == null && <p className="mute">아직 산출물이 없습니다.</p>}
+              {output != null && !edit && <ReviewBar step={sel} row={row} />}
+              {output != null && !edit && sel === 'design' && c.design && (() => {
+                const pp = previewProps(c, c.design, preview);
+                return pp ? <Frames props={pp} beats={pp.scenes.map((x) => ((c.script?.scenes || []) as any[]).find((y) => y.id === x.id)?.beat)} notes={pp.scenes.map((x) => x.narration)} /> : null;
+              })()}
+              {output != null && !edit && sel === 'landing' && <LandingReview variant={variant} c={c} />}
+              {output != null && !edit && sel === 'copy' && <CopyReview copy={output} thumb={c.thumbnail_url} />}
+              {output != null && !edit && sel === 'post' && <PostReview post={output} />}
               {output != null && !edit && sel === 'plan' && <Storyboard scenes={fromPlan(output)} title={output.working_title} hook={output.chosen_hook} />}
               {output != null && !edit && sel === 'script' && <Storyboard scenes={fromScript(c.script, (c as any).plan)} />}
               {output != null && !edit && sel === 'script' && (
@@ -332,8 +350,8 @@ export default function Workbench({ params }: { params: { id: string } }) {
                   })} />
               )}
               {output != null && !edit && sel === 'plan' && <details><summary className="mute">기획 원문 (JSON)</summary><Readable value={output} /></details>}
-              {output != null && !edit && sel !== 'script' && sel !== 'design' && sel !== 'research' && sel !== 'plan' && <Readable value={sel === 'post' ? { ...output, body_markdown: undefined } : output} />}
-              {output != null && !edit && sel === 'post' && <pre className="md">{output.body_markdown}</pre>}
+              {output != null && !edit && ['landing', 'copy', 'post'].includes(sel) && <details style={{ marginTop: 10 }}><summary className="mute">원문 데이터 보기</summary><Readable value={sel === 'post' ? { ...output, body_markdown: undefined } : output} />{sel === 'post' && <pre className="md">{output.body_markdown}</pre>}</details>}
+              {output != null && !edit && !['script', 'design', 'research', 'plan', 'landing', 'copy', 'post'].includes(sel) && <Readable value={output} />}
             </div>
           )}
           {edit && sel === 'script' && <ScriptEditor c={c} onSave={(v) => save({ script: v })} />}

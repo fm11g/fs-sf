@@ -6,9 +6,10 @@ import { makeCancelSignal, renderMedia, renderStill, selectComposition } from '@
 import { db, gateOf, getStep, log, notifySite, setStep, settings, syncCurrent, uploadPublic } from './env.js';
 import { logUsage } from './usage.js';
 import { tts } from './tts.js';
+import crypto from 'node:crypto';
 import { ttsChain, TTS_PROVIDERS, type TtsProvider } from '../video/tts-core.js';
 import { buildProps, narrationOf } from '../video/props.js';
-import { sceneStarts } from '../video/common.js';
+import { outroSec, sceneStarts } from '../video/common.js';
 import { getCurrent, Progress, setCurrent } from './progress.js';
 import { Watchdog } from './watchdog.js';
 
@@ -30,9 +31,12 @@ export async function render(contentId: string) {
   }
 }
 
-async function renderInner(contentId: string, s: any, wd: Watchdog) {
+async function renderInner(contentId: string, s0: any, wd: Watchdog) {
   const { data: c, error } = await db.from('contents').select('*').eq('id', contentId).single();
   if (error || !c) throw new Error('콘텐츠 없음');
+  // 이 영상만 다른 목소리: 편집기 · 작업대에서 고른 값(design.voice)이 공장 설정보다 우선
+  const vo = c.design?.voice && typeof c.design.voice === 'object' ? Object.fromEntries(Object.entries(c.design.voice).filter(([, v]) => v !== '' && v != null)) : {};
+  const s = { ...s0, ...vo, ...(vo.tts_provider ? { tts_fallback: (s0.tts_fallback || []).filter((x: string) => x !== vo.tts_provider) } : {}) };
   if (!c.script || !c.design) throw new Error('대사·디자인 단계가 필요합니다');
   const pr = await Progress.start(contentId); // 이미 중지된 요청이면 여기서 멈춤
   setCurrent(pr);
@@ -56,7 +60,7 @@ async function renderInner(contentId: string, s: any, wd: Watchdog) {
   const ttsRows: any[] = [];
   for (const [i, sc] of c.script.scenes.entries()) {
     // 영상 편집기에서 바꾼 내레이션이 있으면 그 문장으로 읽음
-    const g = dScenes.find((x: any) => x.id === sc.id);
+    const g = dScenes.find((x: any) => x.id === sc.id) || (dScenes.length === c.script.scenes.length && !dScenes.some((x: any) => x.id === sc.id) ? dScenes[i] : undefined);
     const text = narrationOf(sc, g);
     wd.guard();
     const row = pr.p.scenes?.[i];
@@ -71,7 +75,9 @@ async function renderInner(contentId: string, s: any, wd: Watchdog) {
       pr.log(`목소리 제공자: ${plabel(v.provider)} · ${v.model}`, 'voice');
     }
     ttsRows.push({ kind: 'tts', platform: v.provider, model: v.model, price_key: v.priceKey, units: v.unitKind === '분' ? Number((duration / 60).toFixed(4)) : text.length, unit: v.unitKind, ms: Date.now() - tt });
-    const url = await uploadPublic(`contents/${c.slug}/voice-${sc.id}.${v.ext}`, buf, v.mime);
+    // 파일 이름에 대사 · 목소리 지문을 넣어 대사를 바꾸면 반드시 새 파일 (예전 목소리 재사용 방지)
+    const fp = crypto.createHash('sha1').update(`${text}|${v.provider}|${v.model}|${s.tts_speed || 1}`).digest('hex').slice(0, 10);
+    const url = await uploadPublic(`contents/${c.slug}/voice-${sc.id}-${fp}.${v.ext}`, buf, v.mime);
     audio.push({ id: sc.id, url, duration: Number((duration + PAD).toFixed(2)), text }); // text: 편집기에서 대사가 바뀌었는지 판단용
     if (row) Object.assign(row, { voice: 'done', voice_url: url, sec: Number((duration + PAD).toFixed(2)) });
     pr.log(`장면 ${i + 1} ${sc.id} 목소리 ${duration.toFixed(1)}초 · ${text.length}자 (${((Date.now() - tt) / 1000).toFixed(1)}초 걸림)`, 'voice');
@@ -85,22 +91,28 @@ async function renderInner(contentId: string, s: any, wd: Watchdog) {
   await pr.begin('bgm');
   let bgmUrl: string | null = null;
   let bgmName = '';
+  let bgmVol: number | null = null; // 곡별 기본 음량 (편집기에서 정한 값이 있으면 그것이 우선)
+  const vcol = async (q: any) => { const r = await q; return r.error && /volume/.test(r.error.message) ? null : r; };
   if (c.bgm_id) {
-    const t = (await db.from('bgm_tracks').select('url, title').eq('id', c.bgm_id).single()).data;
-    bgmUrl = t?.url ?? null; bgmName = t ? `지정 음원 "${t.title}"` : '';
+    const r = (await vcol(db.from('bgm_tracks').select('url, title, volume').eq('id', c.bgm_id).single())) || (await db.from('bgm_tracks').select('url, title').eq('id', c.bgm_id).single());
+    const t: any = r.data;
+    bgmUrl = t?.url ?? null; bgmName = t ? `지정 음원 "${t.title}"` : ''; bgmVol = t?.volume ?? null;
   } else {
-    const { data: tracks } = await db.from('bgm_tracks').select('url, mood, title').eq('active', true);
-    const pool = (tracks || []).filter((t) => t.mood === c.plan?.mood);
-    const pick = (pool.length ? pool : tracks || [])[Math.floor(Math.random() * ((pool.length || tracks?.length) || 1))];
-    bgmUrl = pick?.url ?? null; bgmName = pick ? `"${pick.title}" (${pool.length ? `무드 ${c.plan?.mood}` : '무드 맞는 음원 없어 무작위'})` : '';
+    const r = (await vcol(db.from('bgm_tracks').select('url, mood, title, volume').eq('active', true))) || (await db.from('bgm_tracks').select('url, mood, title').eq('active', true));
+    const tracks: any[] = r.data || [];
+    const pool = tracks.filter((t) => t.mood === c.plan?.mood);
+    const pick = (pool.length ? pool : tracks)[Math.floor(Math.random() * ((pool.length || tracks.length) || 1))];
+    bgmUrl = pick?.url ?? null; bgmVol = pick?.volume ?? null; bgmName = pick ? `"${pick.title}" (${pool.length ? `무드 ${c.plan?.mood}` : '무드 맞는 음원 없어 무작위'})` : '';
   }
-  await pr.done('bgm', bgmName || 'BGM 없음');
+  const volNow = c.design?.bgm_volume ?? bgmVol ?? s.bgm_volume ?? 0.12;
+  await pr.done('bgm', `${bgmName || 'BGM 없음'}${bgmUrl ? ` · 음량 ${Math.round(volNow * 100)}%` : ''}`);
 
   // 3) 모션그래픽 + 자막 + 음성 + BGM 합성
   const dateLabel = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric' }).format(new Date());
-  const inputProps = buildProps(c, { brand: c.design?.brand_text || s.brand, dateLabel, audio, bgmUrl });
+  const outro = s.outro_on === false ? null : { on: true, sec: Number(s.outro_sec) || 2.8, url: s.outro_url || s.tpf_site_url || 'https://todaypolicyfund.co.kr', tagline: s.outro_tagline || '', logoUrl: s.outro_logo_url || '' };
+  const inputProps = buildProps(c, { brand: c.design?.brand_text || s.brand, dateLabel, audio, bgmUrl, bgmVolume: bgmVol ?? s.bgm_volume ?? null, outro });
   const scenes = inputProps.scenes;
-  const totalSec = scenes.reduce((n, x) => n + x.durationSec, 0); // 편집기의 장면 여백(hold) 포함
+  const totalSec = scenes.reduce((n, x) => n + x.durationSec, 0) + outroSec(inputProps); // 편집기의 장면 여백(hold) · 엔딩 카드 포함
 
   await log(contentId, 'render', 'running', `${scenes.length}개 장면 · ${inputProps.size?.w}x${inputProps.size?.h}`);
   wd.guard();
@@ -172,8 +184,8 @@ async function renderInner(contentId: string, s: any, wd: Watchdog) {
   }).eq('id', contentId);
   // 규칙 검사 + 결정 방식 적용 (영상 내용은 사람이 확인하는 것이 기본)
   const checks = [
-    totalSec < 36 || totalSec > 50
-      ? { level: totalSec < 30 || totalSec > 60 ? 'error' : 'warn', msg: `영상 길이 ${totalSec.toFixed(1)}초 (9장면 36~50초 권장) → 대사 글자수나 말 속도를 조정` }
+    totalSec < 36 || totalSec > 54
+      ? { level: totalSec < 30 || totalSec > 60 ? 'error' : 'warn', msg: `영상 길이 ${totalSec.toFixed(1)}초 (9장면 + 엔딩 36~54초 권장) → 대사 글자수나 말 속도를 조정` }
       : { level: 'ok', msg: `영상 길이 ${totalSec.toFixed(1)}초` },
     bgmUrl ? { level: 'ok', msg: 'BGM 적용' } : { level: 'warn', msg: 'BGM 없음 (설정에서 음원 업로드)' },
   ];

@@ -125,10 +125,14 @@ export type ShortProps = {
   bgmUrl?: string | null; bgmVolume?: number;
   size?: { w: number; h: number };
   caption?: CaptionStyle; chrome?: Chrome;
+  /** 마지막 엔딩 카드: 오늘의 정책자금 로고 + 사이트 주소 */
+  outro?: Outro | null;
 };
+export type Outro = { on?: boolean; sec?: number; url?: string; tagline?: string; name?: string; en?: string; logoUrl?: string };
+export const outroSec = (p: Pick<ShortProps, 'outro'>) => (p.outro && p.outro.on !== false ? Math.max(1.5, Math.min(6, Number(p.outro.sec) || 2.8)) : 0);
 
 export const sizeOf = (p: Pick<ShortProps, 'size'>) => ({ w: Math.round(p.size?.w || 1080), h: Math.round(p.size?.h || 1920) });
-export const totalFrames = (p: ShortProps) => Math.max(30, Math.ceil((p.scenes.reduce((n, s) => n + s.durationSec, 0) + TAIL) * FPS));
+export const totalFrames = (p: ShortProps) => Math.max(30, Math.ceil((p.scenes.reduce((n, s) => n + s.durationSec, 0) + (outroSec(p) || TAIL)) * FPS));
 export function sceneStarts(p: ShortProps) {
   let start = 0;
   return p.scenes.map((s) => { const from = start; start += Math.max(1, Math.round(s.durationSec * FPS)); return from; });

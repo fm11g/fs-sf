@@ -310,7 +310,8 @@ async function prepare(step: StepKey, c: any, s: Settings, sop: Sop, feedback?: 
   }
   if (step === 'design') {
     const navy = BUILTIN_STYLES.find((x) => x.key === DEFAULT_STYLE_KEY)!;
-    prep.style = ctx.style = briefingLock(s) ? ({ key: navy.key, name: navy.name, style: navy.style } as any) : await styleFor(c);
+    // 작업대에서 영상 스타일을 직접 골랐으면(style_key) 그 스타일, 아니면 브리핑 틀 고정 시 언론사 네이비
+    prep.style = ctx.style = briefingLock(s) && !(c as any).style_key ? ({ key: navy.key, name: navy.name, style: navy.style } as any) : await styleFor(c);
   }
   // 후기 장면(review): 등록된 실제 사례 (확인 완료가 있으면 그것만)
   if (step === 'plan' || step === 'script') {
@@ -392,7 +393,7 @@ async function finalize(step: StepKey, c: any, s: Settings, raw: any, prep: Prep
     // 스타일 프리셋(색·폰트·굵기·자막·화면 장식)을 그대로 적용 — AI 는 장면 구성·문구·레이어만
     const lock = briefingLock(s);
     const navy = BUILTIN_STYLES.find((x) => x.key === DEFAULT_STYLE_KEY)!;
-    const st: any = lock ? { key: navy.key, name: navy.name, style: navy.style } : prep.style || (await styleFor(c));
+    const st: any = lock && !(c as any).style_key ? { key: navy.key, name: navy.name, style: navy.style } : prep.style || (await styleFor(c));
     const { caption_label, ticker, ...rest } = out;
     // 대본의 role·on_screen 으로 빈 레이아웃·문구를 채우고, 첨부 번호(media_id)를 실제 파일 주소로
     const byId = new Map((c.script?.scenes || []).map((x: any) => [x.id, x]));
@@ -443,7 +444,7 @@ async function finalize(step: StepKey, c: any, s: Settings, raw: any, prep: Prep
     out.style_key = st.key;
     if (st.style.caption.label && typeof caption_label === 'string' && caption_label.trim()) out.caption.label = caption_label.trim().slice(0, 12);
     if (out.template === 'news' && out.caption && !out.caption.label && out.caption.box === 'lower') out.caption.label = '정책자금 브리핑';
-    if (lock) { out.caption = { ...out.caption, box: 'lower', label: '정책자금 브리핑' }; out.chrome = { ...out.chrome, ticker: false }; delete out.chrome.tickerText; }
+    if (lock && !(c as any).style_key) { out.caption = { ...out.caption, box: 'lower', label: '정책자금 브리핑' }; out.chrome = { ...out.chrome, ticker: false }; delete out.chrome.tickerText; }
     // 대본에 있는데 디자인이 빠뜨린 장면은 대본 화면 글로 채움 (9장면 유지)
     const have = new Set((out.scenes || []).map((x: any) => x.id));
     for (const sc of (c.script?.scenes || []) as any[]) {
