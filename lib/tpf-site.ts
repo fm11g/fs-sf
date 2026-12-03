@@ -32,7 +32,12 @@ export function siteLinks(s: Settings, c: { slug: string; track_code?: string | 
   const { site } = tpfConfig(s);
   const code = c.track_code || trackCode(c.slug);
   if (!site || !code) return null;
-  return { code, yt: trackedLink(site, code, 'yt'), ytc: trackedLink(site, code, 'ytc'), ig: trackedLink(site, code, 'ig'), igc: trackedLink(site, code, 'igc'), profile: profileLink(site) };
+  const L = (ch: 'yt' | 'ytc' | 'ig' | 'igc') => ({ lp: trackedLink(site, code, ch, 'lp'), post: trackedLink(site, code, ch, 'post') });
+  return {
+    code, yt: trackedLink(site, code, 'yt'), ytc: trackedLink(site, code, 'ytc'), ig: trackedLink(site, code, 'ig'), igc: trackedLink(site, code, 'igc'), profile: profileLink(site),
+    // 채널 카피용: 자리마다 '내 조건 확인(오늘의 랜딩)' · '자세한 정리(정보글)' 두 링크
+    to: { yt: L('yt'), ytc: L('ytc'), ig: L('ig'), igc: L('igc') },
+  };
 }
 
 export async function call(s: Settings, path: string, init: { method?: string; body?: any } = {}) {
@@ -69,7 +74,7 @@ async function igPermalink(mediaId: string) {
 }
 
 /** 정보글 → 홈페이지 관리자에 보내는 내용 (발행 · 미리보기 공용 — 미리보기가 실제 발행과 똑같이 보이게) */
-function postBody(c: any, code: string, category: string | null, photo: any) {
+export function postBody(c: any, code: string, category: string | null, photo: any) {
   const p = c.post;
   return {
     code,
@@ -132,18 +137,8 @@ export function contentDeadline(c: any): string | null {
   return isoKst(p.deadline_iso) || parseDeadline(p.deadline) || isoKst(c.offer?.deadline_iso) || parseDeadline(c.offer?.deadline_label) || null;
 }
 
-/**
- * 오늘의 랜딩 → 홈페이지 today.html?c=코드 (+ 진행 중인 정책자금 공고 1건)
- * 글: 랜딩 단계 site 블록 → 없으면 랜딩 슬롯 · 기획 훅 (이벤트 단계 없음 — 예전 콘텐츠는 이벤트 값도 씀). 사례: 홈페이지 사례 중 같은 자금 종류.
- */
-export async function publishLanding(contentId: string) {
-  const s = await getSettings();
-  const db = sbAdmin();
-  const { data: c } = await db.from('contents').select('id, slug, track_code, topic, research, plan, offer, post, youtube_id, published_at, site_post').eq('id', contentId).single();
-  if (!c) throw new Error('콘텐츠 없음');
-  const code = await ensureCode(c);
-  if (!code) throw new Error('콘텐츠 코드를 만들 수 없습니다');
-  const { data: lv } = await db.from('landing_variants').select('*').eq('content_id', contentId).maybeSingle();
+/** 홈페이지 오늘의 랜딩 + 진행 중인 정책자금 내용 (DB 없이 계산 — 발행 · 테스트 공용) */
+export function buildLanding(c: any, lv: any, code: string) {
   const v: Record<string, string> = (lv as any)?.values || {};
   const site: any = (lv as any)?.site || {};
   const r = c.research || {}, p = r.program || {}, o = c.offer || {};
@@ -176,8 +171,24 @@ export async function publishLanding(contentId: string) {
     target: Array.isArray(p.eligibility) ? p.eligibility.slice(0, 2).join(' · ') : '', period: p.period, apply: p.how_to_apply,
     url: landing.program.url, deadline,
   } : null;
+  return { landing, program };
+}
+
+/**
+ * 오늘의 랜딩 → 홈페이지 today.html?c=코드 (+ 진행 중인 정책자금 공고 1건)
+ * 글: 랜딩 단계 site 블록 → 없으면 랜딩 슬롯 · 기획 훅 (이벤트 단계 없음 — 예전 콘텐츠는 이벤트 값도 씀). 사례: 홈페이지 사례 중 같은 자금 종류.
+ */
+export async function publishLanding(contentId: string) {
+  const s = await getSettings();
+  const db = sbAdmin();
+  const { data: c } = await db.from('contents').select('id, slug, track_code, topic, research, plan, offer, post, youtube_id, published_at, site_post').eq('id', contentId).single();
+  if (!c) throw new Error('콘텐츠 없음');
+  const code = await ensureCode(c);
+  if (!code) throw new Error('콘텐츠 코드를 만들 수 없습니다');
+  const { data: lv } = await db.from('landing_variants').select('*').eq('content_id', contentId).maybeSingle();
+  const { landing, program } = buildLanding(c, lv, code);
   const res = await call(s, '/api/integration/landings', { method: 'POST', body: { landing, program } });
-  const site_landing = { url: res.url, deadline: res.deadline ?? deadline, expiresAt: res.expiresAt ?? null, at: new Date().toISOString() };
+  const site_landing = { url: res.url, deadline: res.deadline ?? landing.deadline, expiresAt: res.expiresAt ?? null, at: new Date().toISOString() };
   const up = await db.from('contents').update({ site_landing }).eq('id', contentId);
   if (up.error && !/site_landing/.test(up.error.message)) throw new Error(up.error.message);
   return site_landing;
@@ -216,7 +227,7 @@ export async function siteSync(contentId: string, o: { force?: boolean } = {}) {
   }
   // 랜딩은 정보글 다음(정보글 주소를 넣으려고), 숏폼 등록 전(go.html 이 랜딩을 알게)
   try { out.landing = await publishLanding(contentId); } catch (e: any) { out.warnings.push(`오늘의 랜딩: ${e.message}`); }
-  try { out.short = await registerShort(contentId); } catch (e: any) { out.warnings.push(`숏폼 등록: ${e.message}`); }
+  try { out.short = await registerShort(contentId); if (out.short?.warning) out.warnings.push(`숏폼 등록: ${out.short.warning}`); } catch (e: any) { out.warnings.push(`숏폼 등록: ${e.message}`); }
   return out;
 }
 

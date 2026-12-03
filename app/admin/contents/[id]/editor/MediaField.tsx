@@ -14,7 +14,7 @@ export default function MediaField({ contentId, media, layout, set, canUpload }:
   const [list, setList] = useState<Asset[]>([]);
   const [open, setOpen] = useState(false);
   const [prog, setProg] = useState('');
-  useEffect(() => { listAssets(contentId).then(setList).catch(() => {}); }, [contentId]);
+  useEffect(() => { listAssets(contentId).then((x) => setList(Array.isArray(x) ? x : [])).catch(() => {}); }, [contentId]);
   const pick = (a: Asset) => { set({ url: a.url, kind: a.kind, fit: 'cover', label: media?.label || '자료화면' }); setOpen(false); };
   const cur = media?.url ? list.find((a) => a.url === media.url) : null;
 

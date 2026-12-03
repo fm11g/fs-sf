@@ -10,6 +10,7 @@ import { DEFAULT_FONTS, buildProps, captionsOf, narrationOf } from '@/worker/vid
 import { sceneStarts, type ElKey, type ElStyle } from '@/worker/video/common';
 import { NEWS_LAYOUTS, NEWS_THEME } from '@/worker/video/news';
 import MediaField from './MediaField';
+import SceneForm, { TextIn, convertLayout } from './SceneForm';
 import { Color, Field, FontSelect, Seg, WeightSelect } from './controls';
 import CaptionPanel from './CaptionPanel';
 import LayerPanel from './LayerPanel';
@@ -118,6 +119,9 @@ export default function VideoEditor({ params }: { params: { id: string } }) {
   const g = design?.scenes?.[sel];
   const sc = c?.script?.scenes?.find((x: any) => x.id === g?.id) || c?.script?.scenes?.[sel]; // 장면을 옮겨도 대사는 id 로 짝지음
   const setScene = (fn: (s: any) => void) => change((d) => fn(d.scenes[sel]));
+  // 장면 id 로 고치기 — 입력 중에 다른 장면을 눌러도 글이 엉뚱한 장면에 들어가지 않게
+  const setSceneId = (id: string, fn: (s: any) => void) => change((d) => { const t = d.scenes.find((x: any) => x.id === id); if (t) fn(t); });
+  const removeScene = (i: number, on: boolean) => change((d) => { if (on) d.scenes[i].removed = true; else delete d.scenes[i].removed; });
   const setEl_ = (k: ElKey, patch: Partial<ElStyle> | null) => setScene((s) => {
     s.els = s.els || {};
     if (patch === null) delete s.els[k];
@@ -141,7 +145,9 @@ export default function VideoEditor({ params }: { params: { id: string } }) {
 
   const pick = (i: number) => {
     setSel(i);
-    if (starts[i] != null) pv.current?.seek(starts[i] + 12);
+    // 삭제한 장면이 있으면 영상 장면 번호와 목록 번호가 다르므로 id 로 찾음
+    const pi = props ? props.scenes.findIndex((x: any) => x.id === design.scenes[i]?.id) : -1;
+    if (pi >= 0 && starts[pi] != null) pv.current?.seek(starts[pi] + 12);
     const s = design.scenes[i];
     if (!elsOf(s, design.template === 'news').includes(el)) setEl('headline');
     setSelLayer(null);
@@ -151,8 +157,11 @@ export default function VideoEditor({ params }: { params: { id: string } }) {
     if (dragBase.current) return;
     let i = 0;
     for (let j = 0; j < starts.length; j++) if (f >= starts[j]) i = j;
-    setSel((cur) => (cur === i ? cur : i));
-  }, [starts]);
+    const id = props?.scenes[i]?.id;
+    const di = design ? design.scenes.findIndex((x: any) => x.id === id) : i;
+    if (di < 0) return;
+    setSel((cur) => (cur === di ? cur : di));
+  }, [starts, props, design]);
 
   const onMove = (dx: number, dy: number, done: boolean) => {
     // 모션 탭에서 레이어를 골랐으면 레이어를 옮김 (x·y = 1080×1920 기준)
@@ -237,7 +246,7 @@ export default function VideoEditor({ params }: { params: { id: string } }) {
   const elFont = el === 'headline' || el === 'stat' ? design.fonts.title : design.fonts.body;
   const news = design.template === 'news';
   const LAYOUTS = news ? NEWS_LAYOUTS : CLASSIC_LAYOUTS;
-  const sceneDur = props.scenes[sel]?.durationSec || 3;
+  const sceneDur = props.scenes.find((x: any) => x.id === g?.id)?.durationSec || 3;
 
   return (
     <div id="tpf-editor">
@@ -261,16 +270,19 @@ export default function VideoEditor({ params }: { params: { id: string } }) {
         {/* 장면 목록 */}
         <div className="ed-scenes">
           {design.scenes.map((s: any, i: number) => (
-            <div key={s.id} className={`sc-row ${dragFrom === i ? 'dragging' : ''}`} draggable
+            <div key={s.id} className={`sc-row ${dragFrom === i ? 'dragging' : ''} ${s.removed ? 'removed' : ''}`} draggable
               onDragStart={() => setDragFrom(i)} onDragEnd={() => setDragFrom(null)}
               onDragOver={(e) => e.preventDefault()} onDrop={() => { if (dragFrom != null) moveScene(dragFrom, i); setDragFrom(null); }}>
               <button className={i === sel ? 'on' : ''} onClick={() => pick(i)}>
-                <b>{i + 1}</b> <span className="mute">{LAYOUTS.find((l) => l[0] === s.layout)?.[1] || s.layout} · {props.scenes.find((x: any) => x.id === s.id)?.durationSec.toFixed(1)}초</span>
+                <b>{i + 1}</b> <span className="mute">{LAYOUTS.find((l) => l[0] === s.layout)?.[1] || s.layout}{s.removed ? ' · 삭제됨' : ` · ${props.scenes.find((x: any) => x.id === s.id)?.durationSec.toFixed(1)}초`}</span>
                 <div className="t">{s.layout === 'stat' && s.value ? `${s.value}${s.unit || ''} ` : ''}{s.headline || '(제목 없음)'}</div>
               </button>
               <div className="sc-move">
                 <button title="앞으로" disabled={i === 0} onClick={() => moveScene(i, i - 1)}>▲</button>
                 <button title="뒤로" disabled={i === design.scenes.length - 1} onClick={() => moveScene(i, i + 1)}>▼</button>
+                {s.removed
+                  ? <button title="되살리기" className="sc-undo" onClick={() => removeScene(i, false)}>↺</button>
+                  : <button title="이 장면 삭제 (영상 · 목소리에서 빠짐 · 되살리기 가능)" className="sc-del" disabled={design.scenes.filter((x: any) => !x.removed).length <= 1} onClick={() => { if (confirm(`${i + 1}번 장면을 삭제할까요?\n영상과 목소리에서 빠지고, 저장 전까지 ↺ 로 되살릴 수 있습니다.`)) removeScene(i, true); }}>✕</button>}
               </div>
             </div>
           ))}
@@ -305,14 +317,13 @@ export default function VideoEditor({ params }: { params: { id: string } }) {
 
           {tab === 'scene' && (
             <div className="ed-form">
-              <Field label="구성"><select value={g.layout} onChange={(e) => setScene((s) => { s.layout = e.target.value; })}>{LAYOUTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
+              {g.removed && <div className="sf-removed">이 장면은 삭제됨 — 영상 · 목소리에서 빠집니다. <button onClick={() => removeScene(sel, false)}>되살리기</button></div>}
+              <Field label="슬라이드 종류" hint="바꾸면 쓰던 문구를 새 종류의 칸으로 옮깁니다 (지워지지 않음)">
+                <select value={g.layout} onChange={(e) => { const to = e.target.value; setScene((s) => convertLayout(s, to)); }}>{LAYOUTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+              </Field>
+              <SceneForm key={`${g.id}:${g.layout}`} g={g} news={news} setScene={(fn) => setSceneId(g.id, fn)} />
               {news ? (
                 <>
-                  <div className="row">
-                    {['breaking', 'hook', 'document'].includes(g.layout) && <Field label="태그"><input value={g.tag || ''} placeholder={g.layout === 'document' ? '공고' : '속보'} onChange={(e) => setScene((s) => { s.tag = e.target.value || undefined; })} style={{ width: 90 }} /></Field>}
-                    <Field label="머리말 (기관·분류)"><input value={g.kicker || ''} placeholder="예: 중소벤처기업진흥공단" onChange={(e) => setScene((s) => { s.kicker = e.target.value || undefined; })} style={{ width: 200 }} /></Field>
-                  </div>
-                  <Field label="출처 (숫자가 나오면 꼭 · 기관 + 문서명)"><input value={g.source || ''} placeholder="예: 중진공 2026년 시설자금 공고" onChange={(e) => setScene((s) => { s.source = e.target.value || undefined; })} /></Field>
                   {g.layout === 'stat' && <label className="row" style={{ gap: 4 }}><input type="checkbox" checked={g.motion !== 'none'} onChange={(e) => setScene((s) => { s.motion = e.target.checked ? undefined : 'none'; })} /> 숫자 카운트업</label>}
                   <MediaField contentId={params.id} media={g.media} layout={g.layout} canUpload={true}
                     set={(m, lay) => setScene((s) => { if (m) s.media = m; else delete s.media; if (lay) s.layout = lay; })} />
@@ -323,21 +334,6 @@ export default function VideoEditor({ params }: { params: { id: string } }) {
                   <Field label="아이콘(이모지)"><input value={g.icon || ''} onChange={(e) => setScene((s) => { s.icon = e.target.value || undefined; })} placeholder="예: 🚨 (비우면 없음)" /></Field>
                 </>
               )}
-              {g.layout === 'stat' && (
-                <div className="row">
-                  <Field label="숫자"><input value={g.value || ''} onChange={(e) => setScene((s) => { s.value = e.target.value; })} style={{ width: 110 }} /></Field>
-                  <Field label="단위"><input value={g.unit || ''} onChange={(e) => setScene((s) => { s.unit = e.target.value; })} style={{ width: 70 }} /></Field>
-                </div>
-              )}
-              <Field label="제목 (줄바꿈 가능)"><textarea className="txt" rows={2} value={g.headline || ''} onChange={(e) => setScene((s) => { s.headline = e.target.value; })} /></Field>
-              <Field label="강조 단어 (쉼표로 구분 · 강조색으로 표시)"><input value={(g.emphasis || []).join(', ')} onChange={(e) => setScene((s) => { s.emphasis = e.target.value.split(',').map((x) => x.trim()).filter(Boolean); })} /></Field>
-              <Field label="부제"><textarea className="txt" rows={2} value={g.sub || ''} onChange={(e) => setScene((s) => { s.sub = e.target.value || undefined; })} /></Field>
-              {['list', 'compare', 'document', 'timeline'].includes(g.layout) && (
-                <Field label={g.layout === 'compare' ? '비교 칸 2줄 "라벨|내용" (두 번째가 강조)' : g.layout === 'timeline' ? '일정 "날짜|내용" 한 줄에 하나 (마지막 = 마감)' : g.layout === 'document' ? '공고 요약 줄 (강조 단어가 든 줄에 형광펜)' : '목록 (한 줄에 하나)'}>
-                  <textarea className="txt" rows={4} value={(g.items || []).join('\n')} onChange={(e) => setScene((s) => { s.items = e.target.value.split('\n'); })} onBlur={() => setScene((s) => { s.items = (s.items || []).map((x: string) => x.trim()).filter(Boolean); })} />
-                </Field>
-              )}
-              {g.layout === 'cta' && <Field label="버튼 문구"><input value={g.cta || ''} onChange={(e) => setScene((s) => { s.cta = e.target.value || undefined; })} placeholder={news ? "고정 댓글 링크에서 30초 확인" : "👇 고정 댓글 · 프로필 링크"} /></Field>}
               <Field label={`장면 여백 ${Number(g.hold || 0).toFixed(1)}초 (대사 뒤에 더 머무름 · 음수면 줄임)`}>
                 <input type="range" min={-1} max={5} step={0.1} value={g.hold || 0} onChange={(e) => setScene((s) => { s.hold = Number(e.target.value) || undefined; })} />
               </Field>
@@ -348,7 +344,7 @@ export default function VideoEditor({ params }: { params: { id: string } }) {
               </div>
               <hr />
               <Field label="🔊 대사 (AI 목소리가 읽는 문장 · 바꾸면 렌더 때 새로 녹음)">
-                <textarea className="txt" rows={3} value={narr} onChange={(e) => setScene((s) => { s.narration = e.target.value === sc.narration ? undefined : e.target.value; })} />
+                <TextIn key={`n:${g.id}`} multiline rows={3} value={narr} onCommit={(v) => setSceneId(g.id, (s) => { s.narration = v === sc.narration ? undefined : v; })} />
               </Field>
               {g.narration && <button onClick={() => setScene((s) => { delete s.narration; })}>원래 대사로</button>}
             </div>
@@ -465,11 +461,27 @@ export default function VideoEditor({ params }: { params: { id: string } }) {
       <style>{`
         #tpf-editor .ed-grid{display:grid;grid-template-columns:190px minmax(300px,1fr) 380px;gap:14px;align-items:start}
         #tpf-editor .ed-scenes{display:grid;gap:6px;max-height:calc(100vh - 150px);overflow:auto}
-        #tpf-editor .ed-scenes .sc-row{display:grid;grid-template-columns:1fr 26px;gap:3px;align-items:stretch}
+        #tpf-editor .ed-scenes .sc-row{display:grid;grid-template-columns:minmax(0,1fr) 24px;gap:3px;align-items:stretch}
+        #tpf-editor .ed-scenes .sc-row>button{min-width:0;overflow:hidden}
+        #tpf-editor .ed-scenes .sc-row>button .mute{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
         #tpf-editor .ed-scenes .sc-row.dragging{opacity:.4}
         #tpf-editor .ed-scenes .sc-row>button{text-align:left;padding:8px 10px;cursor:grab}
         #tpf-editor .ed-scenes .sc-move{display:grid;gap:3px}
         #tpf-editor .ed-scenes .sc-move button{padding:0;font-size:10px;line-height:1}
+        #tpf-editor .ed-scenes .sc-move .sc-del{color:#b91c1c}
+        #tpf-editor .ed-scenes .sc-move .sc-undo{color:#166534;font-weight:800}
+        #tpf-editor .ed-scenes .sc-row.removed>button{opacity:.45;text-decoration:line-through;background:#f8fafc}
+        #tpf-editor .sf-removed{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:8px;padding:8px 10px;font-size:13px}
+        #tpf-editor .sf{display:grid;gap:10px}
+        #tpf-editor .sf-box{display:grid;gap:4px;font-size:12px;color:var(--mute)}
+        #tpf-editor .sf-box input,#tpf-editor .sf-box textarea{width:100%;max-width:100%;font-size:14px;color:var(--ink,#0f172a)}
+        #tpf-editor .sf-rows{display:grid;gap:4px}
+        #tpf-editor .sf-rh,#tpf-editor .sf-row{display:grid;grid-template-columns:1fr 46px;gap:4px;align-items:center}
+        #tpf-editor .sf-rh.two,#tpf-editor .sf-row.two{grid-template-columns:96px 1fr 46px}
+        #tpf-editor .sf-rh span{font-size:11px;color:var(--mute)}
+        #tpf-editor .sf-ra{display:flex;gap:2px}
+        #tpf-editor .sf-ra button{padding:3px 5px;font-size:10px}
+        #tpf-editor .sf-add{justify-self:start;font-size:12px}
         #tpf-editor .ed-scenes .sc-row>button.on{border-color:var(--pri);background:#eef2ff}
         #tpf-editor .ed-scenes .t{font-size:12px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
         #tpf-editor .ed-panel{position:sticky;top:12px;max-height:calc(100vh - 120px);overflow-y:auto;overflow-x:hidden;margin:0;min-width:0}

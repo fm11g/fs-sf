@@ -27,7 +27,9 @@ export function buildProps(c: any, o: { brand: string; dateLabel: string; audio?
   // 장면 순서: 편집기에서 옮긴 순서(design.scene_order)가 있으면 그 순서, 없으면 대사 순서. 목소리·자막은 id 로 따라감
   const order: string[] = Array.isArray(d.scene_order) ? d.scene_order : [];
   const rank = (id: string) => { const i = order.indexOf(id); return i < 0 ? 1000 : i; };
-  const ordered = [...(c.script?.scenes || [])].map((x: any, i: number) => ({ x, i })).sort((a, b) => rank(a.x.id) - rank(b.x.id) || a.i - b.i).map((v) => v.x);
+  // 편집기에서 삭제한 장면(design.scenes[].removed)은 화면 · 목소리 모두 빠짐 (되살리기 가능하게 데이터는 남김)
+  const removed = new Set((d.scenes || []).filter((x: any) => x?.removed).map((x: any) => x.id));
+  const ordered = [...(c.script?.scenes || [])].filter((x: any) => !removed.has(x.id)).map((x: any, i: number) => ({ x, i })).sort((a, b) => rank(a.x.id) - rank(b.x.id) || a.i - b.i).map((v) => v.x);
   const scenes: SceneProps[] = ordered.map((sc: any) => {
     // 디자인이 없는 장면: 대본의 뉴스 role·on_screen 으로 화면 구성 (없으면 자막 첫 줄을 인용 카드로)
     const ROLE: Record<string, string> = { breaking: 'breaking', stat: 'stat', points: 'list', compare: 'compare', quote: 'quote', document: 'document', timeline: 'timeline', apply: 'cta', article: 'headline', footage: 'footage' };
@@ -36,7 +38,7 @@ export function buildProps(c: any, o: { brand: string; dateLabel: string; audio?
     const a = o.audio?.find((x) => x.id === sc.id);
     const narration = narrationOf(sc, g);
     const hold = Math.max(-1, Math.min(5, Number(g.hold || 0)));
-    const { captions: _c, narration: _n, hold: _h, ...rest } = g;
+    const { captions: _c, narration: _n, hold: _h, removed: _r, _sub: _s, ...rest } = g;
     return {
       ...rest, id: sc.id, narration, captions: captionsOf(sc, g),
       audioUrl: a?.url || '', durationSec: Math.max(0.8, (a ? a.duration : estimateSec(narration)) + hold),

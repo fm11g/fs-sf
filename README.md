@@ -137,3 +137,9 @@ docs/                 SETUP · OPERATIONS(운영 SOP) · API-MCP
 ## v43 — 정보글: 홈페이지 디자인 그대로 미리보기
 - 07 정보글 검토 화면 [사이트 디자인 그대로]: 사이트 관리자의 실제 발행 렌더러(renderDetailPage)로 그린 페이지를 모바일/PC 로 + 대표 이미지(목록 카드 · 공유) 그대로
 - /api/site { action: 'preview' } → 사이트 관리자 /api/integration/preview (저장소에는 아무것도 쓰지 않음). 사이트 관리자 v35 필요
+
+## v44 — 사이트 발행 점검 · 채널 카피 짧은 문구 + 링크 2개 · 편집기 슬라이드
+- 공장 → 사이트 관리자 → 사이트 저장소를 모의 GitHub 로 끝까지 시험 (정보글 · 오늘의 랜딩 · 진행 중인 정책자금 · 숏폼 링크). buildLanding · postBody 를 순수 함수로 분리
+- 사이트 관리자: shorts 테이블 저장이 실패해도 홈페이지 링크(data/shorts.json)는 올리고 경고로 알림, 오류 메시지 그대로 표시
+- 채널 카피: AI 는 50자 이내 short 만, 공장이 "짧은 한 줄 + ✅ 내 조건 확인(랜딩) + 📖 자세한 정리(정보글)"로 조립. go.html?to=lp|post
+- 편집기: 슬라이드 삭제 · 되살리기(design.scenes[].removed → 화면 · 목소리 제외), 슬라이드 종류별 입력 칸 · 예시(SceneForm), 한글 입력 보호(TextIn), 목록 · 비교 · 일정 줄 편집기, 종류 바꿀 때 문구 옮기기

@@ -208,6 +208,8 @@ export function lint(step: StepKey, out: any, c: any, s: Settings, extra: { slot
   if (step === 'copy') {
     const y = out?.youtube || {}; const i = out?.instagram || {};
     if (charLen(y.title || '') > 100) err('유튜브 제목 100자 초과'); else if (charLen(y.title || '') > 45) warn('유튜브 제목 40자 초과');
+    if (charLen(y.short || '') > 50) warn(`유튜브 짧은 문구 ${charLen(y.short || '')}자 (50자 이내 — 공장이 50자로 줄임)`);
+    if (charLen(i.short || '') > 50) warn(`인스타 짧은 문구 ${charLen(i.short || '')}자 (50자 이내 — 공장이 50자로 줄임)`);
     if (!/https?:\/\//.test(y.comment || '')) err('유튜브 댓글에 링크 없음');
     if (!/https?:\/\//.test(i.caption || '')) err('인스타 캡션에 링크 없음');
     if (siteLinks(s, c) && !/go\.html\?c=/.test(`${y.description || ''}${i.caption || ''}`)) warn('홈페이지 추적 링크(go.html?c=코드)가 없음 — 이 숏폼의 DB가 집계되지 않습니다');
@@ -458,17 +460,33 @@ async function finalize(step: StepKey, c: any, s: Settings, raw: any, prep: Prep
     if (c.design?.size) out.size = c.design.size; // 편집기에서 바꾼 영상 크기 유지
   }
   if (step === 'copy') {
-    // 홈페이지 연동(설정 tpf_site_url)이 있으면 자리마다 다른 추적 링크 — 어느 숏폼 · 어느 자리에서 신청이 났는지 홈페이지 관리자에서 집계
-    //   유튜브 설명 ch=yt · 고정 댓글 ytc · 인스타 캡션 ig · 첫 댓글 igc (코드 = contents.track_code)
+    // 채널 카피 = 50자 이내 한 줄 + 링크 2개(✅ 내 조건 확인 = 오늘의 랜딩 · 📖 자세한 정리 = 정보글) — 공장이 조립
+    // 홈페이지 연동이 있으면 자리마다 다른 추적 링크(유튜브 설명 yt · 고정 댓글 ytc · 인스타 캡션 ig · 첫 댓글 igc)
     const t = siteLinks(s, c);
-    const yt = t?.yt ?? landingLink(s, c.slug, 'youtube');
-    const ytc = t?.ytc ?? yt;
-    const ig = t?.ig ?? landingLink(s, c.slug, 'instagram');
-    const igc = t?.igc ?? ig;
-    const r = (x: string, link: string) => (x || '').split('{LINK}').join(link);
+    const fb = (pf: 'youtube' | 'instagram') => landingLink(s, c.slug, pf);
+    const L = (ch: 'yt' | 'ytc' | 'ig' | 'igc', pf: 'youtube' | 'instagram') => t ? t.to[ch] : { lp: fb(pf), post: fb(pf) };
+    const one = (v: any) => String(v || '').split('\n').map((x) => x.trim()).find(Boolean) || '';
+    const cut50 = (v: string) => (charLen(v) > 50 ? `${[...v].slice(0, 49).join('').replace(/[\s,·—-]+$/, '')}…` : v);
+    const noLink = (v: string) => String(v || '').replace(/\{LINK\}|https?:\/\/\S+/g, '').replace(/[ \t]+\n/g, '\n').trim();
+    const y = out.youtube || {}, i = out.instagram || {};
+    const yShort = cut50(one(y.short) || one(noLink(y.comment)) || one(y.title).replace(/#shorts/gi, '').trim());
+    const iShort = cut50(one(i.short) || one(noLink(i.caption)) || yShort);
+    const links = (k: { lp: string; post: string }, sep = '\n') => [`✅ 내 조건 확인 → ${k.lp}`, `📖 자세한 정리 → ${k.post}`].join(sep);
+    const tags = (Array.isArray(i.hashtags) ? i.hashtags : (String(i.caption || '').match(/#[^\s#]+/g) || [])).map((x: string) => (x.startsWith('#') ? x : `#${x}`)).slice(0, 15);
+    const yd = L('yt', 'youtube'), yc = L('ytc', 'youtube'), ic = L('ig', 'instagram'), if1 = L('igc', 'instagram');
     out = {
-      youtube: { ...out.youtube, description: r(out.youtube?.description, yt), comment: r(out.youtube?.comment, ytc), link: yt },
-      instagram: { ...out.instagram, caption: r(out.instagram?.caption, ig), first_comment: r(out.instagram?.first_comment, igc), link: ig, ...(t ? { profile_link: t.profile } : {}) },
+      youtube: {
+        ...y, short: yShort,
+        description: [yShort, links(yd), noLink(y.description), (y.tags || []).slice(0, 5).map((x: string) => `#${String(x).replace(/^#/, '').replace(/\s+/g, '')}`).join(' ')].filter(Boolean).join('\n\n'),
+        comment: `${yShort}\n${links(yc)}`,
+        link: yd.lp, links: { landing: yd.lp, post: yd.post, comment_landing: yc.lp, comment_post: yc.post },
+      },
+      instagram: {
+        ...i, short: iShort, hashtags: tags,
+        caption: [iShort, `${links(ic)}\n(프로필 링크에서도 확인할 수 있어요)`, tags.join(' ')].filter(Boolean).join('\n\n'),
+        first_comment: links(if1),
+        link: ic.lp, links: { landing: ic.lp, post: ic.post, comment_landing: if1.lp, comment_post: if1.post }, ...(t ? { profile_link: t.profile } : {}),
+      },
       ...(t ? { track_code: t.code } : {}),
     };
   }

@@ -74,9 +74,29 @@ export function LandingReview({ variant, c }: { variant: any; c: any }) {
 
 const fillLink = (t: string) => String(t || '').replace(/\{LINK\}/g, '🔗 todaypolicyfund.co.kr/go…');
 
+const len = (t: string) => [...String(t || '')].length;
+const short = (u: string) => String(u || '').replace(/^https?:\/\//, '').replace(/&utm_[^&]+/g, '').slice(0, 70);
+
+/** 링크 줄: 실제 주소를 짧게 보여 주고 눌러서 확인 */
+function LinkRows({ links }: { links?: any }) {
+  if (!links) return null;
+  const rows: [string, string][] = [['✅ 내 조건 확인 (오늘의 랜딩)', links.landing], ['📖 자세한 정리 (정보글)', links.post]];
+  return (
+    <div className="cp-links">
+      {rows.filter(([, u]) => u).map(([k, u]) => (
+        <a key={k} href={u} target="_blank" rel="noreferrer"><b>{k}</b><span>{short(u)}</span></a>
+      ))}
+      <small className="mute">마감 전에는 랜딩, 마감 뒤에는 자동으로 정보글로 연결 · 링크마다 유입 자리(설명 · 댓글 · 캡션)가 따로 집계</small>
+    </div>
+  );
+}
+
 export function CopyReview({ copy, thumb }: { copy: any; thumb?: string | null }) {
   const y = copy?.youtube || {};
   const ig = copy?.instagram || {};
+  const S = ({ t }: { t: string }) => (
+    <div className="cp-short"><small>짧은 문구 <b className={len(t) > 50 ? 'bad' : ''}>{len(t)}/50자</b></small><p>{t || <span className="mute">(없음)</span>}</p></div>
+  );
   return (
     <div className="cprv">
       <div className="cp-card">
@@ -84,15 +104,20 @@ export function CopyReview({ copy, thumb }: { copy: any; thumb?: string | null }
         <div className="cp-thumb">{thumb ? <img src={thumb} alt="" /> : <span>썸네일 (렌더 후)</span>}</div>
         <b className="cp-title">{y.title}</b>
         {!!y.title_options?.length && <div className="cp-alt">다른 제목 후보: {y.title_options.join(' / ')}</div>}
-        <div className="cp-sec"><small>설명</small><p>{fillLink(y.description)}</p></div>
-        <div className="cp-sec pin"><small>📌 고정 댓글</small><p>{fillLink(y.comment)}</p></div>
+        <S t={y.short} />
+        <LinkRows links={y.links} />
+        <div className="cp-sec pin"><small>📌 고정 댓글 (이대로 올라감)</small><p>{fillLink(y.comment)}</p></div>
+        <details><summary className="mute">설명란 전체 보기</summary><p className="cp-pre">{fillLink(y.description)}</p></details>
         {!!y.tags?.length && <div className="cp-tags">{y.tags.map((t: string) => <span key={t}>#{t.replace(/^#/, '')}</span>)}</div>}
       </div>
       <div className="cp-card">
         <div className="cp-plat ig">◎ Instagram Reels</div>
         <div className="cp-thumb">{thumb ? <img src={thumb} alt="" /> : <span>썸네일 (렌더 후)</span>}</div>
-        <div className="cp-sec"><small>캡션</small><p>{fillLink(ig.caption)}</p></div>
+        <S t={ig.short} />
+        <LinkRows links={ig.links} />
+        <div className="cp-sec"><small>캡션 (이대로 올라감)</small><p>{fillLink(ig.caption)}</p></div>
         {ig.first_comment && <div className="cp-sec pin"><small>첫 댓글</small><p>{fillLink(ig.first_comment)}</p></div>}
+        {ig.profile_link && <div className="cp-alt">프로필 고정 링크(항상 최신 숏폼): {short(ig.profile_link)}</div>}
       </div>
     </div>
   );

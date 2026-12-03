@@ -17,10 +17,11 @@ export function trackCode(slug: string) {
   return CODE_RE.test(code) ? code : null;
 }
 
-export function trackedLink(site: string, code: string, ch: TrackCh) {
+/** to: 'lp' 오늘의 랜딩(마감 뒤엔 정보글) · 'post' 정보글 고정 · 없으면 자동 */
+export function trackedLink(site: string, code: string, ch: TrackCh, to?: 'lp' | 'post') {
   const base = String(site || '').replace(/\/+$/, '');
   const [src, med] = MEDIUM[ch];
-  return `${base}/go.html?c=${encodeURIComponent(code)}&ch=${ch}&utm_source=${src}&utm_medium=${med}&utm_campaign=${encodeURIComponent(code)}`;
+  return `${base}/go.html?c=${encodeURIComponent(code)}&ch=${ch}${to ? `&to=${to}` : ''}&utm_source=${src}&utm_medium=${med}&utm_campaign=${encodeURIComponent(code)}${to ? `&utm_content=${to}` : ''}`;
 }
 
 /** 인스타 프로필 고정 링크 — 항상 가장 최근 숏폼 정보글로 */

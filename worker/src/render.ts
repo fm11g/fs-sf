@@ -61,6 +61,7 @@ async function renderInner(contentId: string, s0: any, wd: Watchdog) {
   for (const [i, sc] of c.script.scenes.entries()) {
     // 영상 편집기에서 바꾼 내레이션이 있으면 그 문장으로 읽음
     const g = dScenes.find((x: any) => x.id === sc.id) || (dScenes.length === c.script.scenes.length && !dScenes.some((x: any) => x.id === sc.id) ? dScenes[i] : undefined);
+    if (g?.removed) continue; // 편집기에서 삭제한 장면은 녹음하지 않음
     const text = narrationOf(sc, g);
     wd.guard();
     const row = pr.p.scenes?.[i];
