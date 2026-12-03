@@ -59,6 +59,13 @@ export type Settings = {
   tpf_post_on_publish?: boolean; // 업로드되면 정보글 자동 발행
   tpf_forward_leads?: boolean;   // 공장 랜딩 신청을 홈페이지 관리자로 전달
   program_watch_daily?: number;
+  /** 정보글 대표 이미지 (lib/image-gen.ts) — auto: Nano Banana → GPT Image 키 있는 순 · stock: Pexels·Unsplash · none: 브랜드 카드 */
+  image_provider?: 'auto' | 'openai' | 'gemini' | 'stock' | 'none';
+  image_fallback?: boolean;       // 고른 제공자가 실패하면 다른 제공자로 (기본 켬)
+  image_model_openai?: string;
+  image_model_gemini?: string;
+  image_quality?: 'low' | 'medium' | 'high'; // GPT Image 품질
+  image_style?: string;           // 모든 그림에 덧붙일 스타일 (영문 권장)
   /** 관리자 상단 바깥 링크 — 비우면 기본값 (정보글 사이트 = 홈페이지 첫 화면, 오늘의 랜딩 = 홈페이지 이벤트 목록 events.html) */
   site_links?: { info?: string; landings?: string };  // 공고 변경 확인: 하루에 다시 확인할 공고 수 (0 = 끔, 기본 3)
 };

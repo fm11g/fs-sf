@@ -13,7 +13,7 @@ import { getSettings } from './settings';
 import { sbAdmin } from './supabase/server';
 import { hydrateEnv } from './secrets';
 import { profileLink, trackCode, trackedLink } from './track';
-import { defaultQuery, findPhoto } from './photo';
+import { pickPostImage } from './image-gen';
 import { isoKst, parseDeadline } from './deadline';
 import type { Settings } from './types';
 
@@ -88,7 +88,7 @@ export function postBody(c: any, code: string, category: string | null, photo: a
 }
 
 /** 발행 전 미리보기: 홈페이지 관리자가 실제 발행과 같은 틀로 그린 페이지 HTML + 대표 이미지 (저장소에는 아무것도 안 씀) */
-export async function previewPost(contentId: string) {
+export async function previewPost(contentId: string, o: { noGenerate?: boolean } = {}) {
   await hydrateEnv();
   const s = await getSettings();
   const db = sbAdmin();
@@ -97,14 +97,22 @@ export async function previewPost(contentId: string) {
   const code = (await ensureCode(c)) || 'preview';
   const p = c.post;
   const category = p.category || c.research?.topic_category || null;
-  const photo = await findPhoto([p.thumb_query, p.thumb_query_alt, defaultQuery(`${category || ''} ${p.title || ''} ${c.topic || ''}`)]).catch(() => null);
+  // 대표 이미지: AI 생성(한 번 만들면 기억 → 발행 때 같은 그림) · 설정에 따라 무료 사진 / 브랜드 카드
+  const { photo, note } = await pickPostImage(c, s, { generate: !o.noGenerate }).catch((e) => ({ photo: null, note: e.message as string }));
   const r = await call(s, '/api/integration/preview', { method: 'POST', body: postBody(c, code, category, photo) });
-  return { html: r.html as string, thumb: (r.thumb as string) || null, category: r.category || category, photo: photo ? { source: photo.credit?.source, name: photo.credit?.name } : null };
+  const { data: fresh } = await db.from('contents').select('post').eq('id', contentId).single();
+  const ai = fresh?.post?.ai_image || null;
+  return {
+    html: r.html as string, thumb: (r.thumb as string) || null, category: r.category || category,
+    photo: photo ? { source: photo.credit?.source, name: photo.credit?.name, url: photo.url } : null,
+    ai: ai ? { url: ai.url, provider: ai.provider, model: ai.model, at: ai.at } : null,
+    image_prompt: fresh?.post?.image_prompt || '', note: note || null,
+  };
 }
 
 /** 정보글 발행 (같은 코드면 홈페이지가 기존 글을 유지 · force 면 다시 씀) */
 export async function publishPost(contentId: string, o: { force?: boolean } = {}) {
-  await hydrateEnv(); // 사진 검색 키(PEXELS_API_KEY 등)
+  await hydrateEnv(); // 이미지 키(GEMINI_API_KEY · OPENAI_API_KEY · PEXELS_API_KEY)
   const s = await getSettings();
   const db = sbAdmin();
   const { data: c } = await db.from('contents').select('id, slug, track_code, topic, post, images, youtube_id, thumbnail_url, published_at, research, site_post').eq('id', contentId).single();
@@ -112,9 +120,9 @@ export async function publishPost(contentId: string, o: { force?: boolean } = {}
   const code = await ensureCode(c);
   if (!code) throw new Error('콘텐츠 코드를 만들 수 없습니다');
   const p = c.post;
-  // 대표 이미지 사진: 정보글 단계 thumb_query(영문) → 분류 기본 검색어
+  // 대표 이미지: 미리보기에서 만든 AI 그림 재사용 → 없으면 지금 생성 → 실패 시 무료 사진 → 브랜드 카드
   const category = p.category || c.research?.topic_category || null;
-  const photo = c.site_post?.id && !o.force ? null : await findPhoto([p.thumb_query, p.thumb_query_alt, defaultQuery(`${category || ''} ${p.title || ''} ${c.topic || ''}`)]).catch(() => null);
+  const photo = c.site_post?.id && !o.force ? null : (await pickPostImage(c, s).catch(() => ({ photo: null }))).photo;
   const r = await call(s, '/api/integration/posts', { method: 'POST', body: { ...postBody(c, code, category, photo), force: !!o.force } });
   const site_post = { id: r.id, slug: r.slug, url: r.url, commit: r.commit?.url ?? r.commit ?? null, at: new Date().toISOString(), photo: photo ? { id: photo.id, source: photo.credit.source } : c.site_post?.photo ?? null, skipped: !!r.skipped };
   await db.from('contents').update({ site_post }).eq('id', contentId);

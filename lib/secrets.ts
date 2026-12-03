@@ -17,7 +17,7 @@ export const KEY_GROUPS: { group: string; desc: string }[] = [
   { group: '인스타그램', desc: '릴스 업로드·채널 성과' },
   { group: '이메일 알림', desc: 'Resend 또는 Gmail SMTP 중 하나' },
   { group: '데이터 내보내기', desc: '구글 시트(서비스 계정)·별도 데이터 저장소 (선택)' },
-  { group: '오늘의 정책자금 사이트', desc: '홈페이지 정보글 자동 발행 · 숏폼별 신청(DB) 수 연동. 주소는 [설정 > 홈페이지 연동]에서' },
+  { group: '오늘의 정책자금 사이트', desc: '홈페이지 정보글 자동 발행 · 숏폼별 신청(DB) 수 연동 · 대표 이미지 AI 생성(Nano Banana 는 여기 GEMINI_API_KEY, ChatGPT 는 [AI]의 OPENAI_API_KEY). 주소·이미지 모델은 [설정 > 홈페이지 연동]에서' },
   { group: '자동 생성', desc: '첫 가입 때 자동으로 만들어짐. 필요할 때만 다시 발급' },
 ];
 
@@ -62,8 +62,9 @@ export const KEY_DEFS: KeyDef[] = [
   { key: 'GITHUB_DATA_TOKEN', label: '데이터 저장소 토큰', group: '데이터 내보내기', secret: true },
 
   { key: 'TPF_ADMIN_KEY', label: '홈페이지 관리자 연동 키', group: '오늘의 정책자금 사이트', secret: true, help: '홈페이지 관리자(Vercel)의 FACTORY_API_KEY 와 같은 값 (16자 이상)' },
-  { key: 'PEXELS_API_KEY', label: 'Pexels API 키 (정보글 대표 사진)', group: '오늘의 정책자금 사이트', secret: true, help: 'pexels.com/api 무료 키 — 정보글 주제에 맞는 사진을 찾아 대표 이미지로 (없으면 브랜드 카드)' },
-  { key: 'UNSPLASH_ACCESS_KEY', label: 'Unsplash Access Key (선택)', group: '오늘의 정책자금 사이트', secret: true, help: 'Pexels 에서 못 찾을 때 · unsplash.com/developers' },
+  { key: 'GEMINI_API_KEY', label: 'Gemini API 키 (정보글 대표 이미지 · Nano Banana)', group: '오늘의 정책자금 사이트', secret: true, placeholder: 'AIza…', help: 'aistudio.google.com → Get API key (결제 등록된 프로젝트 필요). 정보글 주제에 맞는 대표 이미지를 AI 로 생성 · 모델은 [설정 > 홈페이지 연동 > 대표 이미지]' },
+  { key: 'PEXELS_API_KEY', label: 'Pexels API 키 (선택 · 예비)', group: '오늘의 정책자금 사이트', secret: true, help: 'AI 이미지가 실패했을 때만 무료 사진으로 대체 (없어도 됨 → 브랜드 카드)' },
+  { key: 'UNSPLASH_ACCESS_KEY', label: 'Unsplash Access Key (선택 · 예비)', group: '오늘의 정책자금 사이트', secret: true, help: 'Pexels 다음 예비 · unsplash.com/developers' },
 
   { key: 'SITE_URL', label: '사이트 주소', group: '자동 생성', auto: true, help: '첫 가입한 주소로 자동 저장. 도메인을 연결하면 바꾸세요' },
   { key: 'WORKER_SECRET', label: '워커 비밀값', group: '자동 생성', secret: true, auto: true },

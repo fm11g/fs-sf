@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { DEFAULT_WEIGHTS, COMPONENT_KO } from '@/lib/perf';
+import ImagePanel from './ImagePanel';
 import { SITE_LINK_KEYS, SITE_LINK_LABEL, defaultSiteLink } from '@/lib/site-links';
 
 /** 설정 > 오늘의 정책자금 홈페이지 연동 · 성과 점수 가중치 (DB 최우선) */
@@ -42,6 +43,9 @@ export default function SitePanel({ v, setV, onSave }: { v: any; setV: (x: any) 
         <button onClick={() => test('leads')}>DB 수 지금 받아오기</button>
         <span className="mute">{msg}</span>
       </div>
+
+      <ImagePanel v={v} setV={setV} />
+      <div className="row" style={{ gap: 8, margin: '10px 0 14px' }}><button className="pri" onClick={onSave}>저장</button></div>
 
       <h2 style={{ marginTop: 10 }}>📊 성과 점수 가중치 <span className="mute">같은 플랫폼 영상끼리 백분위 → 가중 평균 → ★1~5 · 합계 {Math.round(sum * 100) / 100}</span></h2>
       {Object.keys(DEFAULT_WEIGHTS).map((k) => (

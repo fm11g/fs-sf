@@ -4,9 +4,10 @@ import { getSettings } from '@/lib/settings';
 import { hydrateEnv } from '@/lib/secrets';
 import { previewPost, siteSync, syncLeads, tpfConfig } from '@/lib/tpf-site';
 import { pushMetrics } from '@/lib/performance';
+import { BASE_STYLE, generateImage, hasKey, makeAiImage, modelFor, type ImageProvider } from '@/lib/image-gen';
 
 export const dynamic = 'force-dynamic';
-export const maxDuration = 120;
+export const maxDuration = 300; // AI 이미지 생성 포함
 
 /** 홈페이지 연동 상태 */
 export async function GET(req: NextRequest) {
@@ -15,12 +16,14 @@ export async function GET(req: NextRequest) {
   await hydrateEnv();
   const s = await getSettings();
   const c = tpfConfig(s);
-  return NextResponse.json({ site: c.site, admin: c.admin, links: c.links, api: c.api, key: c.key ? `${c.key.slice(0, 3)}…(${c.key.length}자)` : '' });
+  return NextResponse.json({ site: c.site, admin: c.admin, links: c.links, api: c.api, key: c.key ? `${c.key.slice(0, 3)}…(${c.key.length}자)` : '', image_keys: { openai: hasKey('openai'), gemini: hasKey('gemini'), pexels: !!process.env.PEXELS_API_KEY, unsplash: !!process.env.UNSPLASH_ACCESS_KEY } });
 }
 
 /**
  * { action: 'sync', contentId, force? }  업로드된 숏폼 → 홈페이지 정보글 발행(force 면 다시 씀) + 숏폼 등록
  * { action: 'preview', contentId }        정보글 발행 전 미리보기 (사이트 디자인 그대로 HTML + 대표 이미지)
+ * { action: 'image', contentId, prompt?, provider?, model? }  대표 이미지 다시 만들기 (저장 · 이후 미리보기·발행에 사용)
+ * { action: 'image_test', provider, model?, prompt? }  설정 화면 시험 생성 (저장 안 함 · data URL)
  * { action: 'leads' }                     홈페이지 신청(DB) 수 지금 받아오기
  * { action: 'test' }                      연결 확인 (신청 수 조회 1회)
  * { action: 'metrics' }                   DB 수 받아오기 + 홈페이지 관리자에 콘텐츠별 조회·공유·구독·점수 보내기
@@ -37,6 +40,24 @@ export async function POST(req: NextRequest) {
     if (b.action === 'preview') {
       if (!b.contentId) return NextResponse.json({ error: 'contentId 필요' }, { status: 400 });
       return NextResponse.json(await previewPost(String(b.contentId)));
+    }
+    if (b.action === 'image') {
+      if (!b.contentId) return NextResponse.json({ error: 'contentId 필요' }, { status: 400 });
+      await hydrateEnv();
+      const s = await getSettings();
+      const prov = b.provider === 'openai' || b.provider === 'gemini' ? (b.provider as ImageProvider) : undefined;
+      const ai = await makeAiImage(String(b.contentId), s, { prompt: b.prompt ? String(b.prompt).slice(0, 1200) : undefined, provider: prov, model: b.model ? String(b.model) : undefined });
+      return NextResponse.json({ ok: true, ai });
+    }
+    if (b.action === 'image_test') {
+      await hydrateEnv();
+      const s = await getSettings();
+      const prov: ImageProvider = b.provider === 'openai' ? 'openai' : 'gemini';
+      if (!hasKey(prov)) return NextResponse.json({ error: prov === 'openai' ? 'OPENAI_API_KEY 가 없습니다 ([연결·키 > AI])' : 'GEMINI_API_KEY 가 없습니다 ([연결·키 > 오늘의 정책자금 사이트])' }, { status: 400 });
+      const scene = String(b.prompt || 'A small Korean manufacturing workshop with neat machines and stacked product boxes, morning light through windows.').slice(0, 1200);
+      const t = Date.now();
+      const g = await generateImage({ prompt: `${scene}\n\n${BASE_STYLE}${s.image_style ? `\n\nAdditional style: ${s.image_style}` : ''}`, provider: prov, model: String(b.model || modelFor(s, prov)), quality: s.image_quality });
+      return NextResponse.json({ ok: true, model: g.model, ms: Date.now() - t, kb: Math.round(g.buf.length / 1024), image: `data:${g.mime};base64,${g.buf.toString('base64')}` });
     }
     if (b.action === 'leads' || b.action === 'test') {
       const r = await syncLeads(b.action === 'test' ? { days: 7 } : {});

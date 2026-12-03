@@ -147,7 +147,10 @@ function md(src: string) {
 
 /** 홈페이지에 발행될 모습 그대로 — 사이트 관리자가 실제 발행과 같은 틀(사이트 메뉴 · 글 디자인 · 신청폼 · 푸터)로 그린 페이지 */
 export function SitePreview({ contentId, stamp }: { contentId: string; stamp?: string }) {
-  const [d, setD] = useState<{ html: string; thumb: string | null; category?: string; photo?: any } | null>(null);
+  const [d, setD] = useState<{ html: string; thumb: string | null; category?: string; photo?: any; ai?: any; image_prompt?: string; note?: string | null } | null>(null);
+  const [prompt, setPrompt] = useState('');
+  const [prov, setProv] = useState<'' | 'gemini' | 'openai'>('');
+  const [gen, setGen] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [dev, setDev] = useState<'mobile' | 'pc'>('mobile');
@@ -158,8 +161,17 @@ export function SitePreview({ contentId, stamp }: { contentId: string; stamp?: s
       const j = await r.json().catch(() => ({}));
       if (!r.ok || j.error) throw new Error(j.error || `실패 ${r.status}`);
       setD(j);
+      setPrompt(j.image_prompt || '');
     } catch (e: any) { setErr(e.message); }
     setBusy(false);
+  };
+  /** 대표 이미지 다시 만들기 (장면 묘사를 고치면 그 문장으로) → 저장 → 미리보기 다시 */
+  const regen = async () => {
+    setGen('AI 가 그리는 중… (10~60초)');
+    const r = await fetch('/api/site', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'image', contentId, prompt: prompt.trim() || undefined, provider: prov || undefined }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) { setGen(`실패: ${j.error || r.status}`); return; }
+    setGen(''); await load();
   };
   useEffect(() => { load(); }, [contentId, stamp]);
   return (
@@ -182,12 +194,26 @@ export function SitePreview({ contentId, stamp }: { contentId: string; stamp?: s
           <aside className="sprv-side">
             <small>목록 카드 · 메인 소식 · 카톡 공유 대표 이미지</small>
             {d.thumb ? <img src={d.thumb} alt="대표 이미지" /> : <div className="sprv-nothumb">대표 이미지 없음 → 브랜드 카드</div>}
-            {d.photo && <p className="mute" style={{ fontSize: 12, margin: '4px 0 0' }}>사진: {d.photo.name} · {d.photo.source} (발행할 때 다시 고를 수 있음)</p>}
+            {d.photo && !d.ai && <p className="mute" style={{ fontSize: 12, margin: '4px 0 0' }}>사진: {d.photo.name} · {d.photo.source}</p>}
+            {d.note && <p className="warn" style={{ fontSize: 12, margin: '4px 0 0' }}>⚠ {d.note}</p>}
+            <div className="aiimg">
+              <small>🎨 AI 원본 그림 {d.ai ? `· ${d.ai.provider === 'openai' ? 'ChatGPT' : 'Nano Banana'} ${d.ai.model}` : ''}</small>
+              {d.ai?.url ? <img src={d.ai.url} alt="AI 대표 이미지 원본" /> : <span className="mute" style={{ fontSize: 12 }}>아직 없음 — 설정에서 무료 사진/브랜드 카드를 골랐거나 키가 없습니다</span>}
+              <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="장면 묘사 (영문 권장 · 비우면 정보글 단계가 쓴 묘사)" />
+              <div className="row" style={{ gap: 6 }}>
+                <select value={prov} onChange={(e) => setProv(e.target.value as any)}>
+                  <option value="">설정대로</option><option value="gemini">Nano Banana</option><option value="openai">ChatGPT</option>
+                </select>
+                <button className="pri" onClick={regen} disabled={!!gen && !gen.startsWith('실패')}>{d.ai ? '↻ 다시 만들기' : '🎨 만들기'}</button>
+              </div>
+              {gen && <span className={gen.startsWith('실패') ? 'bad' : 'mute'} style={{ fontSize: 12 }}>{gen}</span>}
+              <span className="mute" style={{ fontSize: 11 }}>한 번 만든 그림은 기억해서 발행 때 그대로 씁니다 (다시 만들 때만 비용)</span>
+            </div>
             {d.category && <p className="mute" style={{ fontSize: 12, margin: '2px 0 0' }}>분류: {d.category}</p>}
           </aside>
         </div>
       )}
-      {!d && !err && <p className="mute">사이트 디자인으로 그리는 중… (사진 고르기 포함 5~10초)</p>}
+      {!d && !err && <p className="mute">사이트 디자인으로 그리는 중… (대표 이미지 AI 생성 포함 첫 회 10~60초)</p>}
     </div>
   );
 }

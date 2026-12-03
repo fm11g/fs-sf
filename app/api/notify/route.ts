@@ -5,7 +5,7 @@ import { exportNow, exportRun } from '@/lib/export';
 import { siteSync } from '@/lib/tpf-site';
 
 export const dynamic = 'force-dynamic';
-export const maxDuration = 120;
+export const maxDuration = 300; // 정보글 대표 이미지 AI 생성이 남아 있으면 여기서
 
 /** 워커(렌더·업로드)와 관리자가 알림을 보낼 때 { event, contentId?, step?, message? } */
 export async function POST(req: NextRequest) {

@@ -413,3 +413,12 @@
 #tpf-admin .cp-links span{font-size:11.5px;color:#1d4ed8;word-break:break-all}
 #tpf-admin .cp-links small{font-size:11px}
 #tpf-admin .cp-pre{white-space:pre-wrap;font-size:13px;margin:6px 0 0}
+
+/* 대표 이미지 AI (v45) */
+.imgtest{margin:8px 0 12px;display:grid;gap:6px;max-width:560px}
+.imgtest img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;border:1px solid var(--line,#e5e7eb)}
+.imgtest-ph{aspect-ratio:16/9;border-radius:10px;background:#f1f5f9;display:grid;place-items:center;font-size:28px}
+.aiimg{display:grid;gap:8px;margin-top:10px;padding:10px;border:1px solid var(--line,#e5e7eb);border-radius:10px;background:#fafafa}
+.aiimg img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px}
+.aiimg textarea{width:100%;min-height:64px;font-size:12px}
+.aiimg .row{flex-wrap:wrap}
