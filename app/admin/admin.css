@@ -422,3 +422,60 @@
 .aiimg img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px}
 .aiimg textarea{width:100%;min-height:64px;font-size:12px}
 .aiimg .row{flex-wrap:wrap}
+
+/* 홈페이지 게시 (v46) */
+.spub{border:1px solid #cfe7e3;background:#f5fbfa;border-radius:12px;padding:12px 14px;margin:10px 0;display:grid;gap:10px}
+.spub-h{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.spub-gate{font-size:12px;background:#0b7a70;color:#fff;border-radius:999px;padding:3px 10px}
+.spub-gate.soft{background:#dff3f0;color:#0b5f57}
+.spub-rows{display:grid;gap:8px}
+.spub-row{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:10px;align-items:start;background:#fff;border:1px solid #e5eceb;border-radius:10px;padding:10px}
+.spub-row .dot{width:10px;height:10px;border-radius:50%;background:#cbd5e1;margin-top:5px}
+.spub-row.on .dot{background:#16a34a}
+.spub-row p{margin:2px 0 0;font-size:13px;word-break:break-all}
+.spub-btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.spub-msg{border-radius:10px;padding:8px 12px;font-size:13px}
+.spub-msg p{margin:2px 0}
+.spub-msg.ok{background:#ecfdf5;color:#065f46}
+.spub-msg.bad{background:#fef2f2;color:#991b1b}
+.spub-chk summary{cursor:pointer;font-size:13px;display:flex;gap:8px;align-items:center}
+.spub-chk ul{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:4px}
+.spub-chk li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:6px;font-size:13px;background:#fff;border-radius:8px;padding:6px 8px}
+.spub-chk li.ok>span{color:#16a34a}
+.spub-chk li.bad>span{color:#dc2626;font-weight:700}
+.spub-chk .fix{margin:2px 0 0;color:#b45309}
+@media (max-width:640px){.spub-row{grid-template-columns:12px minmax(0,1fr)}.spub-btns{grid-column:2;justify-content:flex-start}}
+
+.spub-slug{display:grid;gap:6px;background:#fff;border:1px solid #e5eceb;border-radius:10px;padding:10px}
+.spub-slug label{display:grid;grid-template-columns:44px auto minmax(0,1fr) auto;gap:4px;align-items:center;font-size:13px}
+.spub-slug code{font-size:12px;color:#64748b;background:none;padding:0;white-space:nowrap}
+.spub-slug input{min-width:0;font-family:ui-monospace,monospace;font-size:13px}
+@media (max-width:640px){.spub-slug label{grid-template-columns:40px minmax(0,1fr) auto}.spub-slug label code:first-of-type{display:none}}
+
+/* 편집기 엔딩 카드 색 (v47) */
+.ed-colors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.ed-color{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:6px;align-items:center;font-size:12px;border:1px solid #e5e7eb;border-radius:8px;padding:4px 6px;background:#fff}
+.ed-color input[type=color]{width:30px;height:26px;padding:0;border:0;background:none;cursor:pointer}
+.ed-color .linkish{font-size:11px;padding:0;border:0;background:none;color:#0b7a70;text-decoration:underline;cursor:pointer}
+
+/* 홈페이지 연결 진단 (v47) */
+.sdiag{border:1px solid #fecaca;background:#fff7f7;border-radius:10px;padding:10px 12px;font-size:13px;display:grid;gap:6px;margin:8px 0}
+.sdiag-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sdiag-code{display:inline-block;font:700 11px/1 ui-monospace,monospace;background:#991b1b;color:#fff;border-radius:6px;padding:4px 6px;letter-spacing:.02em}
+.sdiag-cause{margin:0;color:#7f1d1d}
+.sdiag ol,.schk-fix ol{margin:0;padding-left:20px;display:grid;gap:3px}
+.sdiag details code{display:block;white-space:pre-wrap;word-break:break-all;font-size:11px;color:#64748b;margin-top:4px}
+.schk{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:4px}
+.schk>li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:6px;font-size:13px;background:#fff;border:1px solid #eef2f7;border-radius:8px;padding:6px 8px}
+.schk>li.ok>span{color:#16a34a}
+.schk>li.bad>span{color:#dc2626;font-weight:700}
+.schk>li.soft>span{color:#d97706;font-weight:700}
+.schk>li.bad{border-color:#fecaca;background:#fffafa}
+.schk-fix{margin:6px 0 2px;padding:6px 8px;border-radius:8px;background:#fff7ed;color:#7c2d12;font-size:12px}
+.schk-fix.first{background:#fee2e2;color:#7f1d1d;outline:2px solid #fca5a5}
+.schk-fix p{margin:0 0 4px}
+.scodes{font-size:12px;margin:6px 0 12px}
+.scodes summary{cursor:pointer;color:#475569}
+.scodes table{width:100%;margin-top:6px;border-collapse:collapse}
+.scodes td{border-top:1px solid #eef2f7;padding:5px 6px;vertical-align:top}
+.linkish{border:0;background:none;padding:0;color:#0b7a70;text-decoration:underline;cursor:pointer;font:inherit}

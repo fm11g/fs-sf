@@ -1,3 +1,4 @@
+import { createHash } from 'crypto';
 /**
  * 오늘의 정책자금 홈페이지 연동 — 숏폼 공장 ↔ 홈페이지 관리자(today-fund-admin) /api/integration/*
  *
@@ -14,6 +15,8 @@ import { sbAdmin } from './supabase/server';
 import { hydrateEnv } from './secrets';
 import { profileLink, trackCode, trackedLink } from './track';
 import { pickPostImage } from './image-gen';
+import { slugsOf } from './site-slug';
+import { SiteError } from './site-errors';
 import { isoKst, parseDeadline } from './deadline';
 import type { Settings } from './types';
 
@@ -43,14 +46,31 @@ export function siteLinks(s: Settings, c: { slug: string; track_code?: string | 
 export async function call(s: Settings, path: string, init: { method?: string; body?: any } = {}) {
   await hydrateEnv();
   const cfg = tpfConfig(s);
-  if (!cfg.api) throw new Error('홈페이지 연동 미설정 — [설정 > 홈페이지 연동] 관리자 주소, [연결·키] TPF_ADMIN_KEY');
-  const res = await fetch(`${cfg.admin}${path}`, {
-    method: init.method || 'GET', cache: 'no-store', signal: AbortSignal.timeout(45000),
-    headers: { authorization: `Bearer ${cfg.key}`, ...(init.body ? { 'content-type': 'application/json' } : {}) },
-    body: init.body ? JSON.stringify(init.body) : undefined,
-  });
+  // 실패는 SiteError(상태 · 관리자 오류 이름 · 메시지) → lib/site-errors diagnose() 가 오류 코드 · 해결 순서로 바꿈
+  if (!/^https?:\/\//.test(cfg.admin)) throw new SiteError({ status: 0, code: 'CFG_ADMIN', message: '홈페이지 관리자 주소가 비어 있습니다', path });
+  if (cfg.key.length < 16) throw new SiteError({ status: 0, code: 'CFG_KEY', message: cfg.key ? `TPF_ADMIN_KEY 가 ${cfg.key.length}자 — 16자 이상 필요` : 'TPF_ADMIN_KEY 가 없습니다', path });
+  let res: Response;
+  try {
+    res = await fetch(`${cfg.admin}${path}`, {
+      method: init.method || 'GET', cache: 'no-store', signal: AbortSignal.timeout(45000), redirect: 'manual',
+      headers: { authorization: `Bearer ${cfg.key}`, ...(init.body ? { 'content-type': 'application/json' } : {}) },
+      body: init.body ? JSON.stringify(init.body) : undefined,
+    });
+  } catch (e: any) {
+    const why = e?.name === 'TimeoutError' || /abort/i.test(String(e?.message)) ? 'timeout' : String(e?.cause?.code || e?.cause?.message || e?.message || 'fetch failed');
+    throw new SiteError({ status: 0, net: why, message: `${cfg.admin} 접속 실패 (${why})`, path });
+  }
+  const ct = res.headers.get('content-type') || '';
+  if (res.status >= 300 && res.status < 400) {
+    const loc = res.headers.get('location') || '';
+    throw new SiteError({ status: res.status, html: true, message: `관리자가 다른 주소로 보냄 → ${loc.slice(0, 120)}${/vercel\.com|sso/i.test(loc) ? ' (Vercel 로그인 · 배포 보호)' : ''}`, path });
+  }
+  if (!/json/i.test(ct)) {
+    const t = (await res.text().catch(() => '')).slice(0, 300);
+    throw new SiteError({ status: res.status, html: true, message: `JSON 이 아닌 응답(${res.status}) ${/vercel|sso|Authentication/i.test(t) ? 'Vercel 로그인 페이지' : t.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120)}`, path });
+  }
   const j: any = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(`${path} ${res.status}: ${j.message || j.error || '실패'}`);
+  if (!res.ok) throw new SiteError({ status: res.status, code: j.error, message: j.message || j.error || '실패', path });
   return j;
 }
 
@@ -74,10 +94,10 @@ async function igPermalink(mediaId: string) {
 }
 
 /** 정보글 → 홈페이지 관리자에 보내는 내용 (발행 · 미리보기 공용 — 미리보기가 실제 발행과 똑같이 보이게) */
-export function postBody(c: any, code: string, category: string | null, photo: any) {
+export function postBody(c: any, code: string, category: string | null, photo: any, s?: Partial<Settings>) {
   const p = c.post;
   return {
-    code,
+    code, slug: s ? slugsOf(c, s).post : null, // 세부 주소 → /{slug}.html (없으면 notice-번호)
     title: p.title, description: p.meta_description, keywords: p.keywords || [],
     markdown: p.body_markdown, faq: p.faq || [], images: c.images || [],
     youtubeId: c.youtube_id || null,
@@ -99,7 +119,7 @@ export async function previewPost(contentId: string, o: { noGenerate?: boolean }
   const category = p.category || c.research?.topic_category || null;
   // 대표 이미지: AI 생성(한 번 만들면 기억 → 발행 때 같은 그림) · 설정에 따라 무료 사진 / 브랜드 카드
   const { photo, note } = await pickPostImage(c, s, { generate: !o.noGenerate }).catch((e) => ({ photo: null, note: e.message as string }));
-  const r = await call(s, '/api/integration/preview', { method: 'POST', body: postBody(c, code, category, photo) });
+  const r = await call(s, '/api/integration/preview', { method: 'POST', body: postBody(c, code, category, photo, s) });
   const { data: fresh } = await db.from('contents').select('post').eq('id', contentId).single();
   const ai = fresh?.post?.ai_image || null;
   return {
@@ -110,8 +130,10 @@ export async function previewPost(contentId: string, o: { noGenerate?: boolean }
   };
 }
 
+export const postHash = (p: any, slug?: string | null) => createHash('sha1').update(`${slug || ''}\n${p?.title || ''}\n${p?.body_markdown || ''}\n${JSON.stringify(p?.faq || [])}`).digest('hex').slice(0, 12);
+
 /** 정보글 발행 (같은 코드면 홈페이지가 기존 글을 유지 · force 면 다시 씀) */
-export async function publishPost(contentId: string, o: { force?: boolean } = {}) {
+export async function publishPost(contentId: string, o: { force?: boolean; sync?: boolean } = {}) {
   await hydrateEnv(); // 이미지 키(GEMINI_API_KEY · OPENAI_API_KEY · PEXELS_API_KEY)
   const s = await getSettings();
   const db = sbAdmin();
@@ -122,9 +144,12 @@ export async function publishPost(contentId: string, o: { force?: boolean } = {}
   const p = c.post;
   // 대표 이미지: 미리보기에서 만든 AI 그림 재사용 → 없으면 지금 생성 → 실패 시 무료 사진 → 브랜드 카드
   const category = p.category || c.research?.topic_category || null;
-  const photo = c.site_post?.id && !o.force ? null : (await pickPostImage(c, s).catch(() => ({ photo: null }))).photo;
-  const r = await call(s, '/api/integration/posts', { method: 'POST', body: { ...postBody(c, code, category, photo), force: !!o.force } });
-  const site_post = { id: r.id, slug: r.slug, url: r.url, commit: r.commit?.url ?? r.commit ?? null, at: new Date().toISOString(), photo: photo ? { id: photo.id, source: photo.credit.source } : c.site_post?.photo ?? null, skipped: !!r.skipped };
+  // 공장에서 정보글을 다시 만들었거나 고쳤으면(내용 지문이 다르면) sync 모드에서 홈페이지 글도 갱신 — 같으면 관리자 수정분 보호
+  const hash = postHash(p, slugsOf(c, s).post);
+  const force = !!o.force || (!!o.sync && !!c.site_post?.id && !!c.site_post?.hash && c.site_post.hash !== hash);
+  const photo = c.site_post?.id && !force ? null : (await pickPostImage(c, s).catch(() => ({ photo: null }))).photo;
+  const r = await call(s, '/api/integration/posts', { method: 'POST', body: { ...postBody(c, code, category, photo, s), force } });
+  const site_post = { id: r.id, slug: r.slug, url: r.url, commit: r.commit?.url ?? r.commit ?? null, at: new Date().toISOString(), photo: photo ? { id: photo.id, source: photo.credit.source } : c.site_post?.photo ?? null, skipped: !!r.skipped, hash: r.skipped ? c.site_post?.hash ?? hash : hash, updated: !!r.updated };
   await db.from('contents').update({ site_post }).eq('id', contentId);
   return site_post;
 }
@@ -146,7 +171,7 @@ export function contentDeadline(c: any): string | null {
 }
 
 /** 홈페이지 오늘의 랜딩 + 진행 중인 정책자금 내용 (DB 없이 계산 — 발행 · 테스트 공용) */
-export function buildLanding(c: any, lv: any, code: string) {
+export function buildLanding(c: any, lv: any, code: string, s?: Partial<Settings>) {
   const v: Record<string, string> = (lv as any)?.values || {};
   const site: any = (lv as any)?.site || {};
   const r = c.research || {}, p = r.program || {}, o = c.offer || {};
@@ -173,6 +198,7 @@ export function buildLanding(c: any, lv: any, code: string) {
     post: c.site_post?.slug ? `./${c.site_post.slug}.html` : null,
     youtubeId: c.youtube_id || null, publishedAt: c.published_at || new Date().toISOString(),
     defaultDays: 21,
+    ...(s ? { path: slugsOf(c, s).lp } : {}), // 세부 주소 → /{path}.html (없으면 today.html?c=코드)
   };
   const program = p.name ? {
     name: p.name, agency: p.agency, fund, amount: p.amount, rate: p.rate,
@@ -194,9 +220,9 @@ export async function publishLanding(contentId: string) {
   const code = await ensureCode(c);
   if (!code) throw new Error('콘텐츠 코드를 만들 수 없습니다');
   const { data: lv } = await db.from('landing_variants').select('*').eq('content_id', contentId).maybeSingle();
-  const { landing, program } = buildLanding(c, lv, code);
+  const { landing, program } = buildLanding(c, lv, code, s);
   const res = await call(s, '/api/integration/landings', { method: 'POST', body: { landing, program } });
-  const site_landing = { url: res.url, deadline: res.deadline ?? landing.deadline, expiresAt: res.expiresAt ?? null, at: new Date().toISOString() };
+  const site_landing = { url: res.url, path: res.path ?? null, deadline: res.deadline ?? landing.deadline, expiresAt: res.expiresAt ?? null, at: new Date().toISOString() };
   const up = await db.from('contents').update({ site_landing }).eq('id', contentId);
   if (up.error && !/site_landing/.test(up.error.message)) throw new Error(up.error.message);
   return site_landing;
@@ -231,7 +257,7 @@ export async function siteSync(contentId: string, o: { force?: boolean } = {}) {
   const out: { post?: any; landing?: any; short?: any; warnings: string[] } = { warnings: [] };
   if (!cfg.api) { out.warnings.push('홈페이지 연동 미설정'); return out; }
   if (s.tpf_post_on_publish !== false || o.force) {
-    try { out.post = await publishPost(contentId, o); } catch (e: any) { out.warnings.push(`정보글: ${e.message}`); }
+    try { out.post = await publishPost(contentId, { ...o, sync: true }); } catch (e: any) { out.warnings.push(`정보글: ${e.message}`); }
   }
   // 랜딩은 정보글 다음(정보글 주소를 넣으려고), 숏폼 등록 전(go.html 이 랜딩을 알게)
   try { out.landing = await publishLanding(contentId); } catch (e: any) { out.warnings.push(`오늘의 랜딩: ${e.message}`); }

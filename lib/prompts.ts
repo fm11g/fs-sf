@@ -276,11 +276,12 @@ JSON 스키마:
 - 이미지 자리 4개: ![대체텍스트](IMAGE_1) … ![대체텍스트](IMAGE_4) (대체텍스트에도 키워드)
 - 본문 끝 "## 참고 공고"에 출처 링크, 마지막 문단에서 내 조건으로 가능한지 무료로 확인할 수 있다고 안내하고 [무료 자금 진단 신청]({LINK}) — {LINK} 는 홈페이지 신청폼으로 바뀜
 - faq 3~5개: 검색에서 실제로 묻는 질문 + 2~3문장 답 (조사 근거 안에서, 승인·한도 보장 금지)
+- slug: 홈페이지 글 주소(https://사이트/{slug}.html). 사람들이 검색할 핵심 주제를 영문 소문자·숫자·하이픈으로 2~5단어, 40자 이내. 자금·대상·연도 위주 (예: "smart-factory-loan-2026", "export-voucher-small-business", "youth-startup-fund-2026", "sme-refinance-loan"). 날짜·숫자 코드·의미 없는 단어(info, post, news) 금지, 한글 금지
 - image_prompt: 대표 이미지를 AI(GPT Image · Nano Banana)로 그릴 영문 장면 묘사 1~2문장. 이 글의 업종·자금 용도가 한눈에 보이는 구체적 장면·사물(예: "A tidy Korean food-processing workshop with stainless steel machines and stacked boxes, early morning light", "An owner's desk with loan application papers, a calculator and a laptop showing a bar chart"). 글자·숫자·간판·로고·국기·지폐·실존 인물 얼굴은 넣지 않음(손·뒷모습만). 스타일·비율 지시는 쓰지 않음(공장이 공통으로 붙임)
 - thumb_query: AI 이미지가 실패할 때 쓸 무료 사진(Pexels·Unsplash) 영문 검색어 2~4단어. 글 주제를 보여 주는 장면·사물 위주(예: "factory machinery", "shipping containers port", "financial documents calculator"), 사람 얼굴이 크게 나오는 장면·국기·화폐 클로즈업은 피함
 
 JSON 스키마:
-{ "title": "", "meta_description": "80~120자", "keywords": [""], "category": "운전자금 | 시설자금 | 대환대출 | 창업·기술자금 | 지원사업 공고 | 신청 가이드 | 제도 변경", "image_prompt": "대표 이미지 장면 묘사(영문 1~2문장)", "thumb_query": "예비 사진 검색어(영문 2~4단어)", "thumb_query_alt": "다른 각도의 영문 검색어", "body_markdown": "", "faq": [{ "q": "", "a": "" }], ${AI_NOTES} }${revise(prev, feedback)}`,
+{ "title": "", "meta_description": "80~120자", "keywords": [""], "category": "운전자금 | 시설자금 | 대환대출 | 창업·기술자금 | 지원사업 공고 | 신청 가이드 | 제도 변경", "slug": "홈페이지 주소용 영문 키워드 2~5단어 하이픈 연결", "image_prompt": "대표 이미지 장면 묘사(영문 1~2문장)", "thumb_query": "예비 사진 검색어(영문 2~4단어)", "thumb_query_alt": "다른 각도의 영문 검색어", "body_markdown": "", "faq": [{ "q": "", "a": "" }], ${AI_NOTES} }${revise(prev, feedback)}`,
 };
 
 /** AI 검수자: SOP 체크리스트로 채점 */

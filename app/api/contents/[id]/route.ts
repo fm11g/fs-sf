@@ -24,7 +24,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   const sv: any = await getSettings().catch(() => ({}));
   const limits = limitsOf(sv); // 작업대의 자동 정지 카운트다운용
   // 미리보기(작업대 · 편집기)도 렌더와 같은 엔딩 카드 · BGM 음량을 쓰게
-  const preview = { outro: outroOf(sv), bgm_volume: sv.bgm_volume ?? null, brand: sv.brand || '오늘의 정책자금' };
+  const preview = { outro: outroOf(sv), bgm_volume: sv.bgm_volume ?? null, brand: sv.brand || '오늘의 정책자금', site_gate: !!String(sv.tpf_admin_url || '').trim() && sv.tpf_post_gate !== false, site: { url: String(sv.tpf_site_url || '').replace(/\/+$/, ''), slug_mode: sv.tpf_slug_mode || 'ai', lp_suffix: sv.tpf_lp_suffix ?? '-apply' } };
   const [{ data: content }, { data: variant }, { data: jobs }, { data: exemplars }] = await Promise.all([
     db.from('contents').select('*').eq('id', params.id).single(),
     db.from('landing_variants').select('*, landing_templates(slots)').eq('content_id', params.id).maybeSingle(),

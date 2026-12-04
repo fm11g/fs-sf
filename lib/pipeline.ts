@@ -1,3 +1,4 @@
+import { gateStep } from './site-gate';
 import { siteUrl } from './secrets';
 import { StopError, watchStep } from './stop';
 import { limitsOf } from './limits';
@@ -546,6 +547,8 @@ async function finalize(step: StepKey, c: any, s: Settings, raw: any, prep: Prep
   }
 
   const patch: any = { [stepDef(step).field!]: out, error: null };
+  // 정보글을 다시 만들어도 사람이 정한 홈페이지 주소는 유지
+  if (step === 'post' && out && typeof out === 'object') for (const k of ['site_slug', 'site_lp_slug']) if (c.post?.[k]) patch.post = { ...patch.post, [k]: c.post[k] };
   if (step === 'research' && !c.topic) patch.topic = out.topic;
   await db.from('contents').update(patch).eq('id', c.id);
   return { output: out, notes, usage };
@@ -656,7 +659,14 @@ async function settle(step: StepKey, contentId: string, row: StepRow, s: Setting
   }
   if (gen.tried?.length) checks = [...checks, { level: 'warn', msg: `제공자 전환: ${gen.tried.map((t: any) => `${t.provider} 실패`).join(' → ')} → ${gen.provider} 사용` }];
 
-  if (beforeSave) await beforeSave(); // 중지·시간 초과됐으면 저장하지 않음
+  if (beforeSave) await beforeSave();
+  // 홈페이지 게시 관문: 자동·AI 승인이어도 정보글은 홈페이지 「정책자금 정보」에 실제로 올라가야 승인 (산출물은 generate 에서 이미 저장됨)
+  if (state === 'approved' && (step === 'post' || step === 'landing')) {
+    const gt = await gateStep(step, contentId, s).catch((e: any) => ({ ok: false, msg: `홈페이지 게시 확인 실패: ${e.message}`, warnings: [] as string[] }));
+    if (!gt.ok) { state = 'review'; decidedBy = null; checks = [...checks, { level: 'error', msg: gt.msg }]; }
+    else if (gt.msg) checks = [...checks, { level: 'ok', msg: gt.msg }];
+    for (const w of gt.warnings) checks = [...checks, { level: 'warn', msg: w }];
+  } // 중지·시간 초과됐으면 저장하지 않음
   const t = now();
   await setStep(contentId, step, {
     state, decided_by: decidedBy, decided_at: decidedBy ? t : null,
@@ -789,6 +799,13 @@ export async function decide(step: StepKey, contentId: string, decision: 'approv
     if (step === 'landing' || stepDef(step).kind === 'ai') {
       const c = await loadContent(contentId);
       if ((await getOutput(step, c)) == null) throw new Error('산출물이 없습니다');
+    }
+    // 홈페이지 게시 관문 — 정보글은 게시 성공해야 승인 (실패하면 승인 안 됨 · 이유와 고칠 곳을 돌려줌)
+    const gt = await gateStep(step, contentId);
+    if (!gt.ok) throw new Error(gt.msg);
+    if (gt.msg || gt.warnings.length) {
+      const prev = Array.isArray(row.checks) ? (row.checks as any[]).filter((x) => !/^홈페이지 /.test(String(x?.msg || ''))) : [];
+      await setStep(contentId, step, { checks: [...prev, ...(gt.msg ? [{ level: 'ok', msg: gt.msg }] : []), ...gt.warnings.map((w) => ({ level: 'warn', msg: w }))] as any });
     }
     await setStep(contentId, step, { state: 'approved', decided_by: by, decided_at: t, decision_note: note || null, wait_ms: Number(row.wait_ms) + wait });
   } else {

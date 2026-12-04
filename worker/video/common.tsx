@@ -128,7 +128,12 @@ export type ShortProps = {
   /** 마지막 엔딩 카드: 오늘의 정책자금 로고 + 사이트 주소 */
   outro?: Outro | null;
 };
-export type Outro = { on?: boolean; sec?: number; url?: string; tagline?: string; name?: string; en?: string; logoUrl?: string };
+export type Outro = {
+  on?: boolean; sec?: number; url?: string; tagline?: string; name?: string; en?: string; logoUrl?: string;
+  /** 글자 색 (편집기 › 소리·엔딩) — 비우면 스타일 기본값 */
+  nameColor?: string; enColor?: string; urlColor?: string; urlBg?: string; urlBar?: string; taglineColor?: string; bg?: string;
+  hideLogo?: boolean; hideEn?: boolean; hideTagline?: boolean;
+};
 export const outroSec = (p: Pick<ShortProps, 'outro'>) => (p.outro && p.outro.on !== false ? Math.max(1.5, Math.min(6, Number(p.outro.sec) || 2.8)) : 0);
 
 export const sizeOf = (p: Pick<ShortProps, 'size'>) => ({ w: Math.round(p.size?.w || 1080), h: Math.round(p.size?.h || 1920) });

@@ -443,11 +443,53 @@ export default function VideoEditor({ params }: { params: { id: string } }) {
                 <hr />
                 <VoiceBox compact contentId={params.id} design={design} mayWork={mayRender || mayEdit} sample={narr} onSaved={(voice) => { change((d) => { if (voice) d.voice = voice; else delete d.voice; }, false); setSaved((sv) => { try { const o = JSON.parse(sv); if (voice) o.voice = voice; else delete o.voice; return JSON.stringify(o); } catch { return sv; } }); }} />
                 <hr />
-                <b>🏁 엔딩 카드 (로고 + 사이트 주소)</b>
+                <b>🏁 엔딩 카드 (로고 · 문구 · 글자 색)</b>
                 <label className="row" style={{ gap: 6 }}><input type="checkbox" checked={outroOn} onChange={(e) => change((d) => { d.outro = { ...(d.outro || {}), on: e.target.checked }; })} /> 이 영상 끝에 넣기</label>
                 {outroOn && <>
-                  <Field label="사이트 주소"><input value={oc.url || ''} placeholder={pv0?.outro?.url || 'https://todaypolicyfund.co.kr'} onChange={(e) => change((d) => { d.outro = { ...(d.outro || {}), url: e.target.value || undefined }; })} /></Field>
-                  <Field label="아래 한 줄"><input value={oc.tagline || ''} placeholder={pv0?.outro?.tagline || '내 조건으로 가능한지 무료 확인'} onChange={(e) => change((d) => { d.outro = { ...(d.outro || {}), tagline: e.target.value || undefined }; })} /></Field>
+                  {(() => {
+                    const setO = (k: string, v: any) => change((d) => { const o = { ...(d.outro || {}) }; if (v === '' || v == null || v === false) delete o[k]; else o[k] = v; d.outro = o; });
+                    const T = (k: string, label: string, ph: string, multiline = false) => (
+                      <Field label={label}><TextIn value={oc[k] || ''} placeholder={ph} multiline={multiline} rows={2} onCommit={(v) => setO(k, v.trim() ? v : '')} /></Field>
+                    );
+                    const C = (k: string, label: string, def: string) => (
+                      <label className="ed-color">
+                        <input type="color" value={/^#[0-9a-f]{6}$/i.test(oc[k] || '') ? oc[k] : def} onChange={(e) => setO(k, e.target.value)} />
+                        <span>{label}</span>
+                        {oc[k] ? <button className="linkish" onClick={() => setO(k, '')}>기본</button> : <span className="mute">기본</span>}
+                      </label>
+                    );
+                    return <>
+                      <b style={{ fontSize: 13 }}>문구</b>
+                      {T('name', '이름 (줄바꿈 가능)', design.brand_text || pv0?.brand || '오늘의 정책자금', true)}
+                      <div className="row" style={{ gap: 6, alignItems: 'center' }}>
+                        <div style={{ flex: 1 }}>{T('en', '영문 한 줄', 'TODAY POLICY FUND')}</div>
+                        <label className="row" style={{ gap: 4, fontSize: 12 }}><input type="checkbox" checked={!!oc.hideEn} onChange={(e) => setO('hideEn', e.target.checked)} /> 숨김</label>
+                      </div>
+                      {T('url', '사이트 주소', pv0?.outro?.url || 'https://todaypolicyfund.co.kr')}
+                      <div className="row" style={{ gap: 6, alignItems: 'center' }}>
+                        <div style={{ flex: 1 }}>{T('tagline', '아래 한 줄', pv0?.outro?.tagline || '내 조건으로 가능한지 무료 확인', true)}</div>
+                        <label className="row" style={{ gap: 4, fontSize: 12 }}><input type="checkbox" checked={!!oc.hideTagline} onChange={(e) => setO('hideTagline', e.target.checked)} /> 숨김</label>
+                      </div>
+                      <label className="row" style={{ gap: 6, fontSize: 13 }}><input type="checkbox" checked={!!oc.hideLogo} onChange={(e) => setO('hideLogo', e.target.checked)} /> 로고 마크 숨기기</label>
+                      <b style={{ fontSize: 13 }}>글자 색</b>
+                      <div className="ed-colors">
+                        {C('nameColor', '이름', '#ffffff')}
+                        {C('enColor', '영문', '#7ff0e1')}
+                        {C('urlColor', '주소 글자', '#0e1726')}
+                        {C('urlBg', '주소 바탕', '#ffffff')}
+                        {C('urlBar', '주소 왼쪽 막대', '#d6282e')}
+                        {C('taglineColor', '아래 한 줄', '#a9b4c8')}
+                        {C('bg', '배경(단색)', '#0a1120')}
+                      </div>
+                      <div className="row" style={{ gap: 4, flexWrap: 'wrap' }}>
+                        <span className="mute" style={{ fontSize: 12 }}>빠른 조합:</span>
+                        <button onClick={() => change((d) => { d.outro = { ...(d.outro || {}), nameColor: '#ffffff', enColor: '#7ff0e1', urlColor: '#0e1726', urlBg: '#ffffff', urlBar: '#d6282e', taglineColor: '#a9b4c8' }; delete d.outro.bg; })}>네이비 기본</button>
+                        <button onClick={() => change((d) => { d.outro = { ...(d.outro || {}), bg: '#0b7a70', nameColor: '#ffffff', enColor: '#d9fff8', urlColor: '#0b5f57', urlBg: '#ffffff', urlBar: '#ffd54a', taglineColor: '#e6fffb' }; })}>청록 브랜드</button>
+                        <button onClick={() => change((d) => { d.outro = { ...(d.outro || {}), bg: '#ffffff', nameColor: '#0e1726', enColor: '#0b7a70', urlColor: '#ffffff', urlBg: '#0e1726', urlBar: '#20d3be', taglineColor: '#475569' }; })}>화이트</button>
+                        <button onClick={() => change((d) => { const o: any = { ...(d.outro || {}) }; ['nameColor', 'enColor', 'urlColor', 'urlBg', 'urlBar', 'taglineColor', 'bg'].forEach((k) => delete o[k]); d.outro = o; })}>색 초기화</button>
+                      </div>
+                    </>;
+                  })()}
                   <Field label={`길이 ${Number(oc.sec ?? pv0?.outro?.sec ?? 2.8).toFixed(1)}초`}><input type="range" min={1.5} max={6} step={0.1} value={oc.sec ?? pv0?.outro?.sec ?? 2.8} onChange={(e) => change((d) => { d.outro = { ...(d.outro || {}), sec: Number(e.target.value) }; })} /></Field>
                   <button onClick={() => { const len = props.scenes.reduce((n: number, x: any) => n + x.durationSec, 0); pv.current?.seek(Math.round((len + 0.8) * 30)); }}>▶ 엔딩 카드 보기</button>
                 </>}
