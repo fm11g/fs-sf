@@ -108,6 +108,7 @@ export type Content = {
   design: Design | null;
   offer: any;
   editorial?: any;
+  content_kind?: string | null;   // v51 briefing · tip · post_only
   reference_id?: number | null;
   copy: any;
   post: any;

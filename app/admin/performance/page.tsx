@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { api } from '@/lib/api';
+import LeadInsightPanel from './LeadInsightPanel';
 
 const fmt = (n: any) => (n == null ? '–' : Number(n) >= 10000 ? `${Math.round(Number(n) / 1000) / 10}만` : Number(n).toLocaleString('ko-KR'));
 const CH_KO: Record<string, string> = { youtube: '유튜브', instagram: '인스타', seo: '검색', blog: '정보글', naver: '네이버', factory: '공장 랜딩', direct: '직접', referral: '외부', ads: '광고', kakao: '카카오', facebook: '페이스북', unknown: '기타' };
@@ -40,6 +41,7 @@ export default function Performance() {
     <>
       <h1>성과 한눈에</h1>
       <p className="mute" style={{ marginTop: -12 }}>업로드된 숏폼마다 홈페이지 신청(DB) · 조회 · 공유 · 구독을 한 줄로. 성과 점수는 DB 가 가장 큰 비중(기본 40%)이고, 7일 확정 후 SOP 학습에 들어갑니다.</p>
+      <LeadInsightPanel />
 
       <div className="kpis">
         <div className="kpi"><b>{fmt(t.db)}</b>DB (홈페이지 신청)</div>

@@ -117,18 +117,81 @@ export const BRIEFING_BEATS: Beat[] = [
     fallback: '없음 — 반드시 마지막',
   },
 ];
+/**
+ * ★ 정책자금 팁 9장면 (v51 · content_kind = 'tip') — 공고가 아니라 "알아두면 돈 되는 팁" 영상. 랜딩 없이 정보글로 연결
+ * 같은 화면 틀(role)을 써서 디자인 · 렌더는 그대로. 순서: 오프닝 → 왜 중요한가 → 팁 1 · 2 · 3 → 사례 → 흔한 실수 → 3줄 정리 → 내 조건 확인
+ */
+export const TIP_BEATS: Beat[] = [
+  { key: 't_hook', role: 'breaking', label: '팁 오프닝', sec: 5, screen: '태그 "팁"(또는 체크·주의) + 분류 + 2줄 큰 제목(핵심 숫자 노랑) + 대상 한 줄',
+    on: 'tag "팁" · kicker "정책자금 신청 전 체크" · headline "정책자금 거절\\n이유 3가지" · emphasis ["3가지"] · sub "신청 전 대표님이 꼭 볼 것" · source ""',
+    narr: '"정책자금이 거절되는 이유, 대부분 세 가지로 정리됩니다."', cap: '거절 이유는 세 가지입니다', research: 'tip.hook {benefit, target, number}', fallback: '없음 — 반드시 있어야 함' },
+  { key: 't_why', role: 'article', label: '왜 중요한가', sec: 5, screen: '흰 기사 카드: 분류 + 제목 2줄 + 요약 1줄 + 출처',
+    on: 'kicker "정책자금 · 심사" · headline "서류보다 먼저\\n보는 것이 있습니다" · sub "심사 기관은 상환 능력과 자금 용도를 먼저 확인합니다" · source "중진공 융자 안내"',
+    narr: '"심사 기관은 서류보다 상환 능력과 자금 용도를 먼저 봅니다."', cap: '심사에서 먼저 보는 것', research: 'tip.why {title, summary, source}', fallback: '팁 주제의 배경 한 줄' },
+  { key: 't_tip1', role: 'document', label: '팁 1', sec: 5, screen: '카드: 태그 "TIP 1" + 제목 + 설명 2~3줄(핵심 형광펜) + 출처',
+    on: 'tag "TIP 1" · headline "세금 체납부터\\n정리하세요" · items ["체납이 있으면 대부분 접수 제한","분납 확인서로 예외 인정되는 경우도"] · emphasis ["체납"] · source "중진공 융자 제외 기준"',
+    narr: '"첫째, 세금 체납이 있으면 대부분 접수부터 막힙니다."', cap: '첫째, 체납부터 정리', research: 'tip.tips[0] {title, detail[], source}', fallback: '조사 facts 첫 번째' },
+  { key: 't_tip2', role: 'document', label: '팁 2', sec: 5, screen: '카드: 태그 "TIP 2" + 제목 + 설명 2~3줄 + 출처',
+    on: 'tag "TIP 2" · headline "자금 용도를\\n숫자로 적으세요" · items ["견적서 · 계약서로 용도 증빙","막연한 운영비는 감점"] · emphasis ["견적서"] · source ""',
+    narr: '"둘째, 자금 용도는 견적서와 계약서로 숫자까지 보여 줘야 합니다."', cap: '둘째, 용도는 숫자로', research: 'tip.tips[1]', fallback: '조사 facts 두 번째' },
+  { key: 't_tip3', role: 'document', label: '팁 3', sec: 5, screen: '카드: 태그 "TIP 3" + 제목 + 설명 2~3줄 + 출처',
+    on: 'tag "TIP 3" · headline "신용점수는\\n신청 3개월 전에" · items ["카드론 · 현금서비스 정리","연체 기록은 즉시 해소"] · emphasis ["3개월"] · source ""',
+    narr: '"셋째, 신용점수는 신청 석 달 전부터 관리해야 합니다."', cap: '셋째, 신용은 미리', research: 'tip.tips[2]', fallback: '조사 facts 세 번째' },
+  { key: 't_case', role: 'quote', label: '사례', sec: 5, screen: '큰 따옴표 + 사례 한 줄(2줄) + 누구',
+    on: 'case_id(등록 사례) · headline "용도를 다시 쓰고\\n승인됐습니다" · sub "제조업 5년차 대표 · 운전자금"',
+    narr: '"한 제조업 대표는 용도를 다시 정리한 뒤 승인을 받았습니다."', cap: '먼저 해 본 대표의 이야기', research: '(등록된 실제 사례) · 없으면 tip.case', fallback: '등록 사례가 없으면 기관 안내문 인용 — 지어낸 후기 금지' },
+  { key: 't_mistake', role: 'compare', label: '흔한 실수', sec: 4, screen: '두 패널: 위 흔한 실수(회색) ▼ 아래 이렇게(파랑 강조)',
+    on: 'headline "이렇게 하면 손해" · items ["흔한 실수|여러 기관에 동시 신청","이렇게|조건 맞는 한 곳부터"]',
+    narr: '"여러 기관에 동시에 넣기보다, 조건이 맞는 한 곳부터 준비하는 게 낫습니다."', cap: '흔한 실수는 이것입니다', research: 'tip.mistake {wrong, right}', fallback: '일반 원칙만 — 숫자 비교 금지' },
+  { key: 't_sum', role: 'points', label: '3줄 정리', sec: 4, screen: '번호 목록 3줄',
+    on: 'kicker "정리" · headline "신청 전 3가지" · items ["체납 정리","용도는 숫자로","신용은 3개월 전"]',
+    narr: '"체납 정리, 용도는 숫자로, 신용은 석 달 전. 이 세 가지입니다."', cap: '세 가지만 기억하세요', research: 'tip.summary[3]', fallback: '팁 1~3 제목' },
+  { key: 't_check', role: 'apply', label: '내 조건으로 확인', sec: 4, screen: '신청 방법: 머리말 + 2줄 제목 + 흰 버튼 띠 + 무료·심사 안내',
+    on: 'kicker "무료 자금 진단" · headline "내 조건으로\\n가능한지 확인" · cta "고정 댓글 정리글에서 30초 진단" · sub "상담은 무료 · 승인은 기관 심사로 결정"',
+    narr: '"내 조건으로 가능한지는 고정 댓글 정리글에서 30초면 확인됩니다."', cap: '고정 댓글에서 확인하세요', research: '—', fallback: '없음 — 반드시 마지막' },
+];
+export const TIP_KEYS = TIP_BEATS.map((b) => b.key);
 export const BEAT_KEYS = BRIEFING_BEATS.map((b) => b.key);
-export const beatOf = (k?: string | null) => BRIEFING_BEATS.find((b) => b.key === k);
+const ALL_BEATS = [...BRIEFING_BEATS, ...TIP_BEATS];
+export const beatOf = (k?: string | null) => ALL_BEATS.find((b) => b.key === k);
+export const isTipKind = (kind?: string | null) => kind === 'tip';
+export const beatsFor = (kind?: string | null) => (isTipKind(kind) ? TIP_BEATS : BRIEFING_BEATS);
+export const beatKeysFor = (kind?: string | null) => (isTipKind(kind) ? TIP_KEYS : BEAT_KEYS);
 export const DEFAULT_FLOW_ORDER = BEAT_KEYS;
-/** 저장된 순서가 장면(beat) 키일 때만 사용 (예전 role 순서는 무시 → 기본 9장면) */
-export function flowOrder(order?: string[] | null): string[] {
-  const o = Array.isArray(order) ? order.filter((k, i) => beatOf(k) && order.indexOf(k) === i) : [];
+/** 저장된 순서가 장면(beat) 키일 때만 사용 (예전 role 순서는 무시 → 기본 9장면) · 팁 영상은 팁 9장면 고정 */
+export function flowOrder(order?: string[] | null, kind?: string | null): string[] {
+  if (isTipKind(kind)) return TIP_KEYS;
+  const o = Array.isArray(order) ? order.filter((k, i) => BEAT_KEYS.includes(k) && order.indexOf(k) === i) : [];
   if (o.length < 5 || o[0] !== 'hook' || o[o.length - 1] !== 'check') return BEAT_KEYS;
   return o;
 }
 
-/** 운영자가 정한 순서(설정 > 브리핑 장면 순서)를 반영한 9장면 지침 — 기획 · 대사 공용 */
-export function newsFlow(order?: string[] | null) {
+/** 팁 9장면 지침 — 기획 · 대사 공용 */
+function tipFlow() {
+  const rows = TIP_BEATS.map((b, i) => `| ${i + 1} | ${b.key} | ${b.role} | ${b.label} | ${b.screen} | ${b.narr} | ${b.cap} |`).join('\n');
+  const ons = TIP_BEATS.map((b, i) => `${i + 1}. ${b.key}(${b.role}) — on_screen 예: ${b.on}\n   근거: ${b.research} · 근거가 없을 때: ${b.fallback}`).join('\n');
+  return `★ 정책자금 팁 9장면 — 이 순서 · 이 구성 그대로 만듭니다 (공고 브리핑이 아니라 "알아두면 돈 되는 팁" 영상 · 랜딩 없이 정보글로 연결).
+흐름: 팁 오프닝(멈추게) → 왜 중요한가 → 팁 1 → 팁 2 → 팁 3 → 사례 → 흔한 실수 → 3줄 정리 → 내 조건으로 확인
+| 순서 | beat | role | 내용 | 화면 | 내레이션 예 (톤 참고용 · 사실은 조사 기준) | 하단 자막 예 |
+|---|---|---|---|---|---|---|
+${rows}
+
+장면별 화면 글(on_screen) 예시와 근거:
+${ons}
+
+규칙:
+- 장면 수 = 9개, id 는 s1~s9, 각 장면에 beat 와 role 을 위 표 그대로. 순서를 바꾸거나 장면을 빼지 않습니다
+- 첫 장면은 결과가 바로 보이게: "무엇을 알면 무엇을 피하는지/얻는지" + 숫자(3가지 · 3개월 등). 인사 · 서론 금지
+- 팁은 구체적 행동 하나씩 (제목 = 행동, items = 근거 · 방법). 일반론 · 뻔한 말 금지. 근거(기관 안내 · 공고 기준)는 조사에 있는 것만
+- 특정 공고의 마감 · 한도를 단정하지 않습니다 (팁 영상은 언제 봐도 맞는 내용). 숫자는 조사 근거가 있을 때만
+- 말투: 방송 뉴스 브리핑체 "~습니다/~입니다". "첫째 · 둘째 · 셋째"는 팁 장면 도입에만 짧게
+- 하단 자막(captions): 장면당 정확히 1줄, 20자 이내
+- 화면 제목(headline)은 한 줄 11자 안팎 · 최대 2줄(\\n)`;
+}
+
+/** 운영자가 정한 순서(설정 > 브리핑 장면 순서)를 반영한 9장면 지침 — 기획 · 대사 공용 · kind='tip' 이면 팁 9장면 */
+export function newsFlow(order?: string[] | null, kind?: string | null) {
+  if (isTipKind(kind)) return tipFlow();
   const keys = flowOrder(order);
   const custom = keys.join() !== BEAT_KEYS.join();
   const rows = keys.map((k, i) => { const b = beatOf(k)!; return `| ${i + 1} | ${b.key} | ${b.role} | ${b.label} | ${b.screen} | ${b.narr} | ${b.cap} |`; }).join('\n');

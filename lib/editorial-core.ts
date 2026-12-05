@@ -12,6 +12,7 @@ export type Slot = {
   date: string; order: number; topic_category: string; angle: string; hook_type: string; format: string; target: string;
   expected: number; novelty: number; experiment: boolean; reason: string; locked?: boolean; content_id?: string | null;
   title_idea?: string; hook_example?: string; flow_note?: string;
+  kind?: 'briefing' | 'tip' | 'post_only';   // v51 콘텐츠 유형 (공고 브리핑 · 팁 영상 · 정보글만)
 };
 export type SeqItem = { at: string; attrs: Record<string, any> };
 export type Opts = { novelty_strength?: number; explore_rate?: number; cooldown_days?: number };
@@ -113,4 +114,21 @@ export function validateLineup(slots: Partial<Slot>[], recent: SeqItem[], o: Opt
   slots.forEach((s, i) => { const key = `${s.topic_category}|${s.angle}`; if (combos.has(key)) warns.push({ index: i, msg: `${combos.get(key)! + 1}번과 같은 주제 분류·각도 조합 (${s.topic_category} · ${s.angle})` }); else combos.set(key, i); });
   if (Number(o.explore_rate ?? 0.2) > 0 && slots.length >= 5 && !slots.some((s) => s.experiment)) warns.push({ index: -1, msg: '실험 슬롯이 없음' });
   return warns;
+}
+
+/** 편성 유형 배정 (v51): 일주일에 팁 영상 n편 · 정보글만 m편 — 팁에 어울리는 각도 우선, 연속 배정 피함. 고정 · 배정된 슬롯은 유지 */
+const TIP_ANGLES = ['실수방지', '오해바로잡기', '숨은혜택', '신청절차', '비교', '자격체크'];
+export function assignKinds(slots: Slot[], o: { tip?: number; post?: number } = {}): Slot[] {
+  const tipN = Math.max(0, Math.round(Number(o.tip ?? 2))), postN = Math.max(0, Math.round(Number(o.post ?? 0)));
+  const out = slots.map((x) => ({ ...x, kind: (x.locked || x.content_id) && x.kind ? x.kind : undefined })) as Slot[];
+  let tip = out.filter((x) => x.kind === 'tip').length, post = out.filter((x) => x.kind === 'post_only').length;
+  const free = () => out.map((x, i) => ({ x, i })).filter(({ x }) => !x.kind && !x.locked && !x.content_id);
+  const near = (i: number, k: string) => out[i - 1]?.kind === k || out[i + 1]?.kind === k;
+  for (const { i } of free().sort((a, b) => Number(TIP_ANGLES.includes(b.x.angle)) - Number(TIP_ANGLES.includes(a.x.angle)))) {
+    if (tip >= tipN) break;
+    if (near(i, 'tip')) continue;
+    out[i].kind = 'tip'; tip++;
+  }
+  for (const { i } of free()) { if (post >= postN) break; if (near(i, 'post_only')) continue; out[i].kind = 'post_only'; post++; }
+  return out.map((x) => ({ ...x, kind: x.kind || 'briefing' }));
 }

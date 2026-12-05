@@ -484,3 +484,18 @@
 .lead-alert{border:1px solid #fde2e2;background:#fffafa;border-radius:12px;padding:10px 14px;margin:10px 0}
 .lead-alert .ok{color:#14845b}
 .lead-alert .bad{color:#c0392b}
+
+/* 콘텐츠 유형 (v51) */
+#tpf-admin .kindrow{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0 4px}
+#tpf-admin .kindrow button{font-size:12px;padding:4px 10px}
+#tpf-admin .kind-badge{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;background:#e8eefc;color:#1739a6}
+#tpf-admin .kind-badge.tip,#tpf-admin .kindrow .kind-tip{background:#fff4d6;color:#8a6100;border-color:#f0d36b}
+#tpf-admin .kind-badge.post_only,#tpf-admin .kindrow .kind-post_only{background:#e7f7ef;color:#14845b;border-color:#9fd9bd}
+
+/* DB 분석 · SOP 학습 (v51) */
+#tpf-admin .li-card h3{font-size:13px;margin:10px 0 4px}
+#tpf-admin .li-card ul{margin:0;padding-left:18px;font-size:13px;display:grid;gap:2px}
+#tpf-admin .li-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+#tpf-admin .li-rank td{padding:5px 6px;vertical-align:top;font-size:13px}
+#tpf-admin .li-db{display:inline-block;min-width:26px;text-align:center;background:#c0392b;color:#fff;border-radius:8px;padding:1px 6px}
+@media (max-width:760px){#tpf-admin .li-grid{grid-template-columns:1fr}}

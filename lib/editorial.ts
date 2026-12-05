@@ -3,7 +3,7 @@ import { ask } from './llm';
 import { getSettings } from './settings';
 import { sbAdmin } from './supabase/server';
 import { channelInsights, contentAttrs, type Insights } from './channels';
-import { candidateTable, greedyLineup, validateLineup, type Slot } from './editorial-core';
+import { candidateTable, greedyLineup, validateLineup, type Slot, assignKinds } from './editorial-core';
 import { DIMENSIONS, DIM_KEYS, EDITORIAL_RULES } from './editorial-taxonomy';
 import { exportEditorial, exportNow } from './export';
 
@@ -108,6 +108,8 @@ export async function buildPlan(o: { force?: boolean } = {}) {
     warnings.push(`AI 편성 다듬기 생략 (계산된 편성만): ${String(e.message).slice(0, 100)}`);
   }
   warnings.push(...validateLineup(slots, recent as any, s).map((w) => (w.index >= 0 ? `${w.index + 1}번: ${w.msg}` : w.msg)));
+  // 유형 배정: 공고 브리핑 · 팁 영상 · 정보글만 (설정 editorial_tip_per_week · editorial_post_per_week)
+  slots = assignKinds(slots, { tip: (s as any).editorial_tip_per_week ?? 2, post: (s as any).editorial_post_per_week ?? 0 });
 
   if (cur) await db.from('editorial_plans').update({ status: 'superseded' }).eq('id', cur.id);
   const { data: plan, error } = await db.from('editorial_plans').insert({
@@ -204,8 +206,10 @@ export async function updateSlot(index: number, patch: Partial<Slot>) {
   if (!plan) throw new Error('편성표가 없습니다');
   const slots: Slot[] = plan.slots || [];
   if (!slots[index]) throw new Error('슬롯 번호가 없습니다');
-  const allowed = ['topic_category', 'angle', 'hook_type', 'format', 'target', 'title_idea', 'hook_example', 'reason', 'flow_note', 'locked', 'experiment'];
+  const allowed = ['topic_category', 'angle', 'hook_type', 'format', 'target', 'title_idea', 'hook_example', 'reason', 'flow_note', 'locked', 'experiment', 'kind'];
   slots[index] = { ...slots[index], ...Object.fromEntries(Object.entries(patch).filter(([k]) => allowed.includes(k))) };
+  // 이미 배정된 콘텐츠면 유형도 같이 바꿈
+  if (patch.kind && slots[index].content_id) { const { applyKind } = await import('./content-kind'); await applyKind(slots[index].content_id!, patch.kind); }
   const s = await getSettings();
   const warnings = validateLineup(slots, [], s).map((w) => (w.index >= 0 ? `${w.index + 1}번: ${w.msg}` : w.msg));
   await sbAdmin().from('editorial_plans').update({ slots, warnings }).eq('id', plan.id);

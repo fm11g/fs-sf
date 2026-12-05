@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
   const { data: cs } = ids.length ? await sbAdmin().from('contents').select('id, topic, current_step, published_at').in('id', ids) : { data: [] as any[] };
   return NextResponse.json({
     plan, contents: cs || [], table, sequence: ins.sequence, requests: ins.requests, overall: ins.overall, scored: ins.scored,
-    knobs: { novelty_strength: s.novelty_strength ?? 0.35, explore_rate: s.explore_rate ?? 0.2, cooldown_days: s.cooldown_days ?? 3, editorial_enabled: s.editorial_enabled !== false },
+    knobs: { novelty_strength: s.novelty_strength ?? 0.35, explore_rate: s.explore_rate ?? 0.2, cooldown_days: s.cooldown_days ?? 3, editorial_enabled: s.editorial_enabled !== false, editorial_tip_per_week: (s as any).editorial_tip_per_week ?? 2, editorial_post_per_week: (s as any).editorial_post_per_week ?? 0 },
   });
 }
 
@@ -41,6 +41,8 @@ export async function POST(req: NextRequest) {
         explore_rate: Math.min(0.5, Math.max(0, Number(k.explore_rate ?? s.explore_rate ?? 0.2))),
         cooldown_days: Math.min(14, Math.max(1, Math.round(Number(k.cooldown_days ?? s.cooldown_days ?? 3)))),
         editorial_enabled: k.editorial_enabled ?? s.editorial_enabled ?? true,
+        editorial_tip_per_week: Math.min(7, Math.max(0, Math.round(Number(k.editorial_tip_per_week ?? (s as any).editorial_tip_per_week ?? 2)))),
+        editorial_post_per_week: Math.min(7, Math.max(0, Math.round(Number(k.editorial_post_per_week ?? (s as any).editorial_post_per_week ?? 0)))),
       };
       await sbAdmin().from('settings').update({ value: v, updated_at: new Date().toISOString() }).eq('id', 1);
       return NextResponse.json({ ok: true });

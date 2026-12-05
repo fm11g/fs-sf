@@ -264,12 +264,13 @@ export async function siteSync(contentId: string, o: { force?: boolean } = {}) {
     try { out.post = await publishPost(contentId, { ...o, sync: true }); } catch (e: any) { out.warnings.push(`정보글: ${e.message}`); }
   }
   // 랜딩은 정보글 다음(정보글 주소를 넣으려고), 숏폼 등록 전(go.html 이 랜딩을 알게)
-  try { out.landing = await publishLanding(contentId); } catch (e: any) { out.warnings.push(`오늘의 랜딩: ${e.message}`); }
+  const { data: kk } = await sbAdmin().from('contents').select('content_kind').eq('id', contentId).single();
+  if ((kk?.content_kind || 'briefing') === 'briefing') { try { out.landing = await publishLanding(contentId); } catch (e: any) { out.warnings.push(`오늘의 랜딩: ${e.message}`); } }
   try { out.short = await registerShort(contentId); if (out.short?.warning) out.warnings.push(`숏폼 등록: ${out.short.warning}`); } catch (e: any) { out.warnings.push(`숏폼 등록: ${e.message}`); }
   return out;
 }
 
-export type LeadStats = { total: number; by_channel: Record<string, number>; by_status?: Record<string, number>; first_at?: string | null; last_at?: string | null };
+export type LeadStats = { total: number; by_channel: Record<string, number>; by_status?: Record<string, number>; by_entry?: Record<string, number>; by_detail?: Record<string, number>; assisted?: number; first_at?: string | null; last_at?: string | null };
 
 /** 홈페이지 신청(DB) 수 → contents.lead_stats. 반환: code → stats */
 export async function syncLeads(o: { days?: number } = {}) {

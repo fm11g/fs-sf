@@ -23,7 +23,56 @@ export const twoLines = (v: string, max = 11) => {
 /** 제목 안의 금액 · 비율 같은 숫자 토큰 (강조용) */
 export const numToken = (v: string) => (t(v).match(/\d[\d,.]*\s?(조|억|천만|만)?\s?(원|%|배|년|개월)?/) || [''])[0].trim();
 
+/** 팁 영상 장면 채우기 — 조사 tip 산출물로만 (지어내지 않음) */
+function tipFiller(key: string, r: any): { narration: string; captions: string[]; on_screen: any } {
+  const tp = r?.tip || {};
+  const tips: any[] = Array.isArray(tp.tips) ? tp.tips : [];
+  const facts: any[] = Array.isArray(r?.facts) ? r.facts : [];
+  const topic = t(r?.topic) || '정책자금 팁';
+  const tipN = (i: number) => {
+    const x = tips[i] || {};
+    const title = t(x.title) || t(facts[i]?.claim) || `확인할 점 ${i + 1}`;
+    const det = (Array.isArray(x.detail) ? x.detail : [x.detail]).filter(Boolean).map((d: any) => cut(t(d), 24)).slice(0, 3);
+    const ord = ['첫째', '둘째', '셋째'][i];
+    return {
+      narration: `${ord}, ${title.replace(/[.。]?$/, '')}${/[다요]$/.test(title) ? '.' : '입니다.'}`,
+      captions: [cut(`${ord}, ${title}`, 20)],
+      on_screen: { tag: `TIP ${i + 1}`, headline: twoLines(title), items: det, emphasis: [], source: t(x.source) || t(facts[i]?.source_title) || '' },
+    };
+  };
+  switch (key) {
+    case 't_hook': {
+      const benefit = t(tp.hook?.benefit) || topic;
+      const target = t(tp.hook?.target);
+      const num = t(tp.hook?.number) || numToken(benefit);
+      return { narration: `${target ? `${target} 대표님, ` : ''}${benefit.replace(/[.]?$/, '')}${/[다요]$/.test(benefit) ? '.' : ', 정리했습니다.'}`, captions: [cut(benefit, 20)], on_screen: { tag: '팁', kicker: '정책자금 신청 전 체크', headline: twoLines(benefit), emphasis: num ? [num] : [], sub: target ? `${target} 대상` : '', source: '' } };
+    }
+    case 't_why': {
+      const title = t(tp.why?.title) || topic; const sum = t(tp.why?.summary);
+      return { narration: sum ? `${sum.replace(/[.]?$/, '')}${/[다요]$/.test(sum) ? '.' : '입니다.'}` : `${title}부터 짚어 보겠습니다.`.replace('짚어 보겠습니다', '짚습니다'), captions: [cut(title.replace(/\n/g, ' '), 20)], on_screen: { kicker: '정책자금 · 체크', headline: twoLines(title), sub: cut(sum, 40), source: t(tp.why?.source) } };
+    }
+    case 't_tip1': return tipN(0);
+    case 't_tip2': return tipN(1);
+    case 't_tip3': return tipN(2);
+    case 't_case': {
+      const q = t(tp.case?.text); const by = t(tp.case?.by) || '기관 안내';
+      return { narration: q ? `${josa(by, '은', '는')} "${q}"라고 안내합니다.` : '기관 안내문도 같은 점을 강조합니다.', captions: [cut(q || '기관 안내는 이렇습니다', 18)], on_screen: { headline: twoLines(q || (tips[0]?.title ? t(tips[0].title) : topic)), sub: by, source: '' } };
+    }
+    case 't_mistake': {
+      const w = t(tp.mistake?.wrong) || '조건 확인 없이 신청'; const rt = t(tp.mistake?.right) || '내 조건부터 확인';
+      return { narration: `흔한 실수는 ${w}입니다. ${rt}부터 하는 것이 낫습니다.`, captions: ['흔한 실수는 이것입니다'], on_screen: { headline: '이렇게 하면 손해', items: [`흔한 실수|${cut(w, 18)}`, `이렇게|${cut(rt, 18)}`] } };
+    }
+    case 't_sum': {
+      const items = (Array.isArray(tp.summary) && tp.summary.length ? tp.summary : tips.map((x) => x?.title)).filter(Boolean).slice(0, 3).map((x: any) => cut(t(x), 18));
+      return { narration: `${items.join(', ')}. 이 세 가지입니다.`, captions: ['세 가지만 기억하세요'], on_screen: { kicker: '정리', headline: '신청 전 3가지', items, emphasis: [] } };
+    }
+    default: // t_check
+      return { narration: '내 조건으로 가능한지는 고정 댓글 정리글에서 30초면 확인됩니다.', captions: ['고정 댓글에서 확인하세요'], on_screen: { kicker: '무료 자금 진단', headline: '내 조건으로\n가능한지 확인', cta: '고정 댓글 정리글에서 30초 진단', sub: '상담은 무료 · 승인은 기관 심사로 결정' } };
+  }
+}
+
 export function fillerScene(key: string, r: any): { narration: string; captions: string[]; on_screen: any } {
+  if (key.startsWith('t_')) return tipFiller(key, r);
   const b = r?.briefing || {};
   const p = r?.program || {};
   const agency = t(p.agency) || '공고 기관';
@@ -120,8 +169,8 @@ export function fillerScene(key: string, r: any): { narration: string; captions:
 }
 
 /** 기획 structure 를 9장면으로: 빠진 장면은 조사로 채우고 틀 순서대로, id s1~ */
-export function ensurePlanBeats(structure: any[], r: any, order?: string[] | null) {
-  const keys = flowOrder(order);
+export function ensurePlanBeats(structure: any[], r: any, order?: string[] | null, kind?: string | null) {
+  const keys = flowOrder(order, kind);
   const by = new Map(structure.filter((x) => beatOf(x.beat)).map((x) => [x.beat, x]));
   const filled: string[] = [];
   const out = keys.map((k, i) => {
@@ -138,8 +187,8 @@ export function ensurePlanBeats(structure: any[], r: any, order?: string[] | nul
 }
 
 /** 대사 scenes 를 9장면으로 (기획 id 와 맞춤) */
-export function ensureScriptBeats(scenes: any[], plan: any, r: any, order?: string[] | null) {
-  const keys = flowOrder(order);
+export function ensureScriptBeats(scenes: any[], plan: any, r: any, order?: string[] | null, kind?: string | null) {
+  const keys = flowOrder(order, kind);
   const by = new Map(scenes.filter((x) => beatOf(x.beat)).map((x) => [x.beat, x]));
   const planBy = new Map((plan?.structure || []).map((x: any) => [x.beat, x]));
   const filled: string[] = [];

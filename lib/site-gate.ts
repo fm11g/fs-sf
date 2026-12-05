@@ -23,6 +23,8 @@ export const fixHint = (msg: string) => diagLine(diagnose(msg));
 export async function publishPostAndLanding(contentId: string, o: { force?: boolean } = {}): Promise<PublishResult> {
   const out: PublishResult = { warnings: [] };
   out.post = await publishPost(contentId, { force: o.force, sync: true });
+  const { data: k } = await sbAdmin().from('contents').select('content_kind').eq('id', contentId).single();
+  if ((k?.content_kind || 'briefing') !== 'briefing') { await stamp(contentId, out); return out; } // 팁 · 글만: 랜딩 없음
   try { out.landing = await publishLanding(contentId); } catch (e: any) { out.warnings.push(`오늘의 랜딩: ${diagLine(diagnose(e))}`); }
   await stamp(contentId, out);
   return out;

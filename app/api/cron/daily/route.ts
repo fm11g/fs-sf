@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { learnSweep } from '@/lib/learn';
+import { leadInsightSweep } from '@/lib/lead-insight';
 import { notify } from '@/lib/notify';
 import { flushExports, rebuildDatasets } from '@/lib/export';
 import { hydrateEnv } from '@/lib/secrets';
@@ -34,8 +35,10 @@ export async function GET(req: NextRequest) {
   // 다룬 공고의 일정 · 내용 변경 확인 (근거 링크와 함께 결정 대기로) — 설정 program_watch_daily 개씩
   const programs = await checkPrograms().catch((e) => ({ error: e.message }));
   const learned = await learnSweep().catch((e) => [{ error: e.message }]);
+  // DB(신청) 기반 영상 분석 → 기획 · 대사 · 카피 · 정보글 SOP 보완 (주기 lead_learn_days · 새 DB 있을 때만)
+  const lead_insight = await leadInsightSweep().catch((e) => ({ error: e.message }));
   const retried = await flushExports({ limit: 200 }).catch((e) => ({ error: e.message }));       // 실패했던 내보내기 재시도
   const rebuilt = await rebuildDatasets().then((r) => ({ commit: r.commit?.url, files: r.files, performance_rows: r.performance_rows })).catch((e) => ({ error: e.message }));
   const digest = await notify('digest');
-  return NextResponse.json({ reaped, ig_token, leads, programs, learned, retried, rebuilt, digest });
+  return NextResponse.json({ reaped, ig_token, leads, programs, learned, lead_insight, retried, rebuilt, digest });
 }

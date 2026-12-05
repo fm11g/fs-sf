@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import UsagePanel from '../UsagePanel';
+import { KINDS } from '@/lib/content-kinds';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import { DIMENSIONS, DIM_KEYS, EDITORIAL_RULES } from '@/lib/editorial-taxonomy';
@@ -49,6 +50,11 @@ export default function Editorial() {
                   <span className="mute"> 예상 ★{x.expected} · 새로움 {Math.round((x.novelty ?? 0) * 100)}%</span>
                 </span>
               </div>
+              <div className="kindrow">
+                {KINDS.map((k) => (
+                  <button key={k.key} title={k.desc} className={(x.kind || 'briefing') === k.key ? `pri kind-${k.key}` : ''} disabled={!!busy} onClick={() => act('kind', { action: 'update_slot', index: i, patch: { kind: k.key } })}>{k.label}</button>
+                ))}
+              </div>
               <div className="dims">
                 {DIM_KEYS.map((k) => (
                   <label key={k}><span className="mute">{DIMENSIONS[k].label}</span>
@@ -91,6 +97,8 @@ export default function Editorial() {
               <div className="slot"><b>새로움 강도</b><input type="range" min={0} max={1} step={0.1} value={knobs.novelty_strength} onChange={(e) => setKnobs({ ...knobs, novelty_strength: Number(e.target.value) })} /><span>{knobs.novelty_strength} <span className="mute">{knobs.novelty_strength <= 0.3 ? '성과 우선' : knobs.novelty_strength >= 0.7 ? '새로움 우선' : '균형'}</span></span></div>
               <div className="slot"><b>실험 비율</b><input type="range" min={0} max={0.5} step={0.05} value={knobs.explore_rate} onChange={(e) => setKnobs({ ...knobs, explore_rate: Number(e.target.value) })} /><span>{Math.round(knobs.explore_rate * 7)}편/주</span></div>
               <div className="slot"><b>쿨다운</b><input type="number" min={1} max={14} value={knobs.cooldown_days} onChange={(e) => setKnobs({ ...knobs, cooldown_days: Number(e.target.value) })} /><span className="mute">일 — 같은 각도 재사용 간격</span></div>
+              <div className="slot"><b>팁 영상</b><input type="number" min={0} max={7} value={knobs.editorial_tip_per_week ?? 2} onChange={(e) => setKnobs({ ...knobs, editorial_tip_per_week: Number(e.target.value) })} /><span className="mute">편/주 — 공고 없이 팁 9장면 · 랜딩 없이 정보글로 연결 (다시 편성 때 반영)</span></div>
+              <div className="slot"><b>정보글만</b><input type="number" min={0} max={7} value={knobs.editorial_post_per_week ?? 0} onChange={(e) => setKnobs({ ...knobs, editorial_post_per_week: Number(e.target.value) })} /><span className="mute">편/주 — 영상 없이 SEO 정보글만 홈페이지에</span></div>
               <div className="slot"><b>편성 사용</b><input type="checkbox" checked={knobs.editorial_enabled} onChange={(e) => setKnobs({ ...knobs, editorial_enabled: e.target.checked })} style={{ justifySelf: 'start' }} /><span className="mute">끄면 슬롯 없이 조사</span></div>
               <button className="pri" onClick={() => act('knobs', { action: 'knobs', knobs })}>저장</button>
             </>

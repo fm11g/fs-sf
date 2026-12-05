@@ -129,7 +129,8 @@ export async function analyzeChannels(o: { warnings?: string[]; reanalyze?: bool
       const ls = c.lead_stats as any;
       const tags = [...new Set([...linked.flatMap((p: any) => perfTags(p.perf)), ...(ls?.total > 0 ? ['성과:DB발생'] : linkedOk ? ['성과:DB없음'] : [])])];
       const bc = ls?.by_channel || {};
-      const db_line = ls ? `DB ${ls.total}건 (유튜브 ${bc.youtube || 0} · 인스타 ${bc.instagram || 0} · 검색·정보글 ${(bc.seo || 0) + (bc.blog || 0) + (bc.naver || 0)} · 기타 ${Math.max(0, ls.total - (bc.youtube || 0) - (bc.instagram || 0) - (bc.seo || 0) - (bc.blog || 0) - (bc.naver || 0))})` : 'DB 미연동';
+      const det = ls?.by_detail ? Object.entries(ls.by_detail as Record<string, number>).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${k} ${v}`).join(' · ') : '';
+      const db_line = ls ? `DB ${ls.total}건 (유튜브 ${bc.youtube || 0} · 인스타 ${bc.instagram || 0} · 검색·정보글 ${(bc.seo || 0) + (bc.blog || 0) + (bc.naver || 0)} · 기타 ${Math.max(0, ls.total - (bc.youtube || 0) - (bc.instagram || 0) - (bc.seo || 0) - (bc.blog || 0) - (bc.naver || 0))})${det ? ` · 링크 자리: ${det}` : ''}${ls.assisted ? ` · 랜딩·정보글로 귀속 ${ls.assisted}` : ''}` : 'DB 미연동';
       const note = `채널 성과 ★${score.toFixed(1)} — ${db_line} / ` + linked.map((p: any) => `${p.platform === 'youtube' ? '유튜브' : '인스타'} DB ${p.leads ?? '-'}·조회 ${p.metrics?.views ?? '-'}·좋아요 ${p.metrics?.likes ?? '-'}·공유 ${p.metrics?.shares ?? '-'}·댓글 ${p.metrics?.comments ?? '-'}·구독 +${p.metrics?.subs_gained ?? '-'}${p.comment_analysis?.summary ? ` (${p.comment_analysis.summary})` : ''}`).join(' / ');
       // 신청으로 이어지는 단계(이벤트·랜딩·정보글)까지 함께 학습
       for (const step of ['plan', 'script', 'copy', 'landing', 'post'] as const) {

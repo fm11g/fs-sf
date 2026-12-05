@@ -18,6 +18,7 @@ import SamplePicker from './SamplePicker';
 import Storyboard, { fromPlan, fromScript } from './Storyboard';
 import dynamic from 'next/dynamic';
 import SitePublish from './SitePublish';
+import { KINDS, KIND_LABEL } from '@/lib/content-kinds';
 import { CopyReview, LandingReview, PostReview, ReviewBar } from './Reviews';
 import StylePick from './StylePick';
 import VoiceBox from './VoiceBox';
@@ -147,7 +148,14 @@ export default function Workbench({ params }: { params: { id: string } }) {
     <>
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Gothic+A1:wght@400;700;900&family=Noto+Sans+KR:wght@400;700;900&display=swap" />
       <div className="row" style={{ justifyContent: 'space-between', marginBottom: 14 }}>
-        <h1 style={{ margin: 0 }}>{c.topic || '새 숏폼'} <span className="mute">{c.slug}</span></h1>
+        <h1 style={{ margin: 0 }}>{c.topic || '새 숏폼'} <span className="mute">{c.slug}</span>{' '}
+          {can(me, 'board', 'work')
+            ? <select className={`kind-badge ${c.content_kind || 'briefing'}`} value={c.content_kind || 'briefing'} title="콘텐츠 유형 — 바꾸면 생략 단계가 다시 계산됩니다"
+                onChange={async (e) => { const k = e.target.value; if (!confirm(`유형을 '${KIND_LABEL[k]}'(으)로 바꿀까요?\n${KINDS.find((x) => x.key === k)?.desc}\n(조사를 다시 하려면 조사 [다시 생성])`)) return; await api(`/api/contents/${c.id}`, { content_kind: k }, 'PATCH'); load(); }}>
+                {KINDS.map((k) => <option key={k.key} value={k.key}>{k.label}</option>)}
+              </select>
+            : <span className={`kind-badge ${c.content_kind || 'briefing'}`}>{KIND_LABEL[c.content_kind || 'briefing']}</span>}
+        </h1>
         <div className="row">
           {canEdit && c.design && <Link href={`/admin/contents/${c.id}/editor`}><button className="acc">🎬 영상 편집기</button></Link>}
           {can(me, 'board', 'work') && (busy === 'auto'

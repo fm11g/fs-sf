@@ -2,7 +2,7 @@ import { gateStep } from './site-gate';
 import { siteUrl } from './secrets';
 import { StopError, watchStep } from './stop';
 import { limitsOf } from './limits';
-import { BRIEFING_BEATS, NEWS_ROLE_LAYOUT, NEWS_ROLES, beatOf, flowOrder } from './motion-guide';
+import { BRIEFING_BEATS, NEWS_ROLE_LAYOUT, NEWS_ROLES, beatOf, beatsFor, flowOrder, isTipKind } from './motion-guide';
 import { markUsed, referenceBlock } from './references';
 import { markSamplesUsed, sampleBlock, samplesFor } from './script-samples';
 import { ask, type Usage } from './llm';
@@ -99,6 +99,14 @@ export function lint(step: StepKey, out: any, c: any, s: Settings, extra: { slot
     if (facts.length < 3) warn(`근거 fact ${facts.length}개 (3개 이상 권장)`);
     const noSrc = facts.filter((f: any) => !/^https?:\/\//.test(f.source_url || '')).length;
     if (noSrc) err(`출처 URL 없는 fact ${noSrc}개`);
+    if (c?.content_kind === 'tip') {
+      // 팁 영상: 특정 공고 · 마감 대신 팁 3개 + 근거
+      const tips = out?.tip?.tips || [];
+      if (tips.length < 3) err(`팁이 ${tips.length}개 (3개 필요)`);
+      const noTipSrc = tips.filter((x: any) => !String(x?.source || '').trim()).length;
+      if (noTipSrc) warn(`근거(source) 없는 팁 ${noTipSrc}개`);
+      if (!out?.tip?.hook?.benefit) warn('팁 오프닝(tip.hook.benefit) 비어 있음');
+    } else {
     if (!out?.program?.deadline) warn('접수 마감/기간이 비어 있음');
     // 지난 공고 차단: 마감이 이미 지났거나 상태가 마감 · 취소면 승인 불가
     const pg = out?.program || {};
@@ -116,12 +124,13 @@ export function lint(step: StepKey, out: any, c: any, s: Settings, extra: { slot
     ].filter(Boolean);
     if (!out?.briefing) warn('숏폼 9장면 재료(briefing) 없음 — 기획이 빈 장면을 기관 인용 등으로 채웁니다');
     else if (gaps.length) warn(`9장면 재료 빈 칸: ${gaps.join(', ')} (공고에 없으면 정상 — 대사가 공고 표현으로 대체)`);
+    }
   }
   if (step === 'plan') {
     const st = out?.structure || [];
     const sum = st.reduce((n: number, x: any) => n + Number(x.seconds || 0), 0);
     if (sum < 38 || sum > 48) warn(`장면 합계 ${sum}초 (40~46 권장)`);
-    for (const m of beatChecks(st, s)) (m.level === 'error' ? err : warn)(m.msg);
+    for (const m of beatChecks(st, s, c?.content_kind)) (m.level === 'error' ? err : warn)(m.msg);
     for (const a of aiIshFindings([out?.chosen_hook, ...st.map((x: any) => x.caption)])) warn(`훅·자막에 AI 티 나는 표현: ${a}`);
     const noScreen = st.filter((x: any) => !x.screen?.headline).map((x: any) => x.id);
     if (noScreen.length) warn(`화면 제목(screen.headline)이 없는 장면: ${noScreen.join(', ')} — 콘티가 비어 보임`);
@@ -137,7 +146,7 @@ export function lint(step: StepKey, out: any, c: any, s: Settings, extra: { slot
     else if (total < 230 || total > 290) warn(`내레이션 ${total}자 (230~290 권장)`);
     const yo = yoCount(sc.map((x: any) => x.narration));
     if (yo > 1) warn(`'~요' 체 문장 ${yo}개 — 언론사 브리핑체(~습니다/~입니다)로`);
-    for (const m of beatChecks(sc, s)) (m.level === 'error' ? err : warn)(m.msg);
+    for (const m of beatChecks(sc, s, c?.content_kind)) (m.level === 'error' ? err : warn)(m.msg);
     const ai = aiIshFindings(sc.flatMap((x: any) => [x.narration, ...(x.captions || [])]));
     if (ai.length >= 3) err(`AI 티 나는 표현 ${ai.length}개: ${ai.slice(0, 4).join(' · ')} — 사람이 말하듯 다시`);
     else for (const a of ai) warn(`AI 티 나는 표현: ${a}`);
@@ -248,14 +257,15 @@ const hasError = (c: Check[]) => c.some((x) => x.level === 'error');
 export const briefingLock = (s: any) => s?.briefing_lock !== false;
 
 /** 정책자금 브리핑 9장면 검사 (기획 structure · 대사 scenes 공용) */
-function beatChecks(list: any[], s: Settings): Check[] {
+function beatChecks(list: any[], s: Settings, kind?: string | null): Check[] {
   const out: Check[] = [];
-  const want = flowOrder((s as any).news_flow_order);
+  const want = flowOrder((s as any).news_flow_order, kind);
+  const first = want[0], last = want[want.length - 1];
   const got = list.map((x: any) => x.beat);
   const miss = want.filter((k) => !got.includes(k));
-  if (miss.length) out.push({ level: miss.includes('hook') || miss.includes('check') || miss.length > 2 ? 'error' : 'warn', msg: `빠진 장면: ${miss.map((k) => beatOf(k)?.label || k).join(', ')} — 9장면(핵심·장점 → … → 내 조건 확인) 틀` });
-  if (list.length && list[0]?.beat !== 'hook') out.push({ level: 'error', msg: '첫 장면이 핵심·장점(hook)이 아님' });
-  if (list.length && list[list.length - 1]?.beat !== 'check') out.push({ level: 'error', msg: '마지막 장면이 내 조건 확인(check)이 아님' });
+  if (miss.length) out.push({ level: miss.includes(first) || miss.includes(last) || miss.length > 2 ? 'error' : 'warn', msg: `빠진 장면: ${miss.map((k) => beatOf(k)?.label || k).join(', ')} — ${isTipKind(kind) ? '팁 9장면(오프닝 → 팁 1·2·3 → … → 내 조건 확인)' : '9장면(핵심·장점 → … → 내 조건 확인)'} 틀` });
+  if (list.length && list[0]?.beat !== first) out.push({ level: 'error', msg: `첫 장면이 ${beatOf(first)?.label}(${first})이 아님` });
+  if (list.length && list[list.length - 1]?.beat !== last) out.push({ level: 'error', msg: `마지막 장면이 내 조건 확인(${last})이 아님` });
   const order = got.filter((k: string) => want.includes(k));
   if (order.join() !== want.filter((k) => got.includes(k)).join()) out.push({ level: 'warn', msg: `장면 순서가 틀과 다름: ${order.join(' → ')}` });
   const badRole = list.filter((x: any) => beatOf(x.beat) && beatOf(x.beat)!.role !== x.role).map((x: any) => x.id);
@@ -264,11 +274,12 @@ function beatChecks(list: any[], s: Settings): Check[] {
 }
 
 /** 장면 목록을 9장면 틀로 정리: beat 없으면 role 로 추정 · role 은 beat 기준 · id 는 s1~ */
-function normBeats(list: any[]): any[] {
+function normBeats(list: any[], kind?: string | null): any[] {
   const used = new Set<string>();
+  const set = beatsFor(kind);
   return (list || []).map((x: any, i: number) => {
-    let b = beatOf(x.beat);
-    if (!b) b = BRIEFING_BEATS.find((y) => y.role === (x.role === 'hook' ? 'breaking' : x.role) && !used.has(y.key));
+    let b = set.find((y) => y.key === x.beat);
+    if (!b) b = set.find((y) => y.role === (x.role === 'hook' ? 'breaking' : x.role) && !used.has(y.key));
     if (b) used.add(b.key);
     return { ...x, id: x.id || `s${i + 1}`, ...(b ? { beat: b.key, role: b.role } : {}) };
   });
@@ -346,7 +357,7 @@ async function prepare(step: StepKey, c: any, s: Settings, sop: Sop, feedback?: 
     }
   } catch { /* 첨부 테이블 없음(마이그레이션 전) */ }
   if (step === 'research' || step === 'plan') { try { ctx.brief = await editorialBrief(c, step); } catch { /* 편성 없음 */ } }
-  prep.system = buildSystem(s, step, sop);
+  prep.system = buildSystem(s, step, sop, c.content_kind);
   prep.prompt = USER[step](ctx);
   // 점수 기반 최적화 ①: 운영자가 높은 점수를 준 예시와 낮은 점수 이유를 참고로 주입
   try {
@@ -379,22 +390,24 @@ async function finalize(step: StepKey, c: any, s: Settings, raw: any, prep: Prep
   delete out._ai;
 
   if (step === 'plan') {
-    out.structure = normBeats(out.structure).map((x: any) => ({ ...x, screen: x.screen ? applyCase(x.screen, prep.cases) : x.screen }));
-    if (briefingLock(s)) out.structure = ensurePlanBeats(out.structure, c.research, (s as any).news_flow_order).structure;
+    out.structure = normBeats(out.structure, c.content_kind).map((x: any) => ({ ...x, screen: x.screen ? applyCase(x.screen, prep.cases) : x.screen }));
+    if (briefingLock(s)) out.structure = ensurePlanBeats(out.structure, c.research, (s as any).news_flow_order, c.content_kind).structure;
   }
   if (step === 'script') {
     const plan = new Map((c.plan?.structure || []).map((x: any) => [x.id, x]));
-    out.scenes = normBeats(out.scenes).map((x: any) => {
+    out.scenes = normBeats(out.scenes, c.content_kind).map((x: any) => {
       const p: any = plan.get(x.id) || {};
       let os = { ...(p.screen || {}), ...Object.fromEntries(Object.entries(x.on_screen || {}).filter(([, v]) => v !== '' && v != null && !(Array.isArray(v) && !v.length))) };
-      if (x.beat === 'review') os = applyCase(os, prep.cases);
+      if (x.beat === 'review' || x.beat === 't_case') os = applyCase(os, prep.cases);
+      if (x.beat === 't_hook' && !os.tag) os.tag = '팁';
+      if (/^t_tip\d$/.test(x.beat) && !os.tag) os.tag = `TIP ${x.beat.slice(-1)}`;
       if (x.beat === 'eligibility' && !os.tag) os.tag = '공고';
       if (x.beat === 'hook' && !os.tag) os.tag = '속보';
       const captions = (Array.isArray(x.captions) && x.captions.length ? x.captions : p.caption ? [p.caption] : []).slice(0, 2);
       return { ...x, on_screen: os, captions };
     });
     if (briefingLock(s)) {
-      out.scenes = ensureScriptBeats(out.scenes, c.plan, c.research, (s as any).news_flow_order).scenes
+      out.scenes = ensureScriptBeats(out.scenes, c.plan, c.research, (s as any).news_flow_order, c.content_kind).scenes
         .map((x: any) => ({ ...x, captions: (x.captions || []).filter(Boolean).slice(0, 1) })); // 뉴스 하단 자막: 장면당 1줄
     }
     out.total_chars = (out.scenes || []).reduce((n: number, x: any) => n + charsNoSpace(x.narration), 0);
@@ -423,7 +436,7 @@ async function finalize(step: StepKey, c: any, s: Settings, raw: any, prep: Prep
       if (sc.beat && beatOf(sc.beat) && NEWS_ROLE_LAYOUT[sc.role] && y.layout !== 'footage') y.layout = NEWS_ROLE_LAYOUT[sc.role];
       y.beat = sc.beat || y.beat;
       for (const k of ['tag', 'kicker', 'headline', 'sub', 'value', 'unit', 'cta', 'source']) if (!y[k] && os[k]) y[k] = os[k];
-      if (sc.beat === 'review' && os.case_id) { y.headline = os.headline; y.sub = os.sub; y.source = ''; }
+      if ((sc.beat === 'review' || sc.beat === 't_case') && os.case_id) { y.headline = os.headline; y.sub = os.sub; y.source = ''; }
       if ((!y.emphasis || !y.emphasis.length) && Array.isArray(os.emphasis) && os.emphasis.length) y.emphasis = os.emphasis;
       if ((!y.items || !y.items.length) && Array.isArray(os.items) && os.items.length) y.items = os.items;
       const media = mediaOf(y.media, os);
@@ -487,7 +500,11 @@ async function finalize(step: StepKey, c: any, s: Settings, raw: any, prep: Prep
     const ll = out.link_labels || {};
     const lpLabel = cutN(noLink(one(ll.lp)), 14) || '내 조건으로 한도 확인';
     const postLabel = cutN(noLink(one(ll.post)), 14) || '공고 핵심 정리';
-    const links = (k: { lp: string; post: string }) => [`✅ ${lpLabel} → ${k.lp}`, `📖 ${postLabel} → ${k.post}`].join('\n');
+    // 팁 · 글만: 랜딩이 없으니 정보글 하나로 (글 끝에 무료 진단 폼)
+    const noLanding = (c.content_kind || 'briefing') !== 'briefing';
+    const links = (k: { lp: string; post: string }) => (noLanding
+      ? `📖 ${cutN(noLink(one(ll.post)), 16) || '전체 정리 + 무료 진단'} → ${k.post}`
+      : [`✅ ${lpLabel} → ${k.lp}`, `📖 ${postLabel} → ${k.post}`].join('\n'));
     const tags = (Array.isArray(i.hashtags) ? i.hashtags : (String(i.caption || '').match(/#[^\s#]+/g) || [])).map((x: string) => `#${String(x).replace(/^#/, '').replace(/\s+/g, '')}`).filter((x: string) => x.length > 1).slice(0, 15);
     const yTags = (y.tags || []).slice(0, 5).map((x: string) => `#${String(x).replace(/^#/, '').replace(/\s+/g, '')}`).join(' ');
     const yd = L('yt', 'youtube'), yc = L('ytc', 'youtube'), if1 = L('igc', 'instagram');

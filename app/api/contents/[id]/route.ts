@@ -10,6 +10,7 @@ import { limitsOf } from '@/lib/limits';
 import { outroOf } from '@/lib/outro';
 import { getSettings } from '@/lib/settings';
 
+import { applyKind } from '@/lib/content-kind';
 export const dynamic = 'force-dynamic';
 
 const OUTPUT_FIELDS = ['research', 'plan', 'script', 'offer', 'design', 'copy', 'post'];
@@ -68,6 +69,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     video_edit: () => can(g.me, 'editor', 'work') || canStep(g.me, 'design', 'work'),
     style_key: () => can(g.me, 'editor', 'work') || canStep(g.me, 'design', 'work'),
     script_samples: () => canStep(g.me, 'script', 'work'),
+    content_kind: () => can(g.me, 'board', 'work'),
   };
   for (const k of Object.keys(body)) {
     const d = STEP_DEFS.find((x) => x.field === k);
@@ -105,6 +107,11 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     if (r && r.state !== 'pending' && r.state !== 'running') await db.from('steps').update({ state: 'stale', decision_note: '영상 편집기에서 수정됨 — 다시 렌더하세요' }).eq('content_id', params.id).eq('step', 'render');
     await db.from('jobs').insert({ content_id: params.id, step: 'editor', status: 'done', message: `영상 편집 저장 (${g.me.name || g.me.email})${learned ? ` · 장면 순서를 기본으로: ${learned.join('→')}` : ''}` });
     return NextResponse.json({ ok: true, edited: ['editor'], learned_order: learned });
+  }
+  if (body.content_kind) {
+    // 유형 바꾸기: 생략 단계 표시 · 되돌리기 (조사부터 다시 하려면 조사 [다시 생성])
+    const kind = await applyKind(params.id, body.content_kind);
+    return NextResponse.json({ ok: true, kind });
   }
   if (body.landing_values) {
     await db.from('landing_variants').update({ values: body.landing_values }).eq('content_id', params.id);

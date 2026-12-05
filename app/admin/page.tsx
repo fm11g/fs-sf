@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { KINDS, KIND_LABEL } from '@/lib/content-kinds';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import { STATE_KO, STEP_DEFS as ALL_STEPS } from '@/lib/steps';
@@ -16,6 +17,7 @@ const ago = (t?: string) => {
 export default function Board() {
   const [items, setItems] = useState<any[]>([]);
   const [topic, setTopic] = useState('');
+  const [kind, setKind] = useState('');
   const [busy, setBusy] = useState(false);
   const [slot, setSlot] = useState<any>(null);
   const [visible, setVisible] = useState<string[] | null>(null);
@@ -31,7 +33,7 @@ export default function Board() {
 
   const create = async () => {
     setBusy(true);
-    try { const { id } = await api('/api/contents', { topic }); location.href = `/admin/contents/${id}`; }
+    try { const { id } = await api('/api/contents', { topic, kind: kind || undefined }); location.href = `/admin/contents/${id}`; }
     catch (e: any) { alert(e.message); setBusy(false); }
   };
   const factory = async () => {
@@ -60,11 +62,15 @@ export default function Board() {
       </div>
 
       {slot && (
-        <div className="slotbanner">📅 오늘 편성 — <b>{[slot.topic_category, slot.angle, slot.hook_type, slot.format, slot.target].join(' · ')}</b>{slot.experiment ? ' [실험]' : ''}{slot.title_idea ? ` · ${slot.title_idea}` : ''}{slot.content_id ? ' · 배정됨' : ' · 새 숏폼을 만들면 이 슬롯이 배정됩니다'} <Link href="/admin/editorial">편성표</Link></div>
+        <div className="slotbanner">📅 오늘 편성 — <b>{[slot.topic_category, slot.angle, slot.hook_type, slot.format, slot.target].join(' · ')}</b>{slot.experiment ? ' [실험]' : ''}{slot.kind && slot.kind !== 'briefing' ? ` · ${KIND_LABEL[slot.kind]}` : ''}{slot.title_idea ? ` · ${slot.title_idea}` : ''}{slot.content_id ? ' · 배정됨' : ' · 새 숏폼을 만들면 이 슬롯이 배정됩니다'} <Link href="/admin/editorial">편성표</Link></div>
       )}
       {canWork && <div className="card">
         <div className="row">
           <input style={{ flex: 1, minWidth: 260 }} placeholder="주제 힌트 (비우면 오늘 편성 슬롯과 시의성으로 AI가 고릅니다)" value={topic} onChange={(e) => setTopic(e.target.value)} />
+          <select value={kind} onChange={(e) => setKind(e.target.value)} title="콘텐츠 유형">
+            <option value="">유형: 편성대로{slot?.kind ? ` (${KIND_LABEL[slot.kind] || slot.kind})` : ''}</option>
+            {KINDS.map((k) => <option key={k.key} value={k.key}>{k.label} — {k.desc}</option>)}
+          </select>
           <button className="pri" disabled={busy} onClick={create}>새 숏폼 (작업대 열기)</button>
           <button className="acc" disabled={busy} onClick={factory}>⚡ 워커로 자동 생산</button>
         </div>
