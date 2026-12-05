@@ -115,8 +115,8 @@ export function CopyReview({ copy, thumb }: { copy: any; thumb?: string | null }
         <div className="cp-thumb">{thumb ? <img src={thumb} alt="" /> : <span>썸네일 (렌더 후)</span>}</div>
         <S t={ig.short} />
         <LinkRows links={ig.links} />
-        <div className="cp-sec"><small>캡션 (이대로 올라감)</small><p>{fillLink(ig.caption)}</p></div>
-        {ig.first_comment && <div className="cp-sec pin"><small>첫 댓글</small><p>{fillLink(ig.first_comment)}</p></div>}
+        <div className="cp-sec"><small>캡션 (링크 없음 · 이대로 올라감)</small><p>{fillLink(ig.caption)}</p></div>
+        {ig.first_comment && <div className="cp-sec pin"><small>💬 첫 댓글 (짧은 링크 · 게시 직후 자동 등록)</small><p>{fillLink(ig.first_comment)}</p></div>}
         {ig.profile_link && <div className="cp-alt">프로필 고정 링크(항상 최신 숏폼): {short(ig.profile_link)}</div>}
       </div>
     </div>

@@ -57,8 +57,9 @@ export type Settings = {
   tpf_site_url?: string;        // 홈페이지 주소 — 추적 링크 go.html · 정보글
   tpf_admin_url?: string;       // 홈페이지 관리자 주소 — /api/integration/*
   tpf_post_on_publish?: boolean; // 업로드되면 정보글 자동 발행
-  tpf_slug_mode?: 'ai' | 'code';  // 홈페이지 세부 주소: ai(주제 영문 주소 · 기본) | code(notice-번호 · today.html?c=코드)
+  tpf_slug_mode?: 'number' | 'ai' | 'code';  // 홈페이지 세부 주소: number(info-8 · landing-8 · 기본) | ai(주제 영문 주소) | code(notice-번호 · today.html?c=코드)
   tpf_lp_suffix?: string;         // 랜딩 주소 = 정보글 주소 + 이 접미사 (기본 -apply)
+  tpf_short_links?: boolean;      // 채널 카피 링크를 짧게 (todaypolicyfund.co.kr/i/코드) · 기본 켬
   tpf_post_gate?: boolean;       // 07 정보글 승인 = 홈페이지 「정책자금 정보」 게시 성공 (기본 켬) · 04 랜딩 승인 때 오늘의 랜딩도 게시
   tpf_forward_leads?: boolean;   // 공장 랜딩 신청을 홈페이지 관리자로 전달
   program_watch_daily?: number;

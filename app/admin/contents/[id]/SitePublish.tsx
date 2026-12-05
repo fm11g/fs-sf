@@ -13,7 +13,7 @@ const when = (iso?: string) => (iso ? new Date(iso).toLocaleString('ko-KR', { mo
  *  - [게시] 버튼 · 실패하면 이유와 고칠 곳
  *  - [연결 점검] 공장 설정 → 관리자 → GitHub 쓰기 → Pages 까지 한 줄씩
  */
-export default function SitePublish({ c, step, gate, site, onDone }: { c: any; step: 'post' | 'landing'; gate: boolean; site?: { url: string; slug_mode: 'ai' | 'code'; lp_suffix: string }; onDone: () => void }) {
+export default function SitePublish({ c, step, gate, site, onDone }: { c: any; step: 'post' | 'landing'; gate: boolean; site?: { url: string; slug_mode: 'number' | 'ai' | 'code'; lp_suffix: string }; onDone: () => void }) {
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState<{ ok: boolean; t: string; diag?: Diag; warn?: string[] } | null>(null);
   const [checks, setChecks] = useState<{ ok: boolean; checks: CheckRow[]; repo?: string } | null>(null);
@@ -32,7 +32,7 @@ export default function SitePublish({ c, step, gate, site, onDone }: { c: any; s
     const { r, j } = await post({ action: 'slugs', contentId: c.id, post: ps, lp: ls });
     setBusy('');
     if (!r.ok) { setMsg({ ok: false, t: j.error || '저장 실패' }); return; }
-    setMsg({ ok: true, t: `주소 저장 — 정보글 /${j.slugs.post || 'notice-번호'}.html · 랜딩 /${j.slugs.lp ? j.slugs.lp + '.html' : 'today.html?c=코드'} (다음 게시부터 적용${sp?.url ? ' · [다시 게시]를 누르세요' : ''})` });
+    setMsg({ ok: true, t: `주소 저장 — 정보글 /${j.slugs.post || (j.slugs.numbered ? 'info-번호' : 'notice-번호')}.html · 랜딩 /${j.slugs.lp ? j.slugs.lp + '.html' : j.slugs.numbered ? 'landing-번호.html' : 'today.html?c=코드'} (다음 게시부터 적용${sp?.url ? ' · [다시 게시]를 누르세요' : ''})` });
     onDone();
   };
 
@@ -73,18 +73,18 @@ export default function SitePublish({ c, step, gate, site, onDone }: { c: any; s
           <label>
             <span>정보글</span>
             <code>{base}/</code>
-            <input value={ps} placeholder={cur.auto && cur.post ? `${cur.post} (AI)` : site?.slug_mode === 'code' ? 'notice-번호 (자동)' : '영문 주소'} onChange={(e) => setPs(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-'))} />
+            <input value={ps} placeholder={cur.numbered ? (sp?.slug && /^info-\d+$/.test(sp.slug) ? `${sp.slug} (자동 번호)` : 'info-번호 (자동)') : cur.auto && cur.post ? `${cur.post} (AI)` : site?.slug_mode === 'code' ? 'notice-번호 (자동)' : '영문 주소'} onChange={(e) => setPs(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-'))} />
             <code>.html</code>
           </label>
           <label>
             <span>랜딩</span>
             <code>{base}/</code>
-            <input value={ls} placeholder={preview.lp ? `${preview.lp} (자동)` : 'today.html?c=코드 (자동)'} onChange={(e) => setLs(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-'))} />
+            <input value={ls} placeholder={cur.numbered && !toSlug(ls) ? (sl?.path && /^landing-\d+$/.test(sl.path) ? `${sl.path} (자동 번호)` : 'landing-번호 (자동)') : preview.lp ? `${preview.lp} (자동)` : 'today.html?c=코드 (자동)'} onChange={(e) => setLs(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-'))} />
             <code>.html</code>
           </label>
           <div className="row" style={{ gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
             <button disabled={!!busy || !dirty} onClick={saveSlugs}>{busy === 'slugs' ? '저장 중…' : '주소 저장'}</button>
-            <span className="mute" style={{ fontSize: 12 }}>비우면 AI 가 주제로 만든 주소 · 영문 소문자·숫자·하이픈 · 바꾸면 예전 주소는 새 주소로 자동 이동</span>
+            <span className="mute" style={{ fontSize: 12 }}>{cur.numbered ? '비우면 번호 주소(info-8 · landing-8, 같은 숏폼은 같은 번호)' : '비우면 AI 가 주제로 만든 주소'} · 직접 쓰면 영문 소문자·숫자·하이픈 · 바꾸면 예전 주소는 새 주소로 자동 이동</span>
           </div>
         </div>
       )}

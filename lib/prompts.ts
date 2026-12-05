@@ -5,7 +5,7 @@ import type { Settings } from './types';
 import type { Sop } from './sop';
 import { stepDef, type StepKey } from './steps';
 import { DIMENSIONS } from './editorial-taxonomy';
-import { NATURAL_VOICE, VOICE_EXAMPLES } from './korean-voice';
+import { NATURAL_VOICE, VOICE_EXAMPLES, COPY_VOICE } from './korean-voice';
 
 export const todayKST = () =>
   new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' }).format(new Date());
@@ -19,7 +19,7 @@ const ROLE: Record<string, string> = {
   design: `방송 뉴스 모션그래픽 디자이너. 1080x1920 세로 숏폼을 언론사처럼 공식적이고 신뢰감 있게 설계합니다.
 장면마다 레이아웃·머리말·제목·출처를 정하고, 필요한 장면에만 모션그래픽 레이어를 얹습니다. 색·폰트·자막 모양은 지정된 스타일을 따릅니다.
 폰트(레이어에 쓸 때 이 중에서만): ${FONT_NAMES.join(', ')}.`,
-  copy: '채널 카피라이터. 링크 자리는 반드시 {LINK} 토큰으로 둡니다.',
+  copy: '대한민국 상위 1% 퍼포먼스 카피라이터. 첫 줄 하나로 엄지를 멈추게 하고, 숫자로 믿게 하고, 얻는 것으로 누르게 합니다. 링크는 쓰지 않습니다(공장이 붙임).',
   post: 'SEO 에디터. 네이버·구글 검색 상위 노출을 노리는 정보성 글을 씁니다.',
 };
 
@@ -235,29 +235,38 @@ JSON 스키마:
   },
 
   copy: ({ s, c, prev, feedback }) => `조사: ${J(c.research)}
-대본: ${J(c.script)}
-신청 안내: 이벤트 없음. 링크에서 "내 조건으로 가능한지 무료 확인" (홈페이지 신청폼)
+대본: ${J(c.script?.scenes?.map((x: any) => x.narration) || c.script)}
+랜딩 문구: ${J(c.landing_variants?.[0]?.site || c.landing_variants?.[0] || null)}
+신청 안내: 이벤트 없음 — 링크에서 "내 조건으로 가능한지 무료 확인"(홈페이지 신청폼)
 기본 해시태그: ${s.default_hashtags.join(' ')}
 
-${NATURAL_VOICE}
+${COPY_VOICE}
 
-유튜브 · 인스타 글은 "짧은 한 줄 + 링크 2개"로 정리합니다. 링크 줄은 공장이 붙이니 링크 · {LINK} 는 쓰지 마세요.
-- short: 50자 이내(공백 포함) 한 줄. 누구에게 · 무엇이 · 언제까지 중 핵심 둘 이상, 끝은 행동 유도 (예: "제조업 시설자금 최대 60억, 28일 마감 — 내 조건부터 확인하세요")
-- 공장이 붙이는 링크: ✅ 내 조건 확인(오늘의 랜딩 · 신청) / 📖 자세한 정리(정보글)
+## 만드는 것 (링크 · URL · {LINK} 는 쓰지 마세요 — 공장이 짧은 링크를 붙입니다)
+- 먼저 훅 후보를 속으로 6개 이상 쓰고(공식 1~5를 섞어서), 가장 멈추게 하는 것을 short 로, 다음 두 개를 short_options 로
+- youtube.title: 40자 이내, 앞 20자 안에 대상 + 핵심 숫자, 끝에 " #shorts". 영상 내용 그대로(낚시 금지)
+- points: 3줄, 각 28자 이내 — "✔ 대상" · "💰 한도 · 금리" · "📅 접수 기간" 순서. 조사 숫자만
+- cta: 30자 이내 한 줄 — 얻는 것 중심 행동 유도
+- link_labels: 링크 앞에 붙일 이름 2개, 각 12자 이내 — lp(신청 · 내 조건 확인 랜딩) · post(자세한 정리 글)
+- instagram.short: 유튜브와 같은 뜻, 다른 표현(인스타는 더 감성 · 공감 한 스푼). 인스타 본문에는 링크가 없으니 "첫 댓글"로 자연스럽게 이어지게 cta 를 씀
 
 JSON 스키마:
 {
   "youtube": {
     "title": "40자 이하, 끝에 #shorts",
-    "title_options": ["대안 제목 2개"],
-    "short": "고정 댓글 · 설명 첫 줄에 쓸 50자 이내 한 줄",
-    "description": "short 아래에 들어갈 2~3줄 요약 (링크 · 해시태그 없이)",
-    "tags": ["10개 이하"]
+    "title_options": ["대안 제목 2개 — 다른 공식으로"],
+    "short": "고정 댓글 · 설명 첫 줄 — 50자 이내, 첫 15자 안에 대상 또는 숫자",
+    "short_options": ["다른 훅 2개"],
+    "points": ["✔ 대상: …", "💰 한도: …", "📅 접수: …"],
+    "cta": "30자 이내 행동 유도",
+    "tags": ["10개 이하, # 없이"]
   },
   "instagram": {
-    "short": "캡션 첫 줄 50자 이내 한 줄 (유튜브와 같은 뜻, 표현은 달라도 됨)",
-    "hashtags": ["#해시태그 15개 이하"]
+    "short": "캡션 첫 줄 50자 이내",
+    "cta": "30자 이내 — 첫 댓글 링크로 이어지게 (예: 내 조건 확인 링크는 첫 댓글에 있어요)",
+    "hashtags": ["#주제3 #대상3 #채널고정 — 15개 이하"]
   },
+  "link_labels": { "lp": "12자 이내", "post": "12자 이내" },
   ${AI_NOTES}
 }${revise(prev, feedback)}`,
 

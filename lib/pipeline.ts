@@ -22,7 +22,7 @@ import { recordSopUse, sopHash } from './sop';
 import { editorialBrief, noveltyChecks } from './editorial';
 import { siteLinks } from './tpf-site';
 import { isoKst, parseDeadline } from './deadline';
-import { aiIshFindings, yoCount } from './korean-voice';
+import { copyHypeFindings, aiIshFindings, yoCount } from './korean-voice';
 import { ensurePlanBeats, ensureScriptBeats, numToken, fillerScene } from './briefing-fill';
 import { BUILTIN_STYLES, DEFAULT_STYLE_KEY } from './video-style';
 export { getOutput, getSettings };
@@ -212,8 +212,15 @@ export function lint(step: StepKey, out: any, c: any, s: Settings, extra: { slot
     if (charLen(y.short || '') > 50) warn(`유튜브 짧은 문구 ${charLen(y.short || '')}자 (50자 이내 — 공장이 50자로 줄임)`);
     if (charLen(i.short || '') > 50) warn(`인스타 짧은 문구 ${charLen(i.short || '')}자 (50자 이내 — 공장이 50자로 줄임)`);
     if (!/https?:\/\//.test(y.comment || '')) err('유튜브 댓글에 링크 없음');
-    if (!/https?:\/\//.test(i.caption || '')) err('인스타 캡션에 링크 없음');
-    if (siteLinks(s, c) && !/go\.html\?c=/.test(`${y.description || ''}${i.caption || ''}`)) warn('홈페이지 추적 링크(go.html?c=코드)가 없음 — 이 숏폼의 DB가 집계되지 않습니다');
+    const ctexts = [y.title, y.short, y.cta, ...(y.points || []), i.short, i.cta];
+    const hype = copyHypeFindings(ctexts);
+    for (const h of hype) warn(`카피 상투어: ${h}`);
+    if (hype.length >= 3) err(`광고 · AI 티 나는 표현 ${hype.length}개 — 다시 씀`);
+    if ((y.points || []).length < 3) warn('포인트 3줄(대상 · 한도 · 접수)이 부족함');
+    // 인스타: 본문엔 링크 없이, 첫 댓글에 짧은 주소
+    if (/https?:\/\/|\.co\.kr\/|go\.html/.test(i.caption || '')) warn('인스타 캡션에 링크가 있음 — 본문엔 링크 없이 첫 댓글에 (공장이 다시 조립하면 빠짐)');
+    if (!/https?:\/\/|\.[a-z]{2,}\/[a-z]\/[a-z0-9]/i.test(i.first_comment || '')) err('인스타 첫 댓글에 링크 없음');
+    if (siteLinks(s, c) && !/go\.html\?c=|\/[ycgi]\/[a-z0-9]{4,24}/.test(`${y.description || ''}${i.first_comment || ''}`)) warn('홈페이지 추적 링크(/y/코드 · /i/코드)가 없음 — 이 숏폼의 DB가 집계되지 않습니다');
     if (charLen(i.caption || '') > 2200) err('인스타 캡션 2,200자 초과');
     if (((i.caption || '').match(/#/g) || []).length > 30) err('해시태그 30개 초과');
   }
@@ -462,32 +469,46 @@ async function finalize(step: StepKey, c: any, s: Settings, raw: any, prep: Prep
   }
   if (step === 'copy') {
     // 채널 카피 = 50자 이내 한 줄 + 링크 2개(✅ 내 조건 확인 = 오늘의 랜딩 · 📖 자세한 정리 = 정보글) — 공장이 조립
-    // 홈페이지 연동이 있으면 자리마다 다른 추적 링크(유튜브 설명 yt · 고정 댓글 ytc · 인스타 캡션 ig · 첫 댓글 igc)
+    // 홈페이지 연동이 있으면 자리마다 다른 짧은 추적 링크(유튜브 설명 /y · 고정 댓글 /c · 인스타 첫 댓글 /i — 인스타 본문엔 링크 없음)
     const t = siteLinks(s, c);
     const fb = (pf: 'youtube' | 'instagram') => landingLink(s, c.slug, pf);
     const L = (ch: 'yt' | 'ytc' | 'ig' | 'igc', pf: 'youtube' | 'instagram') => t ? t.to[ch] : { lp: fb(pf), post: fb(pf) };
     const one = (v: any) => String(v || '').split('\n').map((x) => x.trim()).find(Boolean) || '';
-    const cut50 = (v: string) => (charLen(v) > 50 ? `${[...v].slice(0, 49).join('').replace(/[\s,·—-]+$/, '')}…` : v);
-    const noLink = (v: string) => String(v || '').replace(/\{LINK\}|https?:\/\/\S+/g, '').replace(/[ \t]+\n/g, '\n').trim();
+    const cutN = (v: string, n: number) => (charLen(v) > n ? `${[...v].slice(0, n - 1).join('').replace(/[\s,·—-]+$/, '')}…` : v);
+    const cut50 = (v: string) => cutN(v, 50);
+    const noLink = (v: string) => String(v || '').replace(/\{LINK\}|https?:\/\/\S+|[a-z0-9-]+\.co\.kr\/\S*/gi, '').replace(/[ \t]+\n/g, '\n').trim();
     const y = out.youtube || {}, i = out.instagram || {};
-    const yShort = cut50(one(y.short) || one(noLink(y.comment)) || one(y.title).replace(/#shorts/gi, '').trim());
-    const iShort = cut50(one(i.short) || one(noLink(i.caption)) || yShort);
-    const links = (k: { lp: string; post: string }, sep = '\n') => [`✅ 내 조건 확인 → ${k.lp}`, `📖 자세한 정리 → ${k.post}`].join(sep);
-    const tags = (Array.isArray(i.hashtags) ? i.hashtags : (String(i.caption || '').match(/#[^\s#]+/g) || [])).map((x: string) => (x.startsWith('#') ? x : `#${x}`)).slice(0, 15);
-    const yd = L('yt', 'youtube'), yc = L('ytc', 'youtube'), ic = L('ig', 'instagram'), if1 = L('igc', 'instagram');
+    const yShort = cut50(noLink(one(y.short)) || one(noLink(y.comment)) || one(y.title).replace(/#shorts/gi, '').trim());
+    const iShort = cut50(noLink(one(i.short)) || one(noLink(i.caption)) || yShort);
+    // 포인트 3줄(대상 · 한도 · 접수) · 행동 유도 · 링크 이름 — AI 가 쓰고 공장이 다듬음
+    const points: string[] = (Array.isArray(y.points) ? y.points : Array.isArray(i.points) ? i.points : []).map((x: any) => cutN(noLink(String(x || '').trim()), 34)).filter(Boolean).slice(0, 3);
+    const yCta = cutN(noLink(one(y.cta)), 34) || '내 매출로 얼마까지 되는지 30초면 확인됩니다';
+    const iCta = cutN(noLink(one(i.cta)), 34) || '내 조건 확인 링크는 첫 댓글에 있어요';
+    const ll = out.link_labels || {};
+    const lpLabel = cutN(noLink(one(ll.lp)), 14) || '내 조건으로 한도 확인';
+    const postLabel = cutN(noLink(one(ll.post)), 14) || '공고 핵심 정리';
+    const links = (k: { lp: string; post: string }) => [`✅ ${lpLabel} → ${k.lp}`, `📖 ${postLabel} → ${k.post}`].join('\n');
+    const tags = (Array.isArray(i.hashtags) ? i.hashtags : (String(i.caption || '').match(/#[^\s#]+/g) || [])).map((x: string) => `#${String(x).replace(/^#/, '').replace(/\s+/g, '')}`).filter((x: string) => x.length > 1).slice(0, 15);
+    const yTags = (y.tags || []).slice(0, 5).map((x: string) => `#${String(x).replace(/^#/, '').replace(/\s+/g, '')}`).join(' ');
+    const yd = L('yt', 'youtube'), yc = L('ytc', 'youtube'), if1 = L('igc', 'instagram');
+    const ic = L('ig', 'instagram');
     out = {
       youtube: {
-        ...y, short: yShort,
-        description: [yShort, links(yd), noLink(y.description), (y.tags || []).slice(0, 5).map((x: string) => `#${String(x).replace(/^#/, '').replace(/\s+/g, '')}`).join(' ')].filter(Boolean).join('\n\n'),
-        comment: `${yShort}\n${links(yc)}`,
+        ...y, short: yShort, points, cta: yCta,
+        // 설명: 훅 → 포인트 3줄 → 행동 유도 + 링크 2개 → 태그
+        description: [yShort, points.join('\n'), `${yCta}\n${links(yd)}`, yTags].filter(Boolean).join('\n\n'),
+        // 고정 댓글: 훅 + 링크 2개 (짧게)
+        comment: `${yShort}\n\n${links(yc)}`,
         link: yd.lp, links: { landing: yd.lp, post: yd.post, comment_landing: yc.lp, comment_post: yc.post },
       },
       instagram: {
-        ...i, short: iShort, hashtags: tags,
-        caption: [iShort, `${links(ic)}\n(프로필 링크에서도 확인할 수 있어요)`, tags.join(' ')].filter(Boolean).join('\n\n'),
-        first_comment: links(if1),
-        link: ic.lp, links: { landing: ic.lp, post: ic.post, comment_landing: if1.lp, comment_post: if1.post }, ...(t ? { profile_link: t.profile } : {}),
+        ...i, short: iShort, points, cta: iCta, hashtags: tags,
+        // 인스타 본문엔 링크 없음 (눌리지도 않고 도달률만 떨어짐) → 첫 댓글에 짧은 주소 · 프로필 링크
+        caption: [iShort, points.join('\n'), `👇 ${iCta}`, tags.join(' ')].filter(Boolean).join('\n\n'),
+        first_comment: `${links(if1)}\n🔗 바로 가기는 프로필 링크에서`,
+        link: ic.lp, links: { landing: if1.lp, post: if1.post, comment_landing: if1.lp, comment_post: if1.post }, ...(t ? { profile_link: t.profile } : {}),
       },
+      link_labels: { lp: lpLabel, post: postLabel },
       ...(t ? { track_code: t.code } : {}),
     };
   }

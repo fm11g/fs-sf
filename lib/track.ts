@@ -24,6 +24,20 @@ export function trackedLink(site: string, code: string, ch: TrackCh, to?: 'lp' |
   return `${base}/go.html?c=${encodeURIComponent(code)}&ch=${ch}${to ? `&to=${to}` : ''}&utm_source=${src}&utm_medium=${med}&utm_campaign=${encodeURIComponent(code)}${to ? `&utm_content=${to}` : ''}`;
 }
 
+/**
+ * 짧은 추적 링크 (v48) — {홈페이지}/{글자}/{코드}[/n]
+ *   글자: y 유튜브 설명 · c 유튜브 고정 댓글 · g 인스타 캡션 · i 인스타 첫 댓글 · p 인스타 프로필
+ *   /n 이 붙으면 정보글 고정(to=post), 없으면 랜딩(마감 뒤엔 정보글)
+ *   홈페이지 404.html 이 이 모양을 go.html?c=…&ch=…&to=… 로 바꿔 보냄 (파일을 따로 만들지 않음)
+ *   bare=true → https:// 없이 (인스타 댓글처럼 눌리지 않는 곳에서 읽기 쉽게)
+ */
+export const SHORT_LETTER: Record<TrackCh, string> = { yt: 'y', ytc: 'c', ig: 'g', igc: 'i', igp: 'p' };
+export function shortLink(site: string, code: string, ch: TrackCh, to?: 'lp' | 'post', bare = false) {
+  const base = String(site || '').replace(/\/+$/, '');
+  const url = `${base}/${SHORT_LETTER[ch]}/${encodeURIComponent(code)}${to === 'post' ? '/n' : ''}`;
+  return bare ? url.replace(/^https?:\/\//, '').replace(/^www\./, '') : url;
+}
+
 /** 인스타 프로필 고정 링크 — 항상 가장 최근 숏폼 정보글로 */
 export const profileLink = (site: string) => `${String(site || '').replace(/\/+$/, '')}/go.html?c=today&ch=igp&utm_source=instagram&utm_medium=profile`;
 

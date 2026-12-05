@@ -13,7 +13,7 @@ import { createHash } from 'crypto';
 import { getSettings } from './settings';
 import { sbAdmin } from './supabase/server';
 import { hydrateEnv } from './secrets';
-import { profileLink, trackCode, trackedLink } from './track';
+import { profileLink, shortLink, trackCode, trackedLink } from './track';
 import { pickPostImage } from './image-gen';
 import { slugsOf } from './site-slug';
 import { SiteError } from './site-errors';
@@ -35,9 +35,13 @@ export function siteLinks(s: Settings, c: { slug: string; track_code?: string | 
   const { site } = tpfConfig(s);
   const code = c.track_code || trackCode(c.slug);
   if (!site || !code) return null;
-  const L = (ch: 'yt' | 'ytc' | 'ig' | 'igc') => ({ lp: trackedLink(site, code, ch, 'lp'), post: trackedLink(site, code, ch, 'post') });
+  // 짧은 링크(기본) — 설정 tpf_short_links=false 면 예전 긴 go.html 링크
+  const short = s.tpf_short_links !== false;
+  const L = (ch: 'yt' | 'ytc' | 'ig' | 'igc') => short
+    ? { lp: shortLink(site, code, ch, 'lp', ch === 'igc'), post: shortLink(site, code, ch, 'post', ch === 'igc') }
+    : { lp: trackedLink(site, code, ch, 'lp'), post: trackedLink(site, code, ch, 'post') };
   return {
-    code, yt: trackedLink(site, code, 'yt'), ytc: trackedLink(site, code, 'ytc'), ig: trackedLink(site, code, 'ig'), igc: trackedLink(site, code, 'igc'), profile: profileLink(site),
+    code, yt: trackedLink(site, code, 'yt'), ytc: trackedLink(site, code, 'ytc'), ig: trackedLink(site, code, 'ig'), igc: trackedLink(site, code, 'igc'), profile: short ? `${site}/p/today` : profileLink(site),
     // 채널 카피용: 자리마다 '내 조건 확인(오늘의 랜딩)' · '자세한 정리(정보글)' 두 링크
     to: { yt: L('yt'), ytc: L('ytc'), ig: L('ig'), igc: L('igc') },
   };
@@ -97,7 +101,7 @@ async function igPermalink(mediaId: string) {
 export function postBody(c: any, code: string, category: string | null, photo: any, s?: Partial<Settings>) {
   const p = c.post;
   return {
-    code, slug: s ? slugsOf(c, s).post : null, // 세부 주소 → /{slug}.html (없으면 notice-번호)
+    code, ...(s ? (() => { const sl = slugsOf(c, s); return { slug: sl.post, numbered: sl.numbered && !sl.post }; })() : { slug: null }), // 세부 주소 → /{slug}.html · numbered → 관리자가 info-번호
     title: p.title, description: p.meta_description, keywords: p.keywords || [],
     markdown: p.body_markdown, faq: p.faq || [], images: c.images || [],
     youtubeId: c.youtube_id || null,
@@ -198,7 +202,7 @@ export function buildLanding(c: any, lv: any, code: string, s?: Partial<Settings
     post: c.site_post?.slug ? `./${c.site_post.slug}.html` : null,
     youtubeId: c.youtube_id || null, publishedAt: c.published_at || new Date().toISOString(),
     defaultDays: 21,
-    ...(s ? { path: slugsOf(c, s).lp } : {}), // 세부 주소 → /{path}.html (없으면 today.html?c=코드)
+    ...(s ? (() => { const sl = slugsOf(c, s); return { path: sl.lp, numbered: sl.numbered && !sl.lp }; })() : {}), // 세부 주소 → /{path}.html · numbered → 관리자가 landing-번호
   };
   const program = p.name ? {
     name: p.name, agency: p.agency, fund, amount: p.amount, rate: p.rate,

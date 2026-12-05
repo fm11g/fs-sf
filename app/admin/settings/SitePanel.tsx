@@ -44,15 +44,16 @@ export default function SitePanel({ v, setV, onSave }: { v: any; setV: (x: any) 
           <span className="mute">비우면 기본값 <code>{defaultSiteLink(v, k)}</code> · <a href={v.site_links?.[k] || defaultSiteLink(v, k)} target="_blank" rel="noreferrer">열어 보기 ↗</a></span>
         </div>
       ))}
-      <div className="slot"><b>세부 주소 방식</b><select value={v.tpf_slug_mode || 'ai'} onChange={(e) => setV({ ...v, tpf_slug_mode: e.target.value })}><option value="ai">주제 영문 주소 (SEO 추천)</option><option value="code">예전 방식 (notice-번호 · today.html?c=코드)</option></select><span className="mute">AI 가 주제로 짧은 영문 주소를 만듦 (예: /smart-factory-loan-2026.html) · 작업 화면에서 직접 고칠 수 있음</span></div>
-      <div className="slot"><b>랜딩 주소 접미사</b><input value={v.tpf_lp_suffix ?? '-apply'} onChange={(e) => setV({ ...v, tpf_lp_suffix: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') })} /><span className="mute">랜딩 = 정보글 주소 + 접미사 (예: /smart-factory-loan-2026-apply.html)</span></div>
+      <div className="slot"><b>짧은 링크</b><input type="checkbox" checked={v.tpf_short_links !== false} onChange={(e) => setV({ ...v, tpf_short_links: e.target.checked })} style={{ justifySelf: 'start' }} /><span className="mute">채널 카피 링크를 짧게 — 유튜브 {site || '홈페이지'}/y/코드 · 인스타 첫 댓글 {(site || '홈페이지').replace(/^https?:\/\//, '')}/i/코드 (/n 이 붙으면 정보글) · 끄면 예전 go.html?c=… 긴 링크. 홈페이지에 404.html(v37)이 있어야 동작</span></div>
+      <div className="slot"><b>세부 주소 방식</b><select value={v.tpf_slug_mode || 'number'} onChange={(e) => setV({ ...v, tpf_slug_mode: e.target.value })}><option value="number">번호 주소 (info-8 · landing-8 · 추천)</option><option value="ai">주제 영문 주소</option><option value="code">예전 방식 (notice-번호 · today.html?c=코드)</option></select><span className="mute">번호: 숏폼마다 같은 번호로 정보글 /info-8.html · 랜딩 /landing-8.html (관리자가 순서대로 매김) · 영문: /smart-factory-loan-2026.html · 작업 화면에서 직접 고칠 수 있음</span></div>
+      <div className="slot"><b>랜딩 주소 접미사</b><input value={v.tpf_lp_suffix ?? '-apply'} onChange={(e) => setV({ ...v, tpf_lp_suffix: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') })} /><span className="mute">영문 주소 방식일 때만: 랜딩 = 정보글 주소 + 접미사 (예: /smart-factory-loan-2026-apply.html)</span></div>
       <div className="slot"><b>정보글 승인 = 홈페이지 게시</b><input type="checkbox" checked={v.tpf_post_gate !== false} onChange={(e) => setV({ ...v, tpf_post_gate: e.target.checked })} style={{ justifySelf: 'start' }} /><span className="mute">07 SEO 정보글은 홈페이지 「정책자금 정보」에 실제로 게시돼야 승인(다음 단계) · 04 랜딩 승인 때 오늘의 랜딩도 게시 (추천: 켬)</span></div>
       <div className="slot"><b>업로드되면 정보글 발행</b><input type="checkbox" checked={v.tpf_post_on_publish !== false} onChange={(e) => setV({ ...v, tpf_post_on_publish: e.target.checked })} style={{ justifySelf: 'start' }} /><span className="mute">영상 업로드 후 한 번 더: 아직 안 올라간 글 게시 + 영상 연결 · 숏폼 링크 등록</span></div>
       <div className="slot"><b>공고 변경 확인 (하루)</b><input type="number" min={0} max={10} value={v.program_watch_daily ?? 3} onChange={(e) => setV({ ...v, program_watch_daily: Number(e.target.value) })} /><span className="mute">다룬 공고 중 아직 진행 중인 것을 매일 18시에 몇 개씩 다시 확인 (웹검색 비용 · 0 = 끔) → [공고 변경 확인]</span></div>
       <div className="slot"><b>공장 랜딩 신청 전달</b><input type="checkbox" checked={v.tpf_forward_leads !== false} onChange={(e) => setV({ ...v, tpf_forward_leads: e.target.checked })} style={{ justifySelf: 'start' }} /><span className="mute">공장 /l/ 랜딩 신청도 홈페이지 관리자 상담 목록으로</span></div>
       <p className="mute">
         상태: 링크 {st?.links ? '✅' : '—'} · API {st?.api ? '✅' : '—'} {st?.key ? `(키 ${st.key})` : ''}
-        {site && <> · 인스타 프로필 링크(항상 최신 숏폼): <code>{site}/go.html?c=today&amp;ch=igp</code></>}
+        {site && <> · 인스타 프로필 링크(항상 최신 숏폼): <code>{site}/p/today</code></>}
       </p>
       <div className="row" style={{ gap: 8, margin: '6px 0 14px' }}>
         <button className="pri" disabled={chkBusy} onClick={runCheck}>{chkBusy ? '점검 중…' : '연결 점검 (오류 코드 · 해결책)'}</button>
