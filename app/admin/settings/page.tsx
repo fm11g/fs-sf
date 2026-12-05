@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { sbBrowser } from '@/lib/supabase/client';
 import { NOTIFY_EVENTS } from '@/lib/notify-events';
+import LeadAlertPanel from './LeadAlertPanel';
 import VoicePanel from './VoicePanel';
 import NewsOrderPanel from './NewsOrderPanel';
 import SitePanel from './SitePanel';
@@ -87,6 +88,7 @@ export default function SettingsPage() {
             );
           })}
         </div>
+        <LeadAlertPanel v={v} setV={setV} onSave={save} />
         <p className="mute">각 메일에는 일의 흐름(10단계 진행 막대) · 이번에 끝난 일의 정리된 내용 · 규칙 검사·AI 의견 · 다음 할 일과 작업대 링크가 들어갑니다. 발송은 Vercel 환경변수 RESEND_API_KEY 또는 SMTP_HOST(예: Gmail 앱 비밀번호) 설정이 필요합니다.</p>
         <div className="row">
           <button className="pri" onClick={save}>저장</button>

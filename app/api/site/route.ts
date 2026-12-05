@@ -7,6 +7,8 @@ import { previewPost, siteSync, syncLeads, tpfConfig } from '@/lib/tpf-site';
 import { pushMetrics } from '@/lib/performance';
 import { slugsOf, toSlug } from '@/lib/site-slug';
 import { diagnose } from '@/lib/site-errors';
+import { oauthOrigin } from '@/lib/youtube';
+import { call } from '@/lib/tpf-site';
 import { checkConnection, publishLandingOnly, publishPostAndLanding } from '@/lib/site-gate';
 import { BASE_STYLE, generateImage, hasKey, makeAiImage, modelFor, type ImageProvider } from '@/lib/image-gen';
 
@@ -46,6 +48,21 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(await previewPost(String(b.contentId)));
     }
     if (b.action === 'check') return NextResponse.json(await checkConnection());
+    if (b.action === 'lead_hook' || b.action === 'lead_hook_get' || b.action === 'lead_test') {
+      // 새 신청 즉시 알림: 홈페이지 Supabase 트리거(sql/08)가 부를 공장 주소를 관리자에 저장 · 시험
+      await hydrateEnv();
+      const s = await getSettings();
+      try {
+        if (b.action === 'lead_hook_get') return NextResponse.json(await call(s, '/api/integration/lead-hook'));
+        if (b.action === 'lead_test') return NextResponse.json(await call(s, '/api/integration/lead-hook', { method: 'POST', body: { test: true } }));
+        const url = `${oauthOrigin(req.nextUrl.origin)}/api/hooks/lead`;
+        return NextResponse.json(await call(s, '/api/integration/lead-hook', { method: 'POST', body: { url, enabled: b.enabled !== false } }));
+      } catch (e: any) {
+        const d = diagnose(e);
+        const needSql = /NOT_READY|sql\/08/.test(String(e.message));
+        return NextResponse.json({ error: needSql ? '홈페이지 Supabase 에 sql/08_lead_notify.sql 을 먼저 실행하세요 (사이트 관리자 묶음 안)' : e.message, diag: needSql ? null : d }, { status: 502 });
+      }
+    }
     if (b.action === 'slugs') {
       // 작업 화면에서 정한 세부 주소 저장 (빈 값 = AI 주소로 되돌림) → 다음 게시부터 적용
       if (!b.contentId) return NextResponse.json({ error: 'contentId 필요' }, { status: 400 });

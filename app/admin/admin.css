@@ -479,3 +479,8 @@
 .scodes table{width:100%;margin-top:6px;border-collapse:collapse}
 .scodes td{border-top:1px solid #eef2f7;padding:5px 6px;vertical-align:top}
 .linkish{border:0;background:none;padding:0;color:#0b7a70;text-decoration:underline;cursor:pointer;font:inherit}
+
+/* 새 신청 즉시 알림 (v50) */
+.lead-alert{border:1px solid #fde2e2;background:#fffafa;border-radius:12px;padding:10px 14px;margin:10px 0}
+.lead-alert .ok{color:#14845b}
+.lead-alert .bad{color:#c0392b}

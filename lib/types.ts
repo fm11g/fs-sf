@@ -32,6 +32,8 @@ export type Settings = {
   llm_chain: string[];
   notify_emails: string[];
   notify_events: string[];
+  lead_notify?: boolean;          // 새 신청(DB) 즉시 이메일 (기본 켬)
+  lead_notify_emails?: string[];  // 새 신청 알림 받는 사람 (비우면 notify_emails)
   learn_mode: 'off' | 'propose' | 'auto';
   learn_min: number;
   learn_from_edits: boolean;
