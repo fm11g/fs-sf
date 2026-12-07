@@ -10,8 +10,9 @@ export type PreviewHandle = { seek: (frame: number) => void; frame: () => number
  * drag 가 켜져 있으면 화면 위에서 끌어서 선택한 요소를 옮김 (1080 기준 px 로 변환해 onMove 로 넘김)
  */
 // next/dynamic 은 ref 를 넘기지 않으므로 handle 을 prop 으로 받음
-export default function Preview({ props, drag, onMove, onFrame, handle }: {
+export default function Preview({ props, drag, onMove, onFrame, handle, onWheelZoom, hint }: {
   props: ShortProps; drag: boolean; onMove: (dx: number, dy: number, done: boolean) => void; onFrame?: (f: number) => void;
+  onWheelZoom?: (dir: number) => void; hint?: string;
   handle: React.MutableRefObject<PreviewHandle | null>;
 }) {
   const player = useRef<PlayerRef>(null);
@@ -81,7 +82,8 @@ export default function Preview({ props, drag, onMove, onFrame, handle }: {
           onPointerMove={(e) => move(e)}
           onPointerUp={(e) => move(e, true)}
           onPointerCancel={(e) => move(e, true)}
-          title="끌어서 선택한 요소 이동"
+          onWheel={onWheelZoom ? (e) => { e.preventDefault(); onWheelZoom(e.deltaY < 0 ? 1 : -1); } : undefined}
+          title={hint || '끌어서 선택한 요소 이동'}
           style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 46, cursor: 'move', outline: '2px dashed #FFD400', outlineOffset: -2, borderRadius: 12, touchAction: 'none' }}
         />
       )}

@@ -32,16 +32,19 @@ export const MediaEl: React.FC<{ m: NonNullable<SceneProps['media']>; style?: Re
  *  cover    틀을 꽉 채움 (넘치는 부분 잘림 · pos 로 위/가운데/아래 기준)
  *  contain  원본 비율 그대로 전부 보임 + 남는 자리는 같은 영상을 흐리게 깔아 채움 (검은 띠 없음)
  */
-export const FitMedia: React.FC<{ m: NonNullable<SceneProps['media']>; zoom?: number }> = ({ m, zoom = 1 }) => {
+export const FitMedia: React.FC<{ m: NonNullable<SceneProps['media']>; zoom?: number; k?: number }> = ({ m, zoom = 1, k = 1 }) => {
+  // 편집기에서 끌어 옮긴 위치(ox·oy) · 확대(scale) — 넘치는 부분은 틀 밖으로 잘림
+  const tf = `translate(${(m.ox || 0) * k}px, ${(m.oy || 0) * k}px) scale(${(m.scale || 1) * zoom})`;
+  const fill: React.CSSProperties = { position: 'absolute', inset: 0, width: '100%', height: '100%' };
   if ((m.fit || 'cover') === 'contain') {
     return (
       <>
-        <div style={{ position: 'absolute', inset: '-6%', filter: 'blur(28px) saturate(1.1)', opacity: 0.85 }}><MediaEl m={m} fit="cover" mute /></div>
-        <div style={{ position: 'absolute', inset: 0, transform: `scale(${zoom})` }}><MediaEl m={m} fit="contain" /></div>
+        <div style={{ position: 'absolute', inset: '-6%', filter: 'blur(28px) saturate(1.1)', opacity: 0.85 }}><MediaEl m={m} fit="cover" mute style={fill} /></div>
+        <div style={{ position: 'absolute', inset: 0, transform: tf }}><MediaEl m={m} fit="contain" style={fill} /></div>
       </>
     );
   }
-  return <div style={{ position: 'absolute', inset: 0, transform: `scale(${zoom})` }}><MediaEl m={m} /></div>;
+  return <div style={{ position: 'absolute', inset: 0, transform: tf }}><MediaEl m={m} style={fill} /></div>;
 };
 
 /** 배경 자료화면 — footage 가 아닌 레이아웃에 media 를 넣으면 채널 띠 아래(또는 슬라이드 전체)에 깔고 천천히 확대 */
@@ -56,7 +59,7 @@ export const SceneMediaBg: React.FC<{ s: SceneProps; p: ShortProps; len: number;
   const dim = m.dim ?? 0.7;
   return (
     <div style={{ position: 'absolute', left: 0, right: 0, top, bottom: 0, overflow: 'hidden', background: '#000' }}>
-      <FitMedia m={m} zoom={zoom} />
+      <FitMedia m={m} zoom={zoom} k={k} />
       {dim > 0 && <div style={{ position: 'absolute', inset: 0, background: `linear-gradient(180deg, ${alpha(p.theme.bg, dim * 0.85)} 0%, ${alpha(p.theme.bg, dim)} 45%, ${alpha(p.theme.bg, Math.min(1, dim + 0.25))} 100%)` }} />}
       {m.label && <div style={{ position: 'absolute', right: 72 * k, top: (full ? 300 : 30) * k, fontSize: 26 * k, color: 'rgba(255,255,255,.75)', fontFamily: font(p.fonts.body), fontWeight: 600, letterSpacing: '0.04em' }}>{m.label}</div>}
     </div>
@@ -355,7 +358,7 @@ export const NewsScene: React.FC<{ s: SceneProps; p: ShortProps; len: number; k:
       <>
         <Kicker />
         <div style={{ position: 'relative', width: '100%', aspectRatio: '16 / 10', background: '#000', overflow: 'hidden', borderRadius: 4 * k, boxShadow: `0 ${20 * k}px ${50 * k}px rgba(0,0,0,.45)`, clipPath: `inset(0 ${(1 - e) * 100}% 0 0)`, border: `${2 * k}px solid ${th.line}` }}>
-          {m?.url ? <div style={{ position: 'absolute', inset: 0 }}><FitMedia m={m} zoom={(m.motion ?? (m.fit !== 'contain')) ? interpolate(t, [0, len / fps], [1.0, 1.06]) : 1} /></div>
+          {m?.url ? <div style={{ position: 'absolute', inset: 0 }}><FitMedia m={m} k={k} zoom={(m.motion ?? (m.fit !== 'contain')) ? interpolate(t, [0, len / fps], [1.0, 1.06]) : 1} /></div>
             : <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', color: th.sub, fontSize: 34 * k, fontFamily: font(BF) }}>자료 영상을 넣으세요 (편집기 → 장면 → 자료)</div>}
           <span style={{ position: 'absolute', left: 24 * k, top: 24 * k, background: alpha('#000000', 0.6), color: '#fff', fontFamily: font(BF), fontWeight: 700, fontSize: 26 * k, padding: `${6 * k}px ${14 * k}px`, letterSpacing: '0.04em' }}>{m?.label || '자료화면'}</span>
         </div>

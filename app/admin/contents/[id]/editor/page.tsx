@@ -64,6 +64,7 @@ export default function VideoEditor({ params }: { params: { id: string } }) {
   const [bgmId, setBgmId] = useState<string | null>(null);
   const [sel, setSel] = useState(0);
   const [el, setEl] = useState<ElKey>('headline');
+  const [dragBg, setDragBg] = useState(false); // 미리보기에서 배경 영상을 끌어 옮김
   const [tab, setTab] = useState<'scene' | 'el' | 'layers' | 'caption' | 'audio' | 'all'>('scene');
   const [pv0, setPv0] = useState<any>(null); // 공장 설정의 엔딩 카드 · BGM 기본 음량
   const [selLayer, setSelLayer] = useState<string | null>(null);
@@ -152,6 +153,7 @@ export default function VideoEditor({ params }: { params: { id: string } }) {
     if (pi >= 0 && starts[pi] != null) pv.current?.seek(starts[pi] + 12);
     const s = design.scenes[i];
     if (!elsOf(s, design.template === 'news').includes(el)) setEl('headline');
+    if (!s?.media?.url) setDragBg(false);
     setSelLayer(null);
   };
   const onFrame = useCallback((f: number) => {
@@ -166,6 +168,14 @@ export default function VideoEditor({ params }: { params: { id: string } }) {
   }, [starts, props, design]);
 
   const onMove = (dx: number, dy: number, done: boolean) => {
+    // 배경 영상 옮기기 (media.ox · oy = 1080 기준 px)
+    if (dragBg && design.scenes[sel]?.media?.url) {
+      if (!dragBase.current) { const m = design.scenes[sel].media; dragBase.current = { dx: m.ox || 0, dy: m.oy || 0 }; setPast((p) => [...p.slice(-60), design]); setFuture([]); }
+      const b = dragBase.current;
+      change((d) => { const m = d.scenes[sel].media; m.ox = Math.round(b.dx + dx); m.oy = Math.round(b.dy + dy); }, false);
+      if (done) dragBase.current = null;
+      return;
+    }
     // 모션 탭에서 레이어를 골랐으면 레이어를 옮김 (x·y = 1080×1920 기준)
     const L = tab === 'layers' && selLayer ? design.scenes[sel]?.layers?.find((x: any) => x.id === selLayer) : null;
     if (L) {
@@ -189,6 +199,7 @@ export default function VideoEditor({ params }: { params: { id: string } }) {
     if (done) dragBase.current = null;
   };
   const nudge = (k: 'dx' | 'dy', n: number) => {
+    if (dragBg && g?.media?.url) return setScene((s) => { const key = k === 'dx' ? 'ox' : 'oy'; s.media[key] = (s.media[key] || 0) + n; });
     if (tab === 'layers' && selLayer) return setScene((s) => { const l = (s.layers || []).find((x: any) => x.id === selLayer); if (l) l[k === 'dx' ? 'x' : 'y'] += n; });
     setEl_(el, { [k]: ((g?.els?.[el] as any)?.[k] || 0) + n });
   };
@@ -208,6 +219,10 @@ export default function VideoEditor({ params }: { params: { id: string } }) {
     return () => window.removeEventListener('keydown', fn);
   });
 
+  const bgZoom = (dir: number) => {
+    if (!design.scenes[sel]?.media?.url) return;
+    change((d) => { const m = d.scenes[sel].media; m.scale = Math.round(Math.max(1, Math.min(3, (m.scale || 1) + dir * 0.05)) * 100) / 100; });
+  };
   /** 장면 순서 옮기기 — 미리보기·렌더가 이 순서를 따르고, 저장하면 다음 대사의 기본 순서로도 씀 */
   const moveScene = (from: number, to: number) => {
     if (to < 0 || to >= design.scenes.length || from === to) return;
@@ -298,13 +313,19 @@ export default function VideoEditor({ params }: { params: { id: string } }) {
 
         {/* 미리보기 */}
         <div>
-          <Preview handle={pv} props={props} drag={drag} onMove={onMove} onFrame={onFrame} />
+          <Preview handle={pv} props={props} drag={drag} onMove={onMove} onFrame={onFrame}
+            onWheelZoom={dragBg ? bgZoom : undefined} hint={dragBg ? '끌어서 배경 영상 위치 이동 · 휠로 확대/축소' : undefined} />
           <div className="row" style={{ justifyContent: 'center', marginTop: 8 }}>
             <label className="row" style={{ gap: 4 }}><input type="checkbox" checked={drag} onChange={(e) => setDrag(e.target.checked)} /> 화면에서 끌어서 이동</label>
-            <select value={el} onChange={(e) => { setEl(e.target.value as ElKey); setTab('el'); }}>
+            <select value={dragBg ? '__bg' : el} onChange={(e) => { if (e.target.value === '__bg') { setDragBg(true); setDrag(true); return; } setDragBg(false); setEl(e.target.value as ElKey); setTab('el'); }}>
+              {g?.media?.url && <option value="__bg">🎬 배경 영상</option>}
               {elsOf(g, news).map((k) => <option key={k} value={k}>{EL_LABEL[k]}</option>)}
             </select>
-            <span className="mute">{drag ? '방향키 1px · Shift+방향키 10px' : '체크하면 선택한 요소를 마우스로 옮깁니다'}</span>
+            <span className="mute">{dragBg ? '끌어서 위치 · 휠로 확대 · 방향키 1px(Shift 10px)' : drag ? '방향키 1px · Shift+방향키 10px' : '체크하면 선택한 요소를 마우스로 옮깁니다'}</span>
+            {dragBg && g?.media?.url && <>
+              <span className="row" style={{ gap: 4, fontSize: 12 }}>확대 <input type="range" min={1} max={3} step={0.05} value={g.media.scale || 1} onChange={(e) => change((d) => { d.scenes[sel].media.scale = Number(e.target.value); })} style={{ width: 90 }} /> {Math.round((g.media.scale || 1) * 100)}%</span>
+              <button onClick={() => change((d) => { const m = d.scenes[sel].media; delete m.ox; delete m.oy; delete m.scale; })}>위치 초기화</button>
+            </>}
           </div>
           {narr !== (sc?.narration || '') && <p className="mute" style={{ textAlign: 'center' }}>🔊 이 장면 대사를 바꿨습니다 — 미리보기는 예상 길이, 다시 렌더할 때 새 목소리로 만듭니다.</p>}
         </div>

@@ -113,6 +113,8 @@ export type SceneProps = {
     area?: 'below' | 'full'; // 배경 자리: 채널 띠 아래(기본) · 슬라이드 전체
     bright?: number;    // 영상 밝기 0.3~1.3 (1 = 원본)
     motion?: boolean;   // 천천히 확대 (기본 켬 · contain 이면 기본 끔)
+    ox?: number; oy?: number; // 위치 옮김 (1080 기준 px · 편집기 미리보기에서 끌어서)
+    scale?: number;     // 확대 1~3 (끌어서 옮길 여유)
     speak?: boolean;    // Flow AI 아나운서 — 영상 속 목소리로 이 장면을 말함 (TTS 생략 · 장면 길이 = 영상 길이)
     flow?: { mode: string; prompt: string; status: 'queued' | 'done' | 'error'; model?: string; error?: string; at?: string; firstFrame?: boolean };
   };

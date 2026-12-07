@@ -17,10 +17,11 @@ export default function MediaField({ contentId, media, layout, set, canUpload, f
   const [list, setList] = useState<Asset[]>([]);
   const [tab, setTab] = useState<'' | 'here' | 'lib' | 'flow'>(media?.flow && !media?.url ? 'flow' : '');
   const [prog, setProg] = useState('');
+  const [dim, setDim] = useState<{ w: number; h: number } | null>(null);
   useEffect(() => { listAssets(contentId).then((x) => setList(Array.isArray(x) ? x : [])).catch(() => {}); }, [contentId]);
   const isVid = (u: string, k?: string) => (k ? k === 'video' : /\.(mp4|mov|webm|m4v)/i.test(u));
   const pick = (a: { url: string; kind: string; duration?: number | null }) => {
-    set({ ...(media?.url ? { fit: media.fit, area: media.area, bright: media.bright, dim: media.dim, pos: media.pos } : { fit: 'contain' }), url: a.url, kind: a.kind, duration: a.duration || undefined, label: media?.label ?? '자료화면' });
+    set({ ...(media?.url ? { fit: media.fit, area: media.area, bright: media.bright, dim: media.dim, pos: media.pos } : { fit: layout === 'footage' ? 'contain' : 'cover' }), url: a.url, kind: a.kind, duration: a.duration || undefined, label: media?.label ?? '자료화면' });
     setTab('');
   };
   const cur = media?.url ? list.find((a) => a.url === media.url) : null;
@@ -45,7 +46,7 @@ export default function MediaField({ contentId, media, layout, set, canUpload, f
       {media?.url && (
         <div className="mf-cur">
           <div className={`mf-prev ${fit}`}>
-            {video ? <video src={`${media.url}#t=${media.start || 0.5}`} muted playsInline preload="metadata" style={{ filter: `brightness(${media.bright ?? 1})`, objectFit: fit, objectPosition: media.pos || 'center' }} />
+            {video ? <video src={`${media.url}#t=${media.start || 0.5}`} onLoadedMetadata={(e) => setDim({ w: e.currentTarget.videoWidth, h: e.currentTarget.videoHeight })} muted playsInline preload="metadata" style={{ filter: `brightness(${media.bright ?? 1})`, objectFit: fit, objectPosition: media.pos || 'center' }} />
               : <img src={media.url} alt="" style={{ filter: `brightness(${media.bright ?? 1})`, objectFit: fit, objectPosition: media.pos || 'center' }} />}
             {bg && (media.dim ?? 0.7) > 0 && <div className="mf-dim" style={{ opacity: media.dim ?? 0.7 }} />}
           </div>
@@ -63,6 +64,14 @@ export default function MediaField({ contentId, media, layout, set, canUpload, f
                 <Seg value={media.pos || 'center'} options={[['top', '위'], ['center', '가운데'], ['bottom', '아래']]} onChange={(v) => set({ ...media, pos: v === 'center' ? undefined : v })} />
               </Field>
             )}
+            <div className="row" style={{ gap: 8, flexWrap: 'wrap', fontSize: 12 }}>
+              <Range label="확대" v={Math.round((media.scale || 1) * 100)} min={100} max={300} unit="%" onChange={(x) => set({ ...media, scale: x === 100 ? undefined : x / 100 })} />
+            </div>
+            <div className="row" style={{ gap: 8, fontSize: 12 }}>
+              <span className="mute">위치 {media.ox || media.oy ? `가로 ${media.ox || 0} · 세로 ${media.oy || 0}` : '가운데'} — 미리보기 아래 「화면에서 끌어서 이동 › 🎬 배경 영상」으로 마우스로 옮기기</span>
+              {(media.ox || media.oy || media.scale) && <button onClick={() => { const m = { ...media }; delete m.ox; delete m.oy; delete m.scale; set(m); }}>위치 초기화</button>}
+            </div>
+            {dim && <span className="mute" style={{ fontSize: 11 }}>원본 {dim.w}×{dim.h}{dim.w > dim.h ? ' (가로 영상 — 꽉 채우면 양옆이 잘림 · 끌어서 보일 부분 고르기)' : ''}</span>}
             <Range label="영상 밝기" v={Math.round((media.bright ?? 1) * 100)} min={30} max={130} unit="%" onChange={(x) => set({ ...media, bright: x === 100 ? undefined : x / 100 })} />
             {bg && <Range label="글자 뒤 어둡게" v={Math.round((media.dim ?? 0.7) * 100)} min={0} max={100} unit="%" onChange={(x) => set({ ...media, dim: x / 100 })} hint="글자가 잘 안 보이면 올리세요" />}
             {video && <Range label={media.speak ? '아나운서 목소리' : '영상 소리'} v={Math.round((media.volume || 0) * 100)} min={0} max={100} unit="%" onChange={(x) => set({ ...media, volume: x ? x / 100 : undefined })} hint={media.speak ? '이 장면은 AI 목소리 대신 영상 소리를 씀' : '0 = 무음 · 대사(AI 목소리)와 함께 나오므로 10~30% 권장'} />}
