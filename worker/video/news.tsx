@@ -16,27 +16,49 @@ const t0 = (f: number, fps: number) => f / fps;
 
 const isVideo = (m: NonNullable<SceneProps['media']>) => m.kind ? m.kind === 'video' : /\.(mp4|mov|webm|m4v)(\?|#|$)/i.test(m.url);
 
-/** 자료 영상·이미지 한 장 (영상은 기본 무음 — 내레이션이 우선) */
-export const MediaEl: React.FC<{ m: NonNullable<SceneProps['media']>; style?: React.CSSProperties }> = ({ m, style }) => {
-  const st: React.CSSProperties = { width: '100%', height: '100%', objectFit: m.fit || 'cover', objectPosition: m.pos || 'center', display: 'block', ...style };
+/** 자료 영상·이미지 한 장 (영상은 기본 무음 — 내레이션이 우선 · volume 0~1 로 섞음) */
+export const MediaEl: React.FC<{ m: NonNullable<SceneProps['media']>; style?: React.CSSProperties; fit?: 'cover' | 'contain'; mute?: boolean }> = ({ m, style, fit, mute }) => {
+  const b = m.bright ?? 1;
+  const st: React.CSSProperties = { width: '100%', height: '100%', objectFit: fit || m.fit || 'cover', objectPosition: m.pos || 'center', display: 'block', ...(b !== 1 ? { filter: `brightness(${b})` } : {}), ...style };
   if (isVideo(m)) {
-    return <OffthreadVideo src={m.url} startFrom={Math.max(0, Math.round((m.start || 0) * 30))} muted={!m.volume} volume={m.volume || 0} style={st} />;
+    const vol = mute ? 0 : Math.max(0, Math.min(1, m.volume || 0));
+    return <OffthreadVideo src={m.url} startFrom={Math.max(0, Math.round((m.start || 0) * 30))} muted={!vol} volume={vol} style={st} />;
   }
   return <Img src={m.url} style={st} />;
 };
 
-/** 배경 자료화면 — footage 가 아닌 레이아웃에 media 를 넣으면 위쪽 채널 띠 아래 전체에 어둡게 깔고 천천히 확대 */
+/**
+ * 자료를 틀에 맞춰 그림
+ *  cover    틀을 꽉 채움 (넘치는 부분 잘림 · pos 로 위/가운데/아래 기준)
+ *  contain  원본 비율 그대로 전부 보임 + 남는 자리는 같은 영상을 흐리게 깔아 채움 (검은 띠 없음)
+ */
+export const FitMedia: React.FC<{ m: NonNullable<SceneProps['media']>; zoom?: number }> = ({ m, zoom = 1 }) => {
+  if ((m.fit || 'cover') === 'contain') {
+    return (
+      <>
+        <div style={{ position: 'absolute', inset: '-6%', filter: 'blur(28px) saturate(1.1)', opacity: 0.85 }}><MediaEl m={m} fit="cover" mute /></div>
+        <div style={{ position: 'absolute', inset: 0, transform: `scale(${zoom})` }}><MediaEl m={m} fit="contain" /></div>
+      </>
+    );
+  }
+  return <div style={{ position: 'absolute', inset: 0, transform: `scale(${zoom})` }}><MediaEl m={m} /></div>;
+};
+
+/** 배경 자료화면 — footage 가 아닌 레이아웃에 media 를 넣으면 채널 띠 아래(또는 슬라이드 전체)에 깔고 천천히 확대 */
 export const SceneMediaBg: React.FC<{ s: SceneProps; p: ShortProps; len: number; k: number; W: number; H: number }> = ({ s, p, len, k, W, H }) => {
   const f = useCurrentFrame();
   if (!s.media?.url || s.layout === 'footage') return null;
-  const top = (p.chrome?.ticker ? 300 : 260) * (H / 1920);
-  const zoom = interpolate(f, [0, len], [1.04, 1.12]);
-  const dim = s.media.dim ?? 0.7;
+  const m = s.media;
+  const full = m.area === 'full';
+  const top = full ? 0 : (p.chrome?.ticker ? 300 : 260) * (H / 1920);
+  const motion = m.motion ?? (m.fit !== 'contain');
+  const zoom = motion ? interpolate(f, [0, len], [1.04, 1.12]) : 1;
+  const dim = m.dim ?? 0.7;
   return (
-    <div style={{ position: 'absolute', left: 0, right: 0, top, bottom: 0, overflow: 'hidden' }}>
-      <div style={{ position: 'absolute', inset: 0, transform: `scale(${zoom})` }}><MediaEl m={s.media} /></div>
-      <div style={{ position: 'absolute', inset: 0, background: `linear-gradient(180deg, ${alpha(p.theme.bg, dim * 0.85)} 0%, ${alpha(p.theme.bg, dim)} 45%, ${alpha(p.theme.bg, Math.min(1, dim + 0.25))} 100%)` }} />
-      {s.media.label && <div style={{ position: 'absolute', right: 72 * k, top: 30 * k, fontSize: 26 * k, color: 'rgba(255,255,255,.75)', fontFamily: font(p.fonts.body), fontWeight: 600, letterSpacing: '0.04em' }}>{s.media.label}</div>}
+    <div style={{ position: 'absolute', left: 0, right: 0, top, bottom: 0, overflow: 'hidden', background: '#000' }}>
+      <FitMedia m={m} zoom={zoom} />
+      {dim > 0 && <div style={{ position: 'absolute', inset: 0, background: `linear-gradient(180deg, ${alpha(p.theme.bg, dim * 0.85)} 0%, ${alpha(p.theme.bg, dim)} 45%, ${alpha(p.theme.bg, Math.min(1, dim + 0.25))} 100%)` }} />}
+      {m.label && <div style={{ position: 'absolute', right: 72 * k, top: (full ? 300 : 30) * k, fontSize: 26 * k, color: 'rgba(255,255,255,.75)', fontFamily: font(p.fonts.body), fontWeight: 600, letterSpacing: '0.04em' }}>{m.label}</div>}
     </div>
   );
 };
@@ -333,7 +355,7 @@ export const NewsScene: React.FC<{ s: SceneProps; p: ShortProps; len: number; k:
       <>
         <Kicker />
         <div style={{ position: 'relative', width: '100%', aspectRatio: '16 / 10', background: '#000', overflow: 'hidden', borderRadius: 4 * k, boxShadow: `0 ${20 * k}px ${50 * k}px rgba(0,0,0,.45)`, clipPath: `inset(0 ${(1 - e) * 100}% 0 0)`, border: `${2 * k}px solid ${th.line}` }}>
-          {m?.url ? <div style={{ position: 'absolute', inset: 0, transform: `scale(${interpolate(t, [0, len / fps], [1.0, 1.06])})` }}><MediaEl m={m} /></div>
+          {m?.url ? <div style={{ position: 'absolute', inset: 0 }}><FitMedia m={m} zoom={(m.motion ?? (m.fit !== 'contain')) ? interpolate(t, [0, len / fps], [1.0, 1.06]) : 1} /></div>
             : <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', color: th.sub, fontSize: 34 * k, fontFamily: font(BF) }}>자료 영상을 넣으세요 (편집기 → 장면 → 자료)</div>}
           <span style={{ position: 'absolute', left: 24 * k, top: 24 * k, background: alpha('#000000', 0.6), color: '#fff', fontFamily: font(BF), fontWeight: 700, fontSize: 26 * k, padding: `${6 * k}px ${14 * k}px`, letterSpacing: '0.04em' }}>{m?.label || '자료화면'}</span>
         </div>

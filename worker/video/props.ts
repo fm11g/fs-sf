@@ -22,6 +22,9 @@ export const captionsOf = (sc: any, g: any) => (Array.isArray(g?.captions) && g.
 /** 음성 길이 추정 (TTS 전 미리보기용): 공백 제외 초당 약 5.8자 */
 export const estimateSec = (text: string) => Math.max(1.6, (text || '').replace(/\s/g, '').length / 5.8 + 0.25);
 
+/** Flow 아나운서 장면이면 영상 길이(초), 아니면 null */
+export const speakSec = (g: any): number | null => (g?.media?.speak && g.media.url ? Math.max(1, Number(g.media.duration) || 8) : null);
+
 export function buildProps(c: any, o: { brand: string; dateLabel: string; audio?: { id: string; url: string; duration: number }[]; bgmUrl?: string | null; bgmVolume?: number | null; outro?: Outro | null }): ShortProps {
   const d = c.design || {};
   // 장면 순서: 편집기에서 옮긴 순서(design.scene_order)가 있으면 그 순서, 없으면 대사 순서. 목소리·자막은 id 로 따라감
@@ -41,7 +44,8 @@ export function buildProps(c: any, o: { brand: string; dateLabel: string; audio?
     const { captions: _c, narration: _n, hold: _h, removed: _r, _sub: _s, ...rest } = g;
     return {
       ...rest, id: sc.id, narration, captions: captionsOf(sc, g),
-      audioUrl: a?.url || '', durationSec: Math.max(0.8, (a ? a.duration : estimateSec(narration)) + hold),
+      // Flow AI 아나운서 장면: 영상 속 목소리를 쓰므로 길이 = 영상 길이
+      audioUrl: a?.url || '', durationSec: Math.max(0.8, (a ? a.duration : speakSec(g) ?? estimateSec(narration)) + hold),
     } as SceneProps;
   });
   // 템플릿: 저장된 디자인에 없으면 예전 디자인(classic) — 새 디자인은 디자인 단계가 'news' 로 만듦

@@ -72,6 +72,10 @@ export type Settings = {
   image_model_gemini?: string;
   image_quality?: 'low' | 'medium' | 'high'; // GPT Image 품질
   image_style?: string;           // 모든 그림에 덧붙일 스타일 (영문 권장)
+  post_images?: number;          // 정보글 문단 이미지 개수 (0~8 · 기본 3)
+  post_images_mode?: 'ai' | 'stills'; // 문단 AI 이미지 · 렌더 정지 화면
+  flow_backend?: 'omni' | 'veo'; flow_model?: string; flow_resolution?: string; flow_auto?: 'off' | 'hook' | 'broll'; flow_auto_max?: number;
+  flow_anchor_image?: string; flow_anchor_look?: string; flow_voice?: string; flow_style?: string;
   /** 관리자 상단 바깥 링크 — 비우면 기본값 (정보글 사이트 = 홈페이지 첫 화면, 오늘의 랜딩 = 홈페이지 이벤트 목록 events.html) */
   site_links?: { info?: string; landings?: string };  // 공고 변경 확인: 하루에 다시 확인할 공고 수 (0 = 끔, 기본 3)
 };

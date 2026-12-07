@@ -8,7 +8,8 @@ import { logUsage } from './usage.js';
 import { tts } from './tts.js';
 import crypto from 'node:crypto';
 import { ttsChain, TTS_PROVIDERS, type TtsProvider } from '../video/tts-core.js';
-import { buildProps, narrationOf } from '../video/props.js';
+import { buildProps, narrationOf, speakSec } from '../video/props.js';
+import { fillFlow } from './flow.js';
 import { outroSec, sceneStarts } from '../video/common.js';
 import { getCurrent, Progress, setCurrent } from './progress.js';
 import { Watchdog } from './watchdog.js';
@@ -49,6 +50,9 @@ async function renderInner(contentId: string, s0: any, wd: Watchdog) {
   const dScenes: any[] = c.design?.scenes || [];
   pr.set({ scenes: c.script.scenes.map((sc: any) => { const g = dScenes.find((x: any) => x.id === sc.id) || {}; return { id: sc.id, layout: g.layout, headline: String(g.headline || sc.captions?.[0] || '').replace(/\n/g, ' ').slice(0, 40), voice: 'wait' }; }) });
 
+  // 0) Flow 영상: 예약된 장면 · 자동 자료화면 생성 (없으면 건너뜀)
+  await fillFlow(c, s, pr, () => wd.guard());
+
   // 1) AI 목소리: 장면별 TTS → 실제 길이로 타이밍 확정
   await log(contentId, 'voice', 'running');
   const n = c.script.scenes.length;
@@ -65,6 +69,14 @@ async function renderInner(contentId: string, s0: any, wd: Watchdog) {
     const text = narrationOf(sc, g);
     wd.guard();
     const row = pr.p.scenes?.[i];
+    // Flow AI 아나운서 장면: 영상 속 목소리로 말하므로 TTS 생략 (길이 = 영상 길이)
+    const sp = speakSec(g);
+    if (sp != null) {
+      audio.push({ id: sc.id, url: '', duration: Number(sp.toFixed(2)), text });
+      if (row) Object.assign(row, { voice: 'done', sec: sp });
+      pr.log(`장면 ${i + 1} ${sc.id} — Flow 아나운서 영상 목소리 사용 (${sp.toFixed(1)}초)`, 'voice');
+      continue;
+    }
     if (row) row.voice = 'running';
     pr.step('voice', (i / n) * 100, `장면 ${i + 1}/${n} 읽는 중 — "${text.slice(0, 24)}${text.length > 24 ? '…' : ''}"`);
     const tt = Date.now();
@@ -181,7 +193,7 @@ async function renderInner(contentId: string, s0: any, wd: Watchdog) {
   await pr.done('upload');
   await pr.begin('check');
   await db.from('contents').update({
-    status: 'rendered', video_url: videoUrl, thumbnail_url: images[0]?.url ?? null, images, audio: { scenes: audio, bgmUrl, totalSec },
+    status: 'rendered', video_url: videoUrl, thumbnail_url: c.design?.thumb?.url || images[0]?.url || null, images, // 작업대에서 고른 썸네일이 있으면 그대로 audio: { scenes: audio, bgmUrl, totalSec },
   }).eq('id', contentId);
   // 규칙 검사 + 결정 방식 적용 (영상 내용은 사람이 확인하는 것이 기본)
   const checks = [

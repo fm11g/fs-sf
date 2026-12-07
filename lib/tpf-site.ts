@@ -15,6 +15,7 @@ import { sbAdmin } from './supabase/server';
 import { hydrateEnv } from './secrets';
 import { profileLink, shortLink, trackCode, trackedLink } from './track';
 import { pickPostImage } from './image-gen';
+import { postImagesFor } from './post-images';
 import { slugsOf } from './site-slug';
 import { SiteError } from './site-errors';
 import { isoKst, parseDeadline } from './deadline';
@@ -98,12 +99,13 @@ async function igPermalink(mediaId: string) {
 }
 
 /** 정보글 → 홈페이지 관리자에 보내는 내용 (발행 · 미리보기 공용 — 미리보기가 실제 발행과 똑같이 보이게) */
-export function postBody(c: any, code: string, category: string | null, photo: any, s?: Partial<Settings>) {
+export function postBody(c: any, code: string, category: string | null, photo: any, s?: Partial<Settings>, inline?: { markdown: string; images: { url: string; alt?: string }[] }) {
   const p = c.post;
   return {
     code, ...(s ? (() => { const sl = slugsOf(c, s); return { slug: sl.post, numbered: sl.numbered && !sl.post }; })() : { slug: null }), // 세부 주소 → /{slug}.html · numbered → 관리자가 info-번호
     title: p.title, description: p.meta_description, keywords: p.keywords || [],
-    markdown: p.body_markdown, faq: p.faq || [], images: c.images || [],
+    // 문단 이미지(AI)가 있으면 본문에 끼운 마크다운 · 없으면 IMAGE_1~4 자리에 렌더 정지 화면
+    markdown: inline?.markdown ?? p.body_markdown, faq: p.faq || [], images: inline ? inline.images : c.images || [],
     youtubeId: c.youtube_id || null,
     photoUrl: photo?.url || null, photoCredit: photo?.credit || null, // 없으면 홈페이지가 브랜드 카드로
     category,
@@ -123,18 +125,20 @@ export async function previewPost(contentId: string, o: { noGenerate?: boolean }
   const category = p.category || c.research?.topic_category || null;
   // 대표 이미지: AI 생성(한 번 만들면 기억 → 발행 때 같은 그림) · 설정에 따라 무료 사진 / 브랜드 카드
   const { photo, note } = await pickPostImage(c, s, { generate: !o.noGenerate }).catch((e) => ({ photo: null, note: e.message as string }));
-  const r = await call(s, '/api/integration/preview', { method: 'POST', body: postBody(c, code, category, photo, s) });
+  const inline = await postImagesFor(c, s, { generate: !o.noGenerate });
+  const r = await call(s, '/api/integration/preview', { method: 'POST', body: postBody(c, code, category, photo, s, inline) });
   const { data: fresh } = await db.from('contents').select('post').eq('id', contentId).single();
   const ai = fresh?.post?.ai_image || null;
   return {
     html: r.html as string, thumb: (r.thumb as string) || null, category: r.category || category,
     photo: photo ? { source: photo.credit?.source, name: photo.credit?.name, url: photo.url } : null,
     ai: ai ? { url: ai.url, provider: ai.provider, model: ai.model, at: ai.at } : null,
-    image_prompt: fresh?.post?.image_prompt || '', note: note || null,
+    image_prompt: fresh?.post?.image_prompt || '', note: [note, inline.note].filter(Boolean).join(' · ') || null,
+    inline_images: fresh?.post?.inline_images || [],
   };
 }
 
-export const postHash = (p: any, slug?: string | null) => createHash('sha1').update(`${slug || ''}\n${p?.title || ''}\n${p?.body_markdown || ''}\n${JSON.stringify(p?.faq || [])}`).digest('hex').slice(0, 12);
+export const postHash = (p: any, slug?: string | null) => createHash('sha1').update(`${slug || ''}\n${p?.title || ''}\n${p?.body_markdown || ''}\n${JSON.stringify(p?.faq || [])}${(p?.inline_images || []).length ? `\n${(p.inline_images as any[]).map((x) => x.url).join(',')}` : ''}`).digest('hex').slice(0, 12);
 
 /** 정보글 발행 (같은 코드면 홈페이지가 기존 글을 유지 · force 면 다시 씀) */
 export async function publishPost(contentId: string, o: { force?: boolean; sync?: boolean } = {}) {
@@ -149,10 +153,12 @@ export async function publishPost(contentId: string, o: { force?: boolean; sync?
   // 대표 이미지: 미리보기에서 만든 AI 그림 재사용 → 없으면 지금 생성 → 실패 시 무료 사진 → 브랜드 카드
   const category = p.category || c.research?.topic_category || null;
   // 공장에서 정보글을 다시 만들었거나 고쳤으면(내용 지문이 다르면) sync 모드에서 홈페이지 글도 갱신 — 같으면 관리자 수정분 보호
-  const hash = postHash(p, slugsOf(c, s).post);
+  // 문단 이미지: 새로 발행하거나 강제로 다시 쓸 때만 생성 (이미 있는 글을 건너뛸 땐 있는 그림만)
+  const inline = await postImagesFor(c, s, { generate: !c.site_post?.id || !!o.force });
+  const hash = postHash({ ...p, inline_images: inline.inline }, slugsOf(c, s).post);
   const force = !!o.force || (!!o.sync && !!c.site_post?.id && !!c.site_post?.hash && c.site_post.hash !== hash);
   const photo = c.site_post?.id && !force ? null : (await pickPostImage(c, s).catch(() => ({ photo: null }))).photo;
-  const r = await call(s, '/api/integration/posts', { method: 'POST', body: { ...postBody(c, code, category, photo, s), force } });
+  const r = await call(s, '/api/integration/posts', { method: 'POST', body: { ...postBody(c, code, category, photo, s, inline), force } });
   const site_post = { id: r.id, slug: r.slug, url: r.url, commit: r.commit?.url ?? r.commit ?? null, at: new Date().toISOString(), photo: photo ? { id: photo.id, source: photo.credit.source } : c.site_post?.photo ?? null, skipped: !!r.skipped, hash: r.skipped ? c.site_post?.hash ?? hash : hash, updated: !!r.updated };
   await db.from('contents').update({ site_post }).eq('id', contentId);
   return site_post;

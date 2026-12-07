@@ -117,11 +117,30 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     await db.from('landing_variants').update({ values: body.landing_values }).eq('content_id', params.id);
     edited.push('landing');
   }
-  const patch = Object.fromEntries(Object.entries(body).filter(([k]) => OUTPUT_FIELDS.includes(k) || OTHER.includes(k)));
+  const patch: Record<string, any> = Object.fromEntries(Object.entries(body).filter(([k]) => OUTPUT_FIELDS.includes(k) || OTHER.includes(k)));
+  // 대사에서 장면을 빼거나 더하면 영상 편집기(디자인) 장면 목록도 맞춤 — 뺀 장면은 지우고, 새 장면은 기본 카드로
+  if (body.script?.scenes && !body.design) {
+    const { data: cur } = await db.from('contents').select('design').eq('id', params.id).single();
+    const d: any = cur?.design;
+    if (d?.scenes) {
+      const ids: string[] = body.script.scenes.map((x: any) => x.id);
+      const ROLE: Record<string, string> = { breaking: 'breaking', stat: 'stat', points: 'list', compare: 'compare', quote: 'quote', document: 'document', timeline: 'timeline', apply: 'cta', article: 'headline', footage: 'footage' };
+      const had = new Set(d.scenes.map((x: any) => x.id));
+      const changed = d.scenes.some((x: any) => !ids.includes(x.id)) || ids.some((id) => !had.has(id));
+      if (changed) {
+        const scenes = ids.map((id) => d.scenes.find((x: any) => x.id === id) || (() => {
+          const sc = body.script.scenes.find((x: any) => x.id === id) || {};
+          return { id, layout: ROLE[sc.role] || 'quote', motion: 'pop', headline: sc.on_screen?.headline || sc.captions?.[0] || '', ...(sc.on_screen?.kicker ? { kicker: sc.on_screen.kicker } : {}) };
+        })());
+        const scene_order = Array.isArray(d.scene_order) ? [...d.scene_order.filter((x: string) => ids.includes(x)), ...ids.filter((x) => !d.scene_order.includes(x))] : d.scene_order;
+        patch.design = { ...d, scenes, ...(scene_order ? { scene_order } : {}) };
+      }
+    }
+  }
   if (Object.keys(patch).length) {
     const { error } = await db.from('contents').update(patch).eq('id', params.id);
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-    for (const k of Object.keys(patch)) {
+    for (const k of Object.keys(patch).filter((k) => k in body)) {
       const d = STEP_DEFS.find((x) => x.field === k);
       if (d && OUTPUT_FIELDS.includes(k)) edited.push(d.key);
     }

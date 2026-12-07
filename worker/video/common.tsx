@@ -107,7 +107,15 @@ export type SceneProps = {
   kicker?: string /* 제목 위 작은 머리말: 기관·분류 */; tag?: string /* 속보·단독·공고 등 */; source?: string /* 출처 표기 */;
   layers?: Layer[]; hideLayout?: boolean /* 레이아웃 없이 레이어만 */;
   /** 장면 자료(영상·이미지) — footage 레이아웃은 화면 안 틀에, 그 외 레이아웃은 배경으로 (어둡게) */
-  media?: { url: string; kind?: 'video' | 'image'; fit?: 'cover' | 'contain'; start?: number; label?: string; volume?: number; dim?: number; pos?: string };
+  media?: {
+    url: string; kind?: 'video' | 'image'; fit?: 'cover' | 'contain'; start?: number; label?: string; volume?: number; dim?: number; pos?: string;
+    duration?: number;  // 영상 길이(초)
+    area?: 'below' | 'full'; // 배경 자리: 채널 띠 아래(기본) · 슬라이드 전체
+    bright?: number;    // 영상 밝기 0.3~1.3 (1 = 원본)
+    motion?: boolean;   // 천천히 확대 (기본 켬 · contain 이면 기본 끔)
+    speak?: boolean;    // Flow AI 아나운서 — 영상 속 목소리로 이 장면을 말함 (TTS 생략 · 장면 길이 = 영상 길이)
+    flow?: { mode: string; prompt: string; status: 'queued' | 'done' | 'error'; model?: string; error?: string; at?: string; firstFrame?: boolean };
+  };
   narration: string; captions: string[]; audioUrl: string; durationSec: number;
   els?: Partial<Record<ElKey, ElStyle>>;
   bg?: { bg?: string; bg2?: string };

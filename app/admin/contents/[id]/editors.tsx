@@ -1,5 +1,5 @@
 'use client';
-import { beatOf } from '@/lib/motion-guide';
+import { beatOf, beatsFor } from '@/lib/motion-guide';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { caseValues, casePositions, isCaseKey } from '@/lib/cases';
@@ -50,21 +50,84 @@ export function Sources({ r }: { r: any }) {
 }
 
 export function ScriptEditor({ c, onSave }: { c: Content; onSave: (v: any) => void }) {
-  const [scenes, setScenes] = useState(c.script?.scenes || []);
-  useEffect(() => setScenes(c.script?.scenes || []), [c.script]);
-  const total = scenes.reduce((n, s) => n + charsNoSpace(s.narration), 0);
+  const [scenes, setScenes] = useState<any[]>(c.script?.scenes || []);
+  const [dropped, setDropped] = useState<string[]>((c.script as any)?.dropped || []);
+  const [added, setAdded] = useState<boolean>(!!(c.script as any)?.added);
+  const [addAt, setAddAt] = useState<number | null>(null);
+  useEffect(() => { setScenes(c.script?.scenes || []); setDropped((c.script as any)?.dropped || []); setAdded(!!(c.script as any)?.added); }, [c.script]);
+  const total = scenes.reduce((n, s) => n + charsNoSpace(s.narration || ''), 0);
+  const r = dropped.length || added ? Math.max(0.3, scenes.length / 9) : 1;
+  const [lo, hi] = [Math.round(220 * r), Math.round(280 * r)];
   const upd = (i: number, k: 'narration' | 'captions', v: string) =>
     setScenes(scenes.map((s, j) => (j === i ? { ...s, [k]: k === 'captions' ? v.split('\n') : v } : s)));
+  const label = (s: any) => `${s.id}${s.beat ? ` · ${beatOf(s.beat)?.label || s.beat}` : ''}`;
+  const remove = (i: number) => {
+    const s = scenes[i];
+    if (scenes.length <= 2) return alert('장면은 2개 이상 있어야 합니다');
+    if (!confirm(`${label(s)} 장면을 대사에서 뺄까요?\n저장하면 영상 편집기 장면 목록에서도 빠집니다.`)) return;
+    setScenes(scenes.filter((_, j) => j !== i));
+    if (s.beat && !dropped.includes(s.beat)) setDropped([...dropped, s.beat]);
+  };
+  const move = (i: number, d: number) => {
+    const j = i + d; if (j < 0 || j >= scenes.length) return;
+    const next = [...scenes]; [next[i], next[j]] = [next[j], next[i]]; setScenes(next);
+  };
+  const add = (at: number, beat: string) => {
+    const used = new Set(scenes.map((x) => x.id));
+    let n = scenes.length + 1; while (used.has(`s${n}`)) n++;
+    const b = beatOf(beat);
+    const sc: any = { id: `s${n}`, narration: '', captions: [''], ...(b ? { beat: b.key, role: b.role } : { role: 'article' }) };
+    const next = [...scenes]; next.splice(at, 0, sc); setScenes(next);
+    if (b) setDropped(dropped.filter((k) => k !== b.key)); else setAdded(true);
+    setAddAt(null);
+  };
+  const beats = beatsFor((c as any).content_kind);
+  const AddRow = ({ at }: { at: number }) => addAt === at ? (
+    <div className="sc-add-pick">
+      <span className="mute">어떤 장면?</span>
+      {beats.filter((b) => !scenes.some((x) => x.beat === b.key)).map((b) => <button key={b.key} onClick={() => add(at, b.key)}>{b.label}</button>)}
+      <button onClick={() => add(at, '')}>자유 장면</button>
+      <button onClick={() => setAddAt(null)}>취소</button>
+    </div>
+  ) : <button className="sc-add" onClick={() => setAddAt(at)}>＋ 여기에 장면 추가</button>;
+
   return (
-    <div className="card">
-      <p>내레이션 총 <b className={total > 290 || total < 210 ? 'over' : ''}>{total}자</b> (공백 제외 · 9장면 권장 220~280자 ≈ 40~46초)</p>
+    <div className="card script-ed">
+      <p>내레이션 총 <b className={total > hi + 10 || total < lo - 10 ? 'over' : ''}>{total}자</b> (공백 제외 · {scenes.length}장면 권장 {lo}~{hi}자 ≈ {Math.round(total / 6)}초)
+        {dropped.length > 0 && <span className="mute"> · 뺀 장면: {dropped.map((k) => beatOf(k)?.label || k).join(', ')}</span>}</p>
+      <AddRow at={0} />
       {scenes.map((s, i) => (
-        <div key={s.id} className="grid2" style={{ marginBottom: 12 }}>
-          <label>{s.id}{(s as any).beat ? ` · ${beatOf((s as any).beat)?.label || (s as any).beat}` : ''} 내레이션 ({charsNoSpace(s.narration)}자)<textarea style={{ minHeight: 90, fontFamily: 'inherit', fontSize: 14 }} value={s.narration} onChange={(e) => upd(i, 'narration', e.target.value)} /></label>
-          <label>하단 자막 (한 줄 = 자막 1컷, 18자 이하)<textarea style={{ minHeight: 90, fontFamily: 'inherit', fontSize: 14 }} value={s.captions.join('\n')} onChange={(e) => upd(i, 'captions', e.target.value)} /></label>
+        <div key={s.id}>
+          <div className="sc-head">
+            <b>{i + 1}. {label(s)}</b>
+            <span className="row" style={{ gap: 4 }}>
+              <button title="위로" disabled={i === 0} onClick={() => move(i, -1)}>▲</button>
+              <button title="아래로" disabled={i === scenes.length - 1} onClick={() => move(i, 1)}>▼</button>
+              <button className="danger" title="이 장면 빼기" onClick={() => remove(i)}>✕ 장면 삭제</button>
+            </span>
+          </div>
+          <div className="grid2" style={{ marginBottom: 6 }}>
+            <label>내레이션 ({charsNoSpace(s.narration || '')}자)<textarea style={{ minHeight: 90, fontFamily: 'inherit', fontSize: 14 }} value={s.narration} placeholder="이 장면에서 읽을 대사" onChange={(e) => upd(i, 'narration', e.target.value)} /></label>
+            <label>하단 자막 (한 줄 = 자막 1컷, 18자 이하)<textarea style={{ minHeight: 90, fontFamily: 'inherit', fontSize: 14 }} value={(s.captions || []).join('\n')} onChange={(e) => upd(i, 'captions', e.target.value)} /></label>
+          </div>
+          <AddRow at={i + 1} />
         </div>
       ))}
-      <button className="pri" onClick={() => onSave({ total_chars: total, scenes })}>저장</button>
+      <button className="pri" onClick={() => {
+        const empty = scenes.find((s) => !String(s.narration || '').trim());
+        if (empty) return alert(`${label(empty)} 장면의 내레이션이 비어 있습니다`);
+        onSave({ ...(c.script || {}), total_chars: total, scenes, dropped, ...(added ? { added: true } : {}) });
+      }}>저장</button>
+      <p className="mute" style={{ fontSize: 12, marginTop: 6 }}>장면을 빼거나 더하면 영상 편집기 장면 목록도 같이 바뀝니다. 새 장면은 기본 카드로 들어가니 편집기에서 화면을 꾸미세요. 저장 후 AI 목소리 · 렌더를 다시 하면 반영됩니다.</p>
+      <style>{`
+        .script-ed .sc-head{display:flex;justify-content:space-between;align-items:center;margin:6px 0 4px;font-size:13px}
+        .script-ed .sc-head button{font-size:12px;padding:2px 8px}
+        .script-ed .sc-head .danger{color:#c62828;border-color:#f3c2c2}
+        .script-ed .sc-add{display:block;width:100%;border:1px dashed var(--line,#dde3ee);background:none;color:#64748b;font-size:12px;padding:4px;border-radius:6px;margin:4px 0 10px;cursor:pointer}
+        .script-ed .sc-add:hover{color:var(--pri,#2b6cdf);border-color:var(--pri,#2b6cdf)}
+        .script-ed .sc-add-pick{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:4px 0 10px;padding:6px;border:1px solid var(--line,#dde3ee);border-radius:6px}
+        .script-ed .sc-add-pick button{font-size:12px;padding:2px 8px}
+      `}</style>
     </div>
   );
 }

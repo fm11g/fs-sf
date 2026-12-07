@@ -10,6 +10,7 @@ import { DEFAULT_FONTS, buildProps, captionsOf, narrationOf } from '@/worker/vid
 import { sceneStarts, type ElKey, type ElStyle } from '@/worker/video/common';
 import { NEWS_LAYOUTS, NEWS_THEME } from '@/worker/video/news';
 import MediaField from './MediaField';
+import FlowBox from './FlowBox';
 import SceneForm, { TextIn, convertLayout } from './SceneForm';
 import { Color, Field, FontSelect, Seg, WeightSelect } from './controls';
 import CaptionPanel from './CaptionPanel';
@@ -116,6 +117,7 @@ export default function VideoEditor({ params }: { params: { id: string } }) {
   const undo = () => { if (!past.length) return; setFuture((f) => [design, ...f]); setDesign(past[past.length - 1]); setPast((p) => p.slice(0, -1)); };
   const redo = () => { if (!future.length) return; setPast((p) => [...p, design]); setDesign(future[0]); setFuture((f) => f.slice(1)); };
 
+  const [assetTick, setAssetTick] = useState(0);
   const g = design?.scenes?.[sel];
   const sc = c?.script?.scenes?.find((x: any) => x.id === g?.id) || c?.script?.scenes?.[sel]; // 장면을 옮겨도 대사는 id 로 짝지음
   const setScene = (fn: (s: any) => void) => change((d) => fn(d.scenes[sel]));
@@ -325,8 +327,10 @@ export default function VideoEditor({ params }: { params: { id: string } }) {
               {news ? (
                 <>
                   {g.layout === 'stat' && <label className="row" style={{ gap: 4 }}><input type="checkbox" checked={g.motion !== 'none'} onChange={(e) => setScene((s) => { s.motion = e.target.checked ? undefined : 'none'; })} /> 숫자 카운트업</label>}
-                  <MediaField contentId={params.id} media={g.media} layout={g.layout} canUpload={true}
-                    set={(m, lay) => setScene((s) => { if (m) s.media = m; else delete s.media; if (lay) s.layout = lay; })} />
+                  <MediaField key={`mf-${assetTick}-${g.id}`} contentId={params.id} media={g.media} layout={g.layout} canUpload={true}
+                    set={(m, lay) => setScene((s) => { if (m) s.media = m; else delete s.media; if (lay) s.layout = lay; })}
+                    flow={<FlowBox contentId={params.id} g={g} narration={narr} sceneIds={design.scenes.filter((x: any) => !x.removed).map((x: any) => x.id)}
+                      set={(fn) => setSceneId(g.id, fn)} onAsset={() => setAssetTick((n) => n + 1)} />} />
                 </>
               ) : (
                 <>

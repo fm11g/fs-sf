@@ -22,6 +22,8 @@ import { KINDS, KIND_LABEL } from '@/lib/content-kinds';
 import { CopyReview, LandingReview, PostReview, ReviewBar } from './Reviews';
 import StylePick from './StylePick';
 import VoiceBox from './VoiceBox';
+import ThumbBox from './ThumbBox';
+import PostImagesBox from './PostImagesBox';
 import { previewProps } from '@/lib/preview-props';
 const Frames = dynamic(() => import('./Frames'), { ssr: false, loading: () => <p className="mute">장면 화면 그리는 중…</p> });
 import { pickBrief } from '@/lib/research-picks';
@@ -387,6 +389,8 @@ export default function Workbench({ params }: { params: { id: string } }) {
               ) : <p className="mute">아직 렌더된 영상이 없습니다.</p>}
             </div>
           )}
+          {sel === 'post' && (c as any).post?.body_markdown && <PostImagesBox contentId={c.id} mayWork={mayWork} />}
+          {(sel === 'render' || sel === 'publish') && c.video_url && <ThumbBox c={c} mayWork={mayWork} onDone={load} />}
           {(['publish', 'copy', 'post', 'offer', 'landing'] as string[]).includes(sel) && <SiteBox c={c} onDone={load} />}
 
           <details className="card">

@@ -46,7 +46,7 @@ export function promptFor(c: any, s: Partial<Settings>, override?: string) {
   return `${scene}\n\n${BASE_STYLE}${extra ? `\n\nAdditional style: ${extra}` : ''}`;
 }
 
-type Gen = { buf: Buffer; mime: string; provider: ImageProvider; model: string };
+export type Gen = { buf: Buffer; mime: string; provider: ImageProvider; model: string };
 
 async function readErr(r: Response) {
   const t = await r.text().catch(() => '');
@@ -115,7 +115,7 @@ export async function generateImage(o: { prompt: string; provider: ImageProvider
 }
 
 /** media 버킷에 올리고 공개 주소 */
-async function upload(contentId: string, g: Gen) {
+export async function upload(contentId: string, g: Gen) {
   const ext = g.mime.includes('jpeg') || g.mime.includes('jpg') ? 'jpg' : g.mime.includes('webp') ? 'webp' : 'png';
   const h = createHash('sha1').update(g.buf).digest('hex').slice(0, 10);
   const path = `post-images/${contentId}-${h}.${ext}`;

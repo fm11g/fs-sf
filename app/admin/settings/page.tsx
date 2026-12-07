@@ -8,6 +8,7 @@ import NewsOrderPanel from './NewsOrderPanel';
 import SitePanel from './SitePanel';
 import BgmPanel from './BgmPanel';
 import OutroPanel from './OutroPanel';
+import FlowPanel from './FlowPanel';
 
 const FIELDS: [string, string, 'text' | 'number' | 'bool' | 'list' | 'json'][] = [
   ['brand', '채널명', 'text'],
@@ -170,6 +171,7 @@ export default function SettingsPage() {
       )}
       <BgmPanel v={v} setV={setV} onSave={save} />
       <OutroPanel v={v} setV={setV} onSave={save} />
+      <FlowPanel v={v} setV={setV} onSave={save} />
 
       <div className="card">
         <h2>채널 연결</h2>

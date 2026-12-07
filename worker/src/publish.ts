@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { google } from 'googleapis';
 import { db, env, getStep, log, notifySite, setStep, syncCurrent } from './env.js';
+import { thumbFor, ytSetThumbnail } from '../video/thumb-core.js';
 
 const clean = (t: string, max: number) => [...(t || '').replace(/[<>]/g, '')].slice(0, max).join('');
 
@@ -17,6 +18,7 @@ async function download(url: string) {
 }
 
 const calls = counter();
+const warns: string[] = []; // 업로드는 됐지만 확인이 필요한 것 (썸네일 등)
 
 async function youtube(c: any) {
   const auth = new google.auth.OAuth2(env('YT_CLIENT_ID'), env('YT_CLIENT_SECRET'));
@@ -37,6 +39,17 @@ async function youtube(c: any) {
     media: { body: fs.createReadStream(file) },
   });
   const videoId = res.data.id!;
+  // 고른 썸네일 적용 — 쇼츠는 처리 완료 후에만 적용되므로 처리될 때까지 기다림 (실패해도 업로드는 성공으로 둠)
+  const th = thumbFor(c, 'youtube');
+  if (th) {
+    try {
+      calls.add('yt:videos.list'); calls.add('yt:thumbnails.set');
+      await ytSetThumbnail({ clientId: env('YT_CLIENT_ID'), clientSecret: env('YT_CLIENT_SECRET'), refreshToken: env('YT_REFRESH_TOKEN'), videoId, imageUrl: th, waitProcessing: true });
+      console.log('유튜브 썸네일 적용:', th);
+    } catch (e: any) {
+      warns.push(`${e.message} → 작업대 [썸네일 › 유튜브에 다시 적용]`);
+    }
+  }
   // 카피 + 랜딩 링크 댓글 (API로는 '고정'이 불가 → 스튜디오에서 1회 고정 클릭 필요)
   if (y.comment) {
     calls.add('yt:commentThreads.insert');
@@ -63,7 +76,7 @@ async function instagram(c: any) {
   const ig = c.copy.instagram;
   const container = await post(`${user}/media`, {
     media_type: 'REELS', video_url: c.video_url, caption: clean(ig.caption, 2200), share_to_feed: 'true',
-    ...(c.thumbnail_url ? { cover_url: c.thumbnail_url } : {}),
+    ...(thumbFor(c, 'instagram') ? { cover_url: thumbFor(c, 'instagram')! } : {}),
   });
   // 인코딩 대기 (최대 ~6분)
   for (let i = 0; i < 72; i++) {
@@ -124,6 +137,7 @@ export async function publish(contentId: string, targets: string[] = ['youtube',
     work_ms: Number(prev.work_ms || 0) + (Date.now() - t0),
     checks: [
       ...errors.map((msg) => ({ level: 'error', msg })),
+      ...warns.splice(0).map((msg) => ({ level: 'warn', msg })),
       ...(patch.youtube_id ? [{ level: 'warn', msg: '유튜브 스튜디오에서 방금 단 댓글을 "고정"하세요 (API 미지원)' }] : []),
     ],
   });

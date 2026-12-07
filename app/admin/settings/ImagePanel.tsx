@@ -68,6 +68,21 @@ export default function ImagePanel({ v, setV }: { v: any; setV: (x: any) => void
         <span className="mute">모든 그림에 붙는 영문 지시 (기본: 실사 보도사진 톤 · 글자·로고·실존 인물 없음 · 왼쪽 아래는 제목 자리)</span>
       </div>
       <div className="slot">
+        <b>본문 문단 이미지</b>
+        <select value={v.post_images_mode === 'stills' ? 'stills' : 'ai'} onChange={(e) => setV({ ...v, post_images_mode: e.target.value })}>
+          <option value="ai">문단마다 AI 이미지 만들어 넣기</option>
+          <option value="stills">렌더 정지 화면 4장 (예전 방식)</option>
+        </select>
+        <span className="mute">소제목(##) 문단 뒤에 고르게 배치 · FAQ·마무리는 건너뜀 · 작업대 07 정보글에서 글마다 바꿀 수 있음</span>
+      </div>
+      {v.post_images_mode !== 'stills' && (
+        <div className="slot">
+          <b>문단 이미지 개수</b>
+          <input type="number" min={0} max={8} value={v.post_images ?? 3} onChange={(e) => setV({ ...v, post_images: Math.max(0, Math.min(8, Number(e.target.value) || 0)) })} style={{ width: 80 }} />
+          <span className="mute">글 한 편에 넣을 장 수 (0~8 · 기본 3 · 0 이면 정지 화면) — 장당 이미지 생성 비용</span>
+        </div>
+      )}
+      <div className="slot">
         <b>시험 장면</b>
         <input value={scene} placeholder="비우면 '소규모 제조 작업장' 장면으로 시험" onChange={(e) => setScene(e.target.value)} />
         <span className="mute">시험 생성도 API 비용이 듭니다</span>

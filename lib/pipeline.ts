@@ -142,11 +142,15 @@ export function lint(step: StepKey, out: any, c: any, s: Settings, extra: { slot
   if (step === 'script') {
     const sc = out?.scenes || [];
     const total = sc.reduce((n: number, x: any) => n + charsNoSpace(x.narration), 0);
-    if (total < 200 || total > 320) err(`내레이션 ${total}자 (230~290자 필요 · 9장면 약 45초)`);
-    else if (total < 230 || total > 290) warn(`내레이션 ${total}자 (230~290 권장)`);
+    // 장면을 빼거나 더했으면 글자 기준도 장면 수에 맞춤 (9장면 = 230~290자)
+    const edited = Array.isArray(out?.dropped) && out.dropped.length || out?.added;
+    const r = edited ? Math.max(0.3, sc.length / 9) : 1;
+    const [eLo, eHi, wLo, wHi] = [200, 320, 230, 290].map((x) => Math.round(x * r));
+    if (total < eLo || total > eHi) err(`내레이션 ${total}자 (${wLo}~${wHi}자 필요 · ${sc.length}장면)`);
+    else if (total < wLo || total > wHi) warn(`내레이션 ${total}자 (${wLo}~${wHi} 권장 · ${sc.length}장면)`);
     const yo = yoCount(sc.map((x: any) => x.narration));
     if (yo > 1) warn(`'~요' 체 문장 ${yo}개 — 언론사 브리핑체(~습니다/~입니다)로`);
-    for (const m of beatChecks(sc, s, c?.content_kind)) (m.level === 'error' ? err : warn)(m.msg);
+    for (const m of beatChecks(sc, s, c?.content_kind, Array.isArray(out?.dropped) ? out.dropped : [])) (m.level === 'error' ? err : warn)(m.msg);
     const ai = aiIshFindings(sc.flatMap((x: any) => [x.narration, ...(x.captions || [])]));
     if (ai.length >= 3) err(`AI 티 나는 표현 ${ai.length}개: ${ai.slice(0, 4).join(' · ')} — 사람이 말하듯 다시`);
     else for (const a of ai) warn(`AI 티 나는 표현: ${a}`);
@@ -257,9 +261,10 @@ const hasError = (c: Check[]) => c.some((x) => x.level === 'error');
 export const briefingLock = (s: any) => s?.briefing_lock !== false;
 
 /** 정책자금 브리핑 9장면 검사 (기획 structure · 대사 scenes 공용) */
-function beatChecks(list: any[], s: Settings, kind?: string | null): Check[] {
+function beatChecks(list: any[], s: Settings, kind?: string | null, dropped: string[] = []): Check[] {
   const out: Check[] = [];
-  const want = flowOrder((s as any).news_flow_order, kind);
+  // 사람이 대사 편집에서 일부러 뺀 장면(script.dropped)은 틀에서 제외
+  const want = flowOrder((s as any).news_flow_order, kind).filter((k: string) => !dropped.includes(k));
   const first = want[0], last = want[want.length - 1];
   const got = list.map((x: any) => x.beat);
   const miss = want.filter((k) => !got.includes(k));

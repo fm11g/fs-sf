@@ -38,4 +38,4 @@ export const counter = () => {
   return { add: (k: string, n = 1) => { m[k] = (m[k] || 0) + n; }, get: () => ({ ...m }) };
 };
 /** YouTube Data API 쿼터 단가 (공식 문서 기준 대략값) */
-export const YT_QUOTA: Record<string, number> = { 'videos.insert': 1600, 'commentThreads.insert': 50, 'channels.list': 1, 'playlistItems.list': 1, 'videos.list': 1, 'commentThreads.list': 1, 'analytics.query': 1 };
+export const YT_QUOTA: Record<string, number> = { 'videos.insert': 1600, 'commentThreads.insert': 50, 'thumbnails.set': 50, 'channels.list': 1, 'playlistItems.list': 1, 'videos.list': 1, 'commentThreads.list': 1, 'analytics.query': 1 };
