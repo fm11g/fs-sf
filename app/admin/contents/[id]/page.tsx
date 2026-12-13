@@ -154,7 +154,7 @@ export default function Workbench({ params }: { params: { id: string } }) {
         <h1 style={{ margin: 0 }}>{c.topic || '새 숏폼'} <span className="mute">{c.slug}</span>{' '}
           {can(me, 'board', 'work')
             ? <select className={`kind-badge ${c.content_kind || 'briefing'}`} value={c.content_kind || 'briefing'} title="콘텐츠 유형 — 바꾸면 생략 단계가 다시 계산됩니다"
-                onChange={async (e) => { const k = e.target.value; if (!confirm(`유형을 '${KIND_LABEL[k]}'(으)로 바꿀까요?\n${KINDS.find((x) => x.key === k)?.desc}\n(조사를 다시 하려면 조사 [다시 생성])`)) return; await api(`/api/contents/${c.id}`, { content_kind: k }, 'PATCH'); load(); }}>
+                onChange={async (e) => { const k = e.target.value; if (!confirm(`유형을 '${KIND_LABEL[k]}'(으)로 바꿀까요?\n${KINDS.find((x) => x.key === k)?.desc}\n(조사를 다시 하려면 조사 [다시 생성])`)) return; try { await api(`/api/contents/${c.id}`, { content_kind: k }, 'PATCH'); } catch (er: any) { alert(er.message); } load(); }}>
                 {KINDS.map((k) => <option key={k.key} value={k.key}>{k.label}</option>)}
               </select>
             : <span className={`kind-badge ${c.content_kind || 'briefing'}`}>{KIND_LABEL[c.content_kind || 'briefing']}</span>}
@@ -184,6 +184,12 @@ export default function Workbench({ params }: { params: { id: string } }) {
       <div style={{ height: 14 }} />
       {c.error && <div className="card bad">{c.error}</div>}
       {c.reference_id && <div className="slotbanner">🎞 참고 영상 #{c.reference_id} 처럼 만드는 콘텐츠 {can(me, 'references') && <Link href={`/admin/references?id=${c.reference_id}`}>분석 보기</Link>}</div>}
+      {!('content_kind' in (c as any)) && (
+        <div className="card" style={{ background: '#fdecec', borderColor: '#f3b4b4', color: '#a61b1b', fontSize: 13 }}>
+          ⚠ 공장 DB 업데이트가 필요합니다 — 콘텐츠 유형(공고 브리핑 · 팁 · 정보·체크) 칸이 없어 유형 · 영상 구성을 바꿔도 저장되지 않습니다.
+          Supabase › SQL Editor 에서 <b>setup/supabase-all-in-one.sql</b> 전체를 붙여넣고 Run 하세요 (여러 번 실행해도 안전 · 마지막 확인에 29개).
+        </div>
+      )}
       {(c.editorial?.topic_category || c.editorial?.angle) && (
         <div className="slotbanner">📅 편성 슬롯 {c.editorial.date?.slice(5)} — <b>{[c.editorial.topic_category, c.editorial.angle, c.editorial.hook_type, c.editorial.format, c.editorial.target].filter(Boolean).join(' · ')}</b>{c.editorial.experiment ? ' [실험]' : ''}{c.editorial.title_idea ? ` · ${c.editorial.title_idea}` : ''} <Link href="/admin/editorial">편성표</Link></div>
       )}
@@ -285,6 +291,8 @@ export default function Workbench({ params }: { params: { id: string } }) {
             )}
           </div>
 
+          {/* 02 기획: 영상 구성(종류 · 장면) — 단계 버튼 바로 아래 */}
+          {(sel === 'plan' || sel === 'research') && (c.content_kind || 'briefing') !== 'post_only' && <PlanFlowBox c={c} mayWork={mayWork} busy={!!busy} onDone={load} onRun={(fb) => run(fb)} onResearch={sel === 'research'} />}
           {sel === 'render' && c.design && <VoiceBox contentId={c.id} design={c.design} mayWork={mayWork} sample={c.script?.scenes?.[0]?.narration} onSaved={() => load()} />}
           {sel === 'render' && <RenderProgress contentId={c.id} active={busy === 'render' || row.state === 'running'} onFinish={load} canStop={mayWork} />}
 
@@ -390,7 +398,6 @@ export default function Workbench({ params }: { params: { id: string } }) {
               ) : <p className="mute">아직 렌더된 영상이 없습니다.</p>}
             </div>
           )}
-          {sel === 'plan' && (c.content_kind || 'briefing') !== 'post_only' && <PlanFlowBox c={c} mayWork={mayWork} busy={!!busy} onDone={load} onRun={(fb) => run(fb)} />}
           {sel === 'post' && (c as any).post?.body_markdown && <PostImagesBox contentId={c.id} mayWork={mayWork} />}
           {(sel === 'render' || sel === 'publish') && c.video_url && <ThumbBox c={c} mayWork={mayWork} onDone={load} />}
           {(['publish', 'copy', 'post', 'offer', 'landing'] as string[]).includes(sel) && <SiteBox c={c} onDone={load} />}

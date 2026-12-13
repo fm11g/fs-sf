@@ -12,18 +12,18 @@ import { FLOW_META, beatOf, charRange, type FlowKind } from '@/lib/motion-guide'
 const KIND_OF: Record<FlowKind, string> = { briefing: 'briefing', tip: 'tip', info: 'info' };
 const MIN = 5;
 
-export default function PlanFlowBox({ c, mayWork, onRun, onDone, busy }: { c: any; mayWork: boolean; onRun: (feedback: string) => void; onDone: () => void; busy: boolean }) {
+export default function PlanFlowBox({ c, mayWork, onRun, onDone, busy, onResearch }: { c: any; mayWork: boolean; onRun: (feedback: string) => void; onDone: () => void; busy: boolean; onResearch?: boolean }) {
   const [d, setD] = useState<any>(null);
   const [fk, setFk] = useState<FlowKind>('briefing');
   const [order, setOrder] = useState<string[]>([]);
   const [dirty, setDirty] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
-  const [open, setOpen] = useState(!c.plan);
+  const [open, setOpen] = useState(true);
   const load = () => api(`/api/contents/${c.id}/flow-config`).then((x) => {
     setD(x); setFk(x.flow); setOrder(x.own || x.defaults[x.flow]); setDirty(false);
   }).catch((e) => setMsg({ ok: false, t: e.message }));
   useEffect(() => { load(); }, [c.id, c.content_kind]);
-  if (!d) return null;
+  if (!d) return msg ? <div className="card"><b>🎬 영상 구성</b> <span className="err" style={{ fontSize: 13 }}>{msg.t}</span></div> : null;
 
   const meta = FLOW_META[fk];
   const keys = meta.keys;
@@ -42,7 +42,9 @@ export default function PlanFlowBox({ c, mayWork, onRun, onDone, busy }: { c: an
       if (kindChanged) await api(`/api/contents/${c.id}`, { content_kind: KIND_OF[fk] }, 'PATCH');
       await api(`/api/contents/${c.id}`, { flow_order: custom ? order : null }, 'PATCH');
       setDirty(false);
-      if (andRun) {
+      if (andRun && onResearch) {
+        onRun(`영상 구성: ${meta.title}. ${fk === 'info' ? '정보 · 체크 영상용 조사(info: 체크 3개 · 오해/사실 · 준비 순서)로' : fk === 'tip' ? '팁 영상용 조사(tip: 팁 3개 · 사례 · 실수)로' : '진행 중 공고 브리핑 조사로'} 다시 조사하세요.`);
+      } else if (andRun) {
         onRun(`영상 구성: ${meta.title} ${order.length}장면 (${order.map((k) => beatOf(k)?.label).join(' → ')}). 이 구성 그대로 기획하세요.${fk === 'info' ? ' 신청 유도 없이 정보 · 체크리스트로, 마지막은 저장 · 정보글 안내.' : ''}`);
       } else { setMsg({ ok: true, t: '구성을 저장했습니다 — [이 구성으로 기획 만들기]를 누르면 기획이 새로 만들어집니다' }); onDone(); load(); }
     } catch (e: any) { setMsg({ ok: false, t: e.message }); }
@@ -55,6 +57,7 @@ export default function PlanFlowBox({ c, mayWork, onRun, onDone, busy }: { c: an
         <h2 style={{ margin: 0 }}>🎬 영상 구성 <span className="mute" style={{ fontWeight: 400, fontSize: 13 }}>{FLOW_META[d.flow as FlowKind].title} · {(d.own || d.defaults[d.flow]).length}장면{d.own ? ' · 이 영상만 조정됨' : ' · 설정 기본'}</span></h2>
         <button onClick={() => setOpen(!open)}>{open ? '접기' : '구성 바꾸기'}</button>
       </div>
+      {d.dbMissing && <p className="pfb-warn" style={{ background: '#fdecec', color: '#a61b1b' }}>공장 DB 업데이트가 필요합니다 — Supabase SQL Editor 에서 setup/supabase-all-in-one.sql 을 Run 해야 유형 · 구성이 저장됩니다</p>}
       {open && (
         <>
           <div className="pfb-kinds">
@@ -91,7 +94,7 @@ export default function PlanFlowBox({ c, mayWork, onRun, onDone, busy }: { c: an
           )}
           {mayWork && (
             <div className="row" style={{ gap: 6, marginTop: 10, flexWrap: 'wrap' }}>
-              <button className="pri" disabled={busy} onClick={() => save(true)}>{c.plan ? '이 구성으로 기획 다시 만들기' : '이 구성으로 기획 만들기'}</button>
+              <button className="pri" disabled={busy} onClick={() => save(true)}>{onResearch ? '이 구성에 맞게 조사 다시 하기' : c.plan ? '이 구성으로 기획 다시 만들기' : '이 구성으로 기획 만들기'}</button>
               <button disabled={busy || !dirty} onClick={() => save(false)}>구성만 저장</button>
               {(custom || d.own) && <button disabled={busy} onClick={() => { setOrder(d.defaults[fk]); setDirty(true); }}>설정 기본으로</button>}
               <span className="mute" style={{ fontSize: 12 }}>이 영상에만 적용 · 모든 영상 기본은 설정 › 영상 장면 순서</span>

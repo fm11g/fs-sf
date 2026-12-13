@@ -112,8 +112,10 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   }
   if (body.content_kind) {
     // 유형 바꾸기: 생략 단계 표시 · 되돌리기 (조사부터 다시 하려면 조사 [다시 생성])
-    const kind = await applyKind(params.id, body.content_kind);
-    return NextResponse.json({ ok: true, kind });
+    try {
+      const kind = await applyKind(params.id, body.content_kind);
+      return NextResponse.json({ ok: true, kind });
+    } catch (e: any) { return NextResponse.json({ error: e.message }, { status: 500 }); }
   }
   if (body.landing_values) {
     await db.from('landing_variants').update({ values: body.landing_values }).eq('content_id', params.id);
@@ -121,12 +123,13 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   }
   // 이 콘텐츠의 영상 장면 구성 (작업대 › 02 기획) — editorial.flow_order 에 저장 (null = 설정 따름)
   if ('flow_order' in body) {
-    const { data: cur } = await db.from('contents').select('editorial, content_kind').eq('id', params.id).single();
+    const { data: cur } = await db.from('contents').select('*').eq('id', params.id).single();
     const fo = body.flow_order;
     if (fo != null && !validOrder(fo, cur?.content_kind)) return NextResponse.json({ error: '장면 구성이 올바르지 않습니다 (첫·마지막 장면 고정 · 최소 5장면)' }, { status: 400 });
     const ed = { ...(cur?.editorial || {}) };
     if (fo == null) delete ed.flow_order; else ed.flow_order = fo;
-    await db.from('contents').update({ editorial: ed }).eq('id', params.id);
+    const { error: fe } = await db.from('contents').update({ editorial: ed }).eq('id', params.id);
+    if (fe) return NextResponse.json({ error: `구성 저장 실패: ${fe.message}` }, { status: 500 });
     if (Object.keys(body).length === 1) return NextResponse.json({ ok: true, editorial: ed });
   }
   const patch: Record<string, any> = Object.fromEntries(Object.entries(body).filter(([k]) => OUTPUT_FIELDS.includes(k) || OTHER.includes(k)));

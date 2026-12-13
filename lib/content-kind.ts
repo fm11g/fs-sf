@@ -23,7 +23,10 @@ const SKIP_NOTE = (k: ContentKind) => `유형상 생략 (${KIND_LABEL[k]})`;
 export async function applyKind(contentId: string, kindIn: any) {
   const kind = normKind(kindIn);
   const db = sbAdmin();
-  await db.from('contents').update({ content_kind: kind }).eq('id', contentId);
+  const { error } = await db.from('contents').update({ content_kind: kind }).eq('id', contentId);
+  if (error) throw new Error(/content_kind|column/i.test(error.message)
+    ? '공장 DB 에 콘텐츠 유형 칸이 없습니다 — Supabase SQL Editor 에서 setup/supabase-all-in-one.sql 을 다시 Run 하세요 (021)'
+    : `유형 저장 실패: ${error.message}`);
   const { data: rows } = await db.from('steps').select('step, state, decided_by').eq('content_id', contentId);
   const skip = new Set(SKIP_STEPS[kind]);
   const now = new Date().toISOString();

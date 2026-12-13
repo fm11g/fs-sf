@@ -11,13 +11,14 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   const g = await guard(req, 'board', 'view');
   if (g.deny) return g.deny;
   const s: any = await getSettings();
-  const { data: c } = await sbAdmin().from('contents').select('content_kind, editorial, research').eq('id', params.id).single();
-  if (!c) return NextResponse.json({ error: '콘텐츠 없음' }, { status: 404 });
+  const { data: c, error } = await sbAdmin().from('contents').select('*').eq('id', params.id).single();
+  if (!c) return NextResponse.json({ error: error?.message || '콘텐츠 없음' }, { status: 404 });
+  const dbMissing = !('content_kind' in c);
   const kind = c.content_kind || 'briefing';
   const defaults = Object.fromEntries((Object.keys(FLOW_META) as FlowKind[]).map((k) => [k, flowOrder(s[FLOW_META[k].setting], k)]));
   const own = validOrder(c.editorial?.flow_order, kind) ? c.editorial.flow_order : null;
   // 조사가 다른 종류 기준이면 알려 줌 (팁 · 정보는 전용 조사 항목이 있어야 장면이 잘 채워짐)
   const r = c.research || {};
   const researchKind = r.info ? 'info' : r.tip ? 'tip' : r.program || r.briefing ? 'briefing' : null;
-  return NextResponse.json({ kind, flow: flowKind(kind), own, defaults, researchKind, slot: c.editorial?.slot || c.editorial || null });
+  return NextResponse.json({ kind, flow: flowKind(kind), own, defaults, researchKind, dbMissing });
 }
