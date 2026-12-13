@@ -63,6 +63,7 @@ export default function Preview({ props, drag, onMove, onFrame, handle, onWheelZ
   return (
     <div ref={box} style={{ position: 'relative', width, maxWidth: '100%', margin: '0 auto' }}>
       <Player
+        className="rmt-player"
         ref={player}
         component={Short as any}
         inputProps={props}

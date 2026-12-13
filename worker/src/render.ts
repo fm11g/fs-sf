@@ -86,6 +86,7 @@ async function renderInner(contentId: string, s0: any, wd: Watchdog) {
       voiceBy = v.provider;
       for (const t of v.tried) pr.log(`${plabel(t.provider)} 실패 → 다음 제공자로: ${t.error.slice(0, 160)}`, 'voice', 'warn');
       pr.log(`목소리 제공자: ${plabel(v.provider)} · ${v.model}`, 'voice');
+      if (v.rescued) pr.log(`설정한 목소리가 모두 실패해 키가 있는 ${plabel(v.provider)} 로 대신 읽었습니다 — [설정 › AI 목소리]에서 모델·목소리를 다시 고르고 [▶]로 확인하세요`, 'voice', 'warn');
     }
     ttsRows.push({ kind: 'tts', platform: v.provider, model: v.model, price_key: v.priceKey, units: v.unitKind === '분' ? Number((duration / 60).toFixed(4)) : text.length, unit: v.unitKind, ms: Date.now() - tt });
     // 파일 이름에 대사 · 목소리 지문을 넣어 대사를 바꾸면 반드시 새 파일 (예전 목소리 재사용 방지)

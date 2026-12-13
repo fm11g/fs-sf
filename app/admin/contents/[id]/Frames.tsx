@@ -17,7 +17,7 @@ export function frameOf(p: ShortProps, i: number) {
 export function FrameThumb({ props, frame, width = 180 }: { props: ShortProps; frame: number; width?: number }) {
   const { w, h } = sizeOf(props);
   return (
-    <Thumbnail component={Short as any} inputProps={props as any} compositionWidth={w} compositionHeight={h} durationInFrames={totalFrames(props)} fps={FPS}
+    <Thumbnail className="rmt-player" component={Short as any} inputProps={props as any} compositionWidth={w} compositionHeight={h} durationInFrames={totalFrames(props)} fps={FPS}
       frameToDisplay={Math.max(0, Math.min(totalFrames(props) - 1, frame))} style={{ width, height: Math.round((width * h) / w), borderRadius: 8, overflow: 'hidden', display: 'block' }} />
   );
 }

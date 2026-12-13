@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
   const s = { ...(await getSettings().catch(() => ({}))), ...(b.settings || {}) };
   const text = String(b.text || '연매출 5억 넘는 제조업 대표님, 올해 시설자금 최대 60억까지 지원받을 수 있습니다.').slice(0, 300);
   try {
-    const { result: r } = await synthChain(text, s as any, process.env, b.provider as TtsProvider | undefined);
+    const { result: r } = await synthChain(text, s as any, process.env, b.provider as TtsProvider | undefined, false); // 미리 듣기는 구조 없이 — 설정이 틀리면 그대로 오류를 보여 줌
     return new NextResponse(new Uint8Array(r.buf), {
       headers: { 'content-type': r.mime, 'x-tts-provider': r.provider, 'x-tts-model': encodeURIComponent(r.model), 'cache-control': 'no-store' },
     });

@@ -499,3 +499,6 @@
 #tpf-admin .li-rank td{padding:5px 6px;vertical-align:top;font-size:13px}
 #tpf-admin .li-db{display:inline-block;min-width:26px;text-align:center;background:#c0392b;color:#fff;border-radius:8px;padding:1px 6px}
 @media (max-width:760px){#tpf-admin .li-grid{grid-template-columns:1fr}}
+
+/* 미리보기(Remotion Player) 안의 영상·이미지는 관리자 공통 video 스타일(최대 320px)을 받지 않게 — 렌더와 같은 위치 */
+#tpf-admin .rmt-player video,#tpf-admin .rmt-player img{max-width:none!important;max-height:none!important;border-radius:0!important;background:transparent!important}

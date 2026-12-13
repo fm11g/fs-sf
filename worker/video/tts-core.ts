@@ -14,9 +14,37 @@ export const TTS_PROVIDERS: { id: TtsProvider; label: string; keys: string[]; no
   { id: 'oss', label: '오픈소스 (OpenAI 호환 서버)', keys: ['OSS_TTS_BASE_URL'], note: '직접 운영하는 /v1/audio/speech 서버 — 비용 0' },
 ];
 
+/* ── 고를 수 있는 모델 · 목소리 (설정 · 편집기 select 공용) ── */
+export const FISH_MODELS: { id: string; label: string; note?: string }[] = [
+  { id: 's3-pro', label: 'S3 Pro', note: '최신 · 권장 (2026-12)' },
+  { id: 's2.1-pro', label: 'S2.1 Pro', note: '안정 · 83개 언어' },
+  { id: 's2.1-pro-free', label: 'S2.1 Pro Free', note: '무료 등급' },
+  { id: 's2-pro', label: 'S2 Pro' },
+  { id: 'drama-3', label: 'Drama 3', note: '감정 연기 강함' },
+  { id: 's1', label: 'S1', note: '2026-12-31 지원 종료 예정' },
+];
+export const FISH_DEFAULT = 's2.1-pro';
+/** 예전 값 · 오타 · 종료 모델 → 쓸 수 있는 모델로 */
+export function fishModel(m?: string) {
+  const v = String(m || '').trim().toLowerCase();
+  if (FISH_MODELS.some((x) => x.id === v)) return v;
+  return FISH_DEFAULT; // speech-1.5 · speech-1.6(종료) · 빈 값 · 오타
+}
+export const OPENAI_TTS_MODELS = [
+  { id: 'gpt-4o-mini-tts', label: 'gpt-4o-mini-tts', note: '말투 지시 가능 · 2027-01-06 종료 예정' },
+  { id: 'tts-1-hd', label: 'tts-1-hd', note: '고음질' },
+  { id: 'tts-1', label: 'tts-1', note: '빠름' },
+];
+export const OPENAI_TTS_VOICES = ['alloy', 'ash', 'ballad', 'cedar', 'coral', 'echo', 'fable', 'marin', 'nova', 'onyx', 'sage', 'shimmer', 'verse'];
+export const GOOGLE_KO_VOICES: { id: string; label: string }[] = [
+  ...['Charon', 'Fenrir', 'Orus', 'Puck', 'Aoede', 'Kore', 'Leda', 'Zephyr'].map((n) => ({ id: `ko-KR-Chirp3-HD-${n}`, label: `Chirp3 HD · ${n}${['Aoede', 'Kore', 'Leda', 'Zephyr'].includes(n) ? ' (여)' : ' (남)'}` })),
+  ...[['A', '여'], ['B', '여'], ['C', '남']].map(([k, g]) => ({ id: `ko-KR-Neural2-${k}`, label: `Neural2 · ${k} (${g})` })),
+  ...[['A', '여'], ['B', '여'], ['C', '남'], ['D', '남']].map(([k, g]) => ({ id: `ko-KR-Wavenet-${k}`, label: `WaveNet · ${k} (${g})` })),
+];
+
 export type TtsSettings = {
   tts_provider?: TtsProvider; tts_fallback?: TtsProvider[]; tts_speed?: number;
-  voice_id?: string; tts_model?: string;                                   // fish
+  voice_id?: string; tts_model?: string; fish_voice_name?: string;          // fish
   eleven_voice_id?: string; eleven_model?: string; eleven_stability?: number; eleven_similarity?: number; eleven_style?: number; // elevenlabs
   google_voice?: string; google_lang?: string;                             // google
   openai_tts_model?: string; openai_tts_voice?: string; openai_tts_instructions?: string; // openai
@@ -56,13 +84,24 @@ async function failText(res: Response) { return (await res.text().catch(() => ''
 
 // ── Fish Audio ──
 async function fish(text: string, s: TtsSettings, env: Env, signal: AbortSignal): Promise<TtsResult> {
-  const model = s.tts_model || 's1';
-  const res = await fetch('https://api.fish.audio/v1/tts', {
+  let model = fishModel(s.tts_model);
+  const call = (m: string) => fetch('https://api.fish.audio/v1/tts', {
     method: 'POST', signal,
-    headers: { Authorization: `Bearer ${env.FISH_AUDIO_API_KEY}`, 'Content-Type': 'application/json', model },
+    headers: { Authorization: `Bearer ${env.FISH_AUDIO_API_KEY}`, 'Content-Type': 'application/json', model: m },
     body: JSON.stringify({ text, reference_id: s.voice_id || undefined, format: 'mp3', mp3_bitrate: 128, normalize: true, latency: 'normal', prosody: { speed: s.tts_speed || 1, volume: 0 } }),
   });
-  if (!res.ok) throw new Error(`Fish Audio ${res.status}: ${await failText(res)}`);
+  let res = await call(model);
+  // 모델 문제(없음 · 종료 · 등급 제한)면 기본 모델로 한 번 더
+  if (!res.ok && res.status !== 401 && res.status !== 402 && model !== FISH_DEFAULT) {
+    const t = await failText(res);
+    if (/model|backend|deprecat|not\s*(found|support)|invalid/i.test(t) || res.status === 404 || res.status === 422) { model = FISH_DEFAULT; res = await call(model); }
+    else throw new Error(`Fish Audio ${res.status}: ${t}`);
+  }
+  if (!res.ok) {
+    const t = await failText(res);
+    const hint = res.status === 401 ? ' — API 키 확인' : res.status === 402 ? ' — 크레딧 부족' : /reference|voice|model.*not/i.test(t) ? ' — 목소리(보이스) 를 다시 고르세요' : '';
+    throw new Error(`Fish Audio ${res.status}: ${t}${hint}`);
+  }
   const buf = Buffer.from(await res.arrayBuffer());
   return { buf, ...sniff(buf), provider: 'fish', model, priceKey: 'tts', unitKind: '글자' };
 }
@@ -133,8 +172,8 @@ async function google(text: string, s: TtsSettings, env: Env, signal: AbortSigna
 async function openaiLike(kind: 'openai' | 'oss', text: string, s: TtsSettings, env: Env, signal: AbortSignal): Promise<TtsResult> {
   const base = kind === 'openai' ? 'https://api.openai.com/v1' : String(env.OSS_TTS_BASE_URL || '').replace(/\/+$/, '').replace(/\/audio\/speech$/, '');
   const key = kind === 'openai' ? env.OPENAI_API_KEY : env.OSS_TTS_API_KEY;
-  const model = (kind === 'openai' ? s.openai_tts_model || 'gpt-4o-mini-tts' : s.oss_tts_model) || 'tts-1';
-  const voice = (kind === 'openai' ? s.openai_tts_voice || 'alloy' : s.oss_tts_voice) || 'alloy';
+  const model = (kind === 'openai' ? (OPENAI_TTS_MODELS.some((x) => x.id === s.openai_tts_model) ? s.openai_tts_model : 'gpt-4o-mini-tts') : s.oss_tts_model) || 'tts-1';
+  const voice = (kind === 'openai' ? (OPENAI_TTS_VOICES.includes(String(s.openai_tts_voice)) ? s.openai_tts_voice : 'alloy') : s.oss_tts_voice) || 'alloy';
   const body: any = { model, voice, input: text, response_format: 'mp3', speed: s.tts_speed || 1 };
   if (kind === 'openai' && s.openai_tts_instructions && !/^tts-1/.test(model)) body.instructions = s.openai_tts_instructions;
   const res = await fetch(`${base}/audio/speech`, {
@@ -159,11 +198,18 @@ export async function synth(provider: TtsProvider, text: string, s: TtsSettings,
 }
 
 /** 순서대로 시도 — 첫 성공 제공자를 돌려줌. 실패 사유는 tried 에 */
-export async function synthChain(text: string, s: TtsSettings, env: Env, only?: TtsProvider) {
+export async function synthChain(text: string, s: TtsSettings, env: Env, only?: TtsProvider, rescue = true): Promise<{ result: TtsResult; tried: { provider: TtsProvider; error: string }[]; rescued?: boolean }> {
   const tried: { provider: TtsProvider; error: string }[] = [];
   for (const p of only ? [only] : ttsChain(s)) {
     try { return { result: await synth(p, text, s, env), tried }; }
     catch (e: any) { tried.push({ provider: p, error: String(e.message || e) }); }
   }
-  throw new Error(`AI 목소리 실패 — ${tried.map((t) => `${t.provider}: ${t.error}`).join(' / ') || '사용할 제공자 없음'}`);
+  // 설정한 순서가 모두 실패하면 키가 있는 다른 제공자로 기본 목소리 구조 (렌더가 통째로 멈추지 않게)
+  if (!only && rescue) {
+    for (const p of TTS_PROVIDERS.map((x) => x.id).filter((p) => !tried.some((t) => t.provider === p) && ttsReady(p, env) && p !== 'oss' && (p !== 'elevenlabs' || !!s.eleven_voice_id))) {
+      try { return { result: await synth(p, text, s, env), tried, rescued: true }; }
+      catch (e: any) { tried.push({ provider: p, error: String(e.message || e) }); }
+    }
+  }
+  throw new Error(`AI 목소리 실패 — ${tried.map((t) => `${t.provider}: ${t.error}`).join(' / ') || '사용할 제공자 없음 (연결·키 확인)'}`);
 }

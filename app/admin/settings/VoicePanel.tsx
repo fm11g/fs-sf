@@ -1,17 +1,9 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import ElevenPicker from './ElevenPicker';
+import VoicePicker, { VOICE_PICKER_CSS } from './VoicePicker';
 
 type P = { id: 'fish' | 'elevenlabs' | 'google' | 'openai' | 'oss'; label: string; note: string; ready: boolean };
 
-/** Google 한국어 목소리 예시 (직접 입력도 가능) — 이름에 등급이 들어 있음: Chirp3-HD > Neural2 > WaveNet > Standard */
-const GOOGLE_VOICES = [
-  'ko-KR-Chirp3-HD-Charon', 'ko-KR-Chirp3-HD-Fenrir', 'ko-KR-Chirp3-HD-Orus', 'ko-KR-Chirp3-HD-Puck',
-  'ko-KR-Chirp3-HD-Aoede', 'ko-KR-Chirp3-HD-Kore', 'ko-KR-Chirp3-HD-Leda', 'ko-KR-Chirp3-HD-Zephyr',
-  'ko-KR-Neural2-A', 'ko-KR-Neural2-B', 'ko-KR-Neural2-C', 'ko-KR-Wavenet-A', 'ko-KR-Wavenet-B', 'ko-KR-Wavenet-C', 'ko-KR-Wavenet-D',
-  'ko-KR-Standard-A', 'ko-KR-Standard-B', 'ko-KR-Standard-C', 'ko-KR-Standard-D',
-];
-const OPENAI_VOICES = ['alloy', 'ash', 'ballad', 'cedar', 'coral', 'echo', 'fable', 'marin', 'nova', 'onyx', 'sage', 'shimmer', 'verse'];
 
 /**
  * 설정 > AI 목소리 — 제공자 선택 · 예비 순서 · 제공자별 목소리 · 미리 듣기(저장 전 값으로도)
@@ -75,41 +67,22 @@ export default function VoicePanel({ v, setV, onSave }: { v: any; setV: (x: any)
       </div>
       <div className="slot"><b>말 속도</b><input type="number" step="0.05" min={0.5} max={2} value={v.tts_speed ?? 1} onChange={(e) => set('tts_speed', Number(e.target.value))} /><span className="mute">1.0 = 기본 (모든 제공자 공통)</span></div>
 
-      {(provider === 'fish' || fallback.includes('fish')) && <>
-        <h3>Fish Audio</h3>
-        <div className="slot"><b>보이스 ID (reference_id)</b><input value={v.voice_id || ''} onChange={(e) => set('voice_id', e.target.value.trim())} placeholder="fish.audio 목소리 페이지 주소 끝의 ID" /><span /></div>
-        <div className="slot"><b>모델</b><input value={v.tts_model || ''} onChange={(e) => set('tts_model', e.target.value.trim())} placeholder="s1" /><span /></div>
-      </>}
-      {(provider === 'elevenlabs' || fallback.includes('elevenlabs') || ps.find((p) => p.id === 'elevenlabs')?.ready) && <>
-        <h3>ElevenLabs <span className="mute" style={{ fontWeight: 400, fontSize: 12 }}>모델 · 목소리를 고르고 아래 [▶ ElevenLabs]로 들어 본 뒤 저장</span></h3>
-        <ElevenPicker v={v} onChange={(p) => setV({ ...v, ...p })} />
-        <div className="slot"><b>안정성 · 유사도 · 스타일</b>
-          <div className="row" style={{ gap: 6 }}>
-            {([['eleven_stability', 0.5], ['eleven_similarity', 0.75], ['eleven_style', 0]] as const).map(([k, d]) => (
-              <input key={k} type="number" step="0.05" min={0} max={1} style={{ width: 80 }} value={v[k] ?? d} onChange={(e) => set(k, Number(e.target.value))} />
-            ))}
-          </div>
-          <span className="mute">0~1 · 안정성↑ 차분·일정 / 스타일↑ 감정 과장 (뉴스 톤은 안정성 0.6~0.7, 스타일 0 권장) · 속도는 0.7~1.2 범위로 적용</span>
+      {[provider, ...fallback.filter((x) => x !== provider)].map((pid, i) => (
+        <div key={pid}>
+          <h3>{i === 0 ? '기본' : `예비 ${i}`} · {ps.find((p) => p.id === pid)?.label || pid} <span className="mute" style={{ fontWeight: 400, fontSize: 12 }}>모델 · 목소리를 목록에서 고르고 [▶]로 들어 본 뒤 저장</span></h3>
+          <VoicePicker provider={pid} v={v} onChange={(p) => setV({ ...v, ...p })} />
+          {pid === 'elevenlabs' && (
+            <div className="slot"><b>안정성 · 유사도 · 스타일</b>
+              <div className="row" style={{ gap: 6 }}>
+                {([['eleven_stability', 0.5], ['eleven_similarity', 0.75], ['eleven_style', 0]] as const).map(([k, d]) => (
+                  <input key={k} type="number" step="0.05" min={0} max={1} style={{ width: 80 }} value={v[k] ?? d} onChange={(e) => set(k, Number(e.target.value))} />
+                ))}
+              </div>
+              <span className="mute">0~1 · 뉴스 톤은 안정성 0.6~0.7, 스타일 0 권장</span>
+            </div>
+          )}
         </div>
-      </>}
-      {(provider === 'google' || fallback.includes('google')) && <>
-        <h3>Google Cloud TTS</h3>
-        <div className="slot"><b>목소리 이름</b><input list="g-voices" value={v.google_voice || ''} onChange={(e) => set('google_voice', e.target.value.trim())} placeholder="ko-KR-Chirp3-HD-Charon" /><span className="mute">Chirp3-HD $30 · Neural2 $16 · WaveNet/Standard $4 (100만 자당)</span></div>
-        <datalist id="g-voices">{GOOGLE_VOICES.map((x) => <option key={x} value={x} />)}</datalist>
-        <div className="slot"><b>언어 코드</b><input value={v.google_lang || ''} onChange={(e) => set('google_lang', e.target.value.trim())} placeholder="ko-KR (비우면 목소리 이름에서)" /><span /></div>
-      </>}
-      {(provider === 'openai' || fallback.includes('openai')) && <>
-        <h3>OpenAI</h3>
-        <div className="slot"><b>모델</b><input value={v.openai_tts_model || ''} onChange={(e) => set('openai_tts_model', e.target.value.trim())} placeholder="gpt-4o-mini-tts" /><span className="mute">gpt-4o-mini-tts 는 2027-01-06 종료 예정 — 후속 모델명으로 바꿔 넣을 수 있음</span></div>
-        <div className="slot"><b>목소리</b><input list="o-voices" value={v.openai_tts_voice || ''} onChange={(e) => set('openai_tts_voice', e.target.value.trim())} placeholder="alloy" /><span /></div>
-        <datalist id="o-voices">{OPENAI_VOICES.map((x) => <option key={x} value={x} />)}</datalist>
-        <div className="slot"><b>말투 지시</b><input value={v.openai_tts_instructions || ''} onChange={(e) => set('openai_tts_instructions', e.target.value)} placeholder="차분하고 신뢰감 있는 뉴스 앵커 톤, 숫자는 또박또박" /><span className="mute">tts-1 계열은 무시</span></div>
-      </>}
-      {(provider === 'oss' || fallback.includes('oss')) && <>
-        <h3>오픈소스 (OpenAI 호환 서버)</h3>
-        <div className="slot"><b>모델</b><input value={v.oss_tts_model || ''} onChange={(e) => set('oss_tts_model', e.target.value.trim())} placeholder="서버가 요구하는 모델명 (예: tts-1, kokoro)" /><span /></div>
-        <div className="slot"><b>목소리</b><input value={v.oss_tts_voice || ''} onChange={(e) => set('oss_tts_voice', e.target.value.trim())} placeholder="예: ko-KR-SunHiNeural (서버마다 다름)" /><span className="mute">서버 주소·키는 [연결·키]</span></div>
-      </>}
+      ))}
 
       <h3>미리 듣기</h3>
       <div className="slot"><b>문장</b><input value={text} onChange={(e) => setText(e.target.value)} /><span /></div>
@@ -126,6 +99,7 @@ export default function VoicePanel({ v, setV, onSave }: { v: any; setV: (x: any)
         #tpf-voice .vp-card{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer}
         #tpf-voice .vp-card.on{border-color:var(--pri);background:#eef2ff}
         #tpf-voice h3{font-size:14px;margin:14px 0 4px}
+        ${VOICE_PICKER_CSS}
       `}</style>
     </div>
   );

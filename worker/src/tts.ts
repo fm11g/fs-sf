@@ -10,10 +10,10 @@ export async function tts(text: string, s: TtsSettings, provider?: TtsProvider) 
   let last: any;
   for (let attempt = 0; attempt < (provider ? 2 : 1); attempt++) { // 정해진 제공자는 일시 오류 대비 1회 재시도
     try {
-      const { result: r, tried } = await synthChain(text, s, process.env, provider);
+      const { result: r, tried, rescued } = await synthChain(text, s, process.env, provider);
       const meta = await parseBuffer(r.buf, { mimeType: r.mime });
       const duration = meta.format.duration ?? text.replace(/\s/g, '').length / 6;
-      return { ...r, duration, tried };
+      return { ...r, duration, tried, rescued: !!rescued };
     } catch (e) { last = e; }
   }
   throw last;
