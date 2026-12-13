@@ -143,7 +143,7 @@ export function lint(step: StepKey, out: any, c: any, s: Settings, extra: { slot
     const sc = out?.scenes || [];
     const total = sc.reduce((n: number, x: any) => n + charsNoSpace(x.narration), 0);
     // 장면을 빼거나 더했으면 글자 기준도 장면 수에 맞춤 (9장면 = 230~290자)
-    const edited = Array.isArray(out?.dropped) && out.dropped.length || out?.added;
+    const edited = (Array.isArray(out?.dropped) && out.dropped.length) || out?.added || sc.length !== 9;
     const r = edited ? Math.max(0.3, sc.length / 9) : 1;
     const [eLo, eHi, wLo, wHi] = [200, 320, 230, 290].map((x) => Math.round(x * r));
     if (total < eLo || total > eHi) err(`내레이션 ${total}자 (${wLo}~${wHi}자 필요 · ${sc.length}장면)`);

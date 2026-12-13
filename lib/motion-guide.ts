@@ -166,6 +166,18 @@ export function flowOrder(order?: string[] | null, kind?: string | null): string
   return o;
 }
 
+/** 설정 순서 → "N장면(핵심·장점 → … → 내 조건 확인)" — 프롬프트 공용 (장면을 빼거나 더하면 그대로 따라감) */
+export function flowSummary(order?: string[] | null, kind?: string | null) {
+  const keys = flowOrder(order, kind);
+  const all = isTipKind(kind) ? TIP_BEATS : BRIEFING_BEATS;
+  return `${keys.length}장면(${keys.map((k) => all.find((b: any) => b.key === k)?.label || k).join(' → ')})`;
+}
+/** 장면 수에 맞춘 내레이션 글자 범위 (9장면 = 230~290자 · 공백 제외) */
+export function charRange(n: number) {
+  const r = n / 9;
+  return { lo: Math.round(230 * r), hi: Math.round(290 * r), sec: Math.round(40 * r) };
+}
+
 /** 팁 9장면 지침 — 기획 · 대사 공용 */
 function tipFlow() {
   const rows = TIP_BEATS.map((b, i) => `| ${i + 1} | ${b.key} | ${b.role} | ${b.label} | ${b.screen} | ${b.narr} | ${b.cap} |`).join('\n');
@@ -197,7 +209,7 @@ export function newsFlow(order?: string[] | null, kind?: string | null) {
   const rows = keys.map((k, i) => { const b = beatOf(k)!; return `| ${i + 1} | ${b.key} | ${b.role} | ${b.label} | ${b.screen} | ${b.narr} | ${b.cap} |`; }).join('\n');
   const ons = keys.map((k, i) => { const b = beatOf(k)!; return `${i + 1}. ${b.key}(${b.role}) — on_screen 예: ${b.on}\n   근거: ${b.research} · 근거가 없을 때: ${b.fallback}`; }).join('\n');
   return `★ 정책자금 브리핑 ${keys.length}장면 — 이 순서 · 이 구성 그대로 만듭니다${custom ? ' (운영자가 설정에서 정한 순서)' : ''}.
-흐름: 핵심과 장점(멈추게) → 핵심 내용 → 요건·자격 → 최대 한도 → 최저 금리·대상 사업자 → 받은 후기 → 일반 대출과 차이 → 접수 일정 → 내 조건으로 가능한지 확인(신청)
+흐름: ${keys.map((k) => beatOf(k)!.label).join(' → ')}${keys.length !== BEAT_KEYS.length ? ` (운영자가 ${keys.length}장면으로 정함 — 빠진 장면은 만들지 않습니다)` : ''}
 | 순서 | beat | role | 내용 | 화면 | 내레이션 예 (톤 참고용 · 사실은 조사 기준) | 하단 자막 예 |
 |---|---|---|---|---|---|---|
 ${rows}

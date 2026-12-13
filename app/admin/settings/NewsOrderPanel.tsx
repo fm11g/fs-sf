@@ -1,5 +1,5 @@
 'use client';
-import { BRIEFING_BEATS, BEAT_KEYS, beatOf, flowOrder } from '@/lib/motion-guide';
+import { BRIEFING_BEATS, BEAT_KEYS, beatOf, charRange, flowOrder } from '@/lib/motion-guide';
 
 /** 설정 > 브리핑 장면 순서 — 다음 기획·대사가 따르는 9장면 순서. 편집기에서 장면을 옮겨 저장해도 여기 바뀜 */
 export default function NewsOrderPanel({ v, setV, onSave }: { v: any; setV: (x: any) => void; onSave: () => void }) {
@@ -11,14 +11,30 @@ export default function NewsOrderPanel({ v, setV, onSave }: { v: any; setV: (x: 
     if (i === 0 || i === o.length - 1 || j <= 0 || j >= o.length - 1) return; // 첫(핵심·장점) · 마지막(내 조건 확인) 고정
     [o[i], o[j]] = [o[j], o[i]]; set(o);
   };
+  const removed = BEAT_KEYS.filter((k) => !order.includes(k));
+  const MIN = 5;
+  const del = (i: number) => {
+    if (i === 0 || i === order.length - 1) return;
+    if (order.length <= MIN) return alert(`장면은 최소 ${MIN}개가 있어야 합니다`);
+    set(order.filter((_, j) => j !== i));
+  };
+  // 다시 넣을 땐 기본 순서에서 원래 있던 자리 근처(마지막 '내 조건 확인' 앞까지)에 넣음
+  const add = (k: string) => {
+    const base = BEAT_KEYS.indexOf(k);
+    const o = [...order];
+    let at = o.length - 1;
+    for (let i = 1; i < o.length - 1; i++) if (BEAT_KEYS.indexOf(o[i]) > base) { at = i; break; }
+    o.splice(at, 0, k); set(o);
+  };
+  const cr = charRange(order.length);
   return (
     <div className="card">
-      <h2>📰 브리핑 장면 순서 <span className="mute" style={{ fontWeight: 400, fontSize: 13 }}>{custom ? '운영자 지정' : '기본 9장면'} — 다음 기획 · 대사 · 디자인이 이 순서로 장면을 짭니다</span></h2>
+      <h2>📰 브리핑 장면 순서 <span className="mute" style={{ fontWeight: 400, fontSize: 13 }}>{custom ? `운영자 지정 · ${order.length}장면` : '기본 9장면'} — 다음 기획 · 대사 · 디자인이 이 순서로 장면을 짭니다</span></h2>
       <label className="row" style={{ gap: 8, margin: '4px 0 10px', fontWeight: 600 }}>
         <input type="checkbox" checked={v.briefing_lock !== false} onChange={(e) => setV({ ...v, briefing_lock: e.target.checked })} />
-        자동 실행 결과를 브리핑 틀로 고정 (권장) <span className="mute" style={{ fontWeight: 400, fontSize: 12 }}>AI 가 장면을 빠뜨려도 조사 내용으로 9장면을 채우고, 언론사 · 네이비 스타일 · '정책자금 브리핑' 하단 자막 · 장식 레이어 없음으로 렌더</span>
+        자동 실행 결과를 브리핑 틀로 고정 (권장) <span className="mute" style={{ fontWeight: 400, fontSize: 12 }}>AI 가 장면을 빠뜨려도 조사 내용으로 정한 장면을 모두 채우고, 언론사 · 네이비 스타일 · '정책자금 브리핑' 하단 자막 · 장식 레이어 없음으로 렌더</span>
       </label>
-      <p className="mute" style={{ marginTop: -6 }}>첫 장면(핵심·장점)과 마지막(내 조건 확인)은 고정입니다. 근거가 부족한 장면도 빼지 않고 '근거가 없을 때' 방식(기관 인용 · 공고 표현 그대로)으로 채웁니다.</p>
+      <p className="mute" style={{ marginTop: -6 }}>첫 장면(핵심·장점)과 마지막(내 조건 확인)은 고정입니다. 가운데 장면은 ✕ 로 빼고 아래에서 다시 넣을 수 있습니다(뺀 장면은 기획·대사·디자인에서 만들지 않음). 남은 장면은 근거가 부족해도 빼지 않고 '근거가 없을 때' 방식(기관 인용 · 공고 표현 그대로)으로 채웁니다.</p>
       <ol style={{ margin: 0, paddingLeft: 0, listStyle: 'none', display: 'grid', gap: 4, maxWidth: 640 }}>
         {order.map((k, i) => {
           const b = beatOf(k)!;
@@ -26,19 +42,29 @@ export default function NewsOrderPanel({ v, setV, onSave }: { v: any; setV: (x: 
           return (
             <li key={k} className="row" style={{ border: '1px solid var(--line)', borderRadius: 8, padding: '6px 10px', justifyContent: 'space-between' }}>
               <span><b>{i + 1}</b> {b.label} <span className="mute" style={{ fontSize: 12 }}>{b.role} · {b.sec}초 · {b.screen}</span></span>
-              {!fixed && (
-                <span className="row" style={{ gap: 4 }}>
+              {fixed ? <span className="mute" style={{ fontSize: 11 }}>고정</span> : (
+                <span className="row" style={{ gap: 4, flex: 'none' }}>
                   <button disabled={i <= 1} onClick={() => move(i, -1)}>▲</button>
                   <button disabled={i >= order.length - 2} onClick={() => move(i, 1)}>▼</button>
+                  <button disabled={order.length <= MIN} title={order.length <= MIN ? `최소 ${MIN}장면` : '이 장면 빼기'} onClick={() => del(i)} style={{ color: '#c62828' }}>✕ 삭제</button>
                 </span>
               )}
             </li>
           );
         })}
       </ol>
+      {removed.length > 0 && (
+        <div style={{ margin: '10px 0 0', maxWidth: 640 }}>
+          <b style={{ fontSize: 13 }}>뺀 장면 — 눌러서 다시 추가</b>
+          <div className="row" style={{ gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
+            {removed.map((k) => { const b = beatOf(k)!; return <button key={k} onClick={() => add(k)} title={`${b.role} · ${b.sec}초 · ${b.screen}`}>＋ {b.label}</button>; })}
+          </div>
+        </div>
+      )}
+      <p className="mute" style={{ fontSize: 12, margin: '8px 0 0' }}>지금 {order.length}장면 · 약 {cr.sec}초 · 내레이션 {cr.lo}~{cr.hi}자 기준 (공백 제외) · 최소 {MIN}장면</p>
       <div className="row" style={{ marginTop: 10 }}>
         <button className="pri" onClick={onSave}>저장</button>
-        {custom && <button onClick={() => setV({ ...v, news_flow_order: [] })}>기본 9장면으로 되돌리기</button>}
+        {custom && <button onClick={() => setV({ ...v, news_flow_order: [] })}>기본 9장면으로 되돌리기 (뺀 장면 모두 복원)</button>}
       </div>
       <p className="mute" style={{ fontSize: 12, marginTop: 8 }}>기본: {BRIEFING_BEATS.map((b) => b.label).join(' → ')}</p>
       {!!v.news_flow_history?.length && (
