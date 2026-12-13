@@ -24,6 +24,7 @@ import StylePick from './StylePick';
 import VoiceBox from './VoiceBox';
 import ThumbBox from './ThumbBox';
 import PostImagesBox from './PostImagesBox';
+import PlanFlowBox from './PlanFlowBox';
 import { previewProps } from '@/lib/preview-props';
 const Frames = dynamic(() => import('./Frames'), { ssr: false, loading: () => <p className="mute">장면 화면 그리는 중…</p> });
 import { pickBrief } from '@/lib/research-picks';
@@ -183,7 +184,7 @@ export default function Workbench({ params }: { params: { id: string } }) {
       <div style={{ height: 14 }} />
       {c.error && <div className="card bad">{c.error}</div>}
       {c.reference_id && <div className="slotbanner">🎞 참고 영상 #{c.reference_id} 처럼 만드는 콘텐츠 {can(me, 'references') && <Link href={`/admin/references?id=${c.reference_id}`}>분석 보기</Link>}</div>}
-      {c.editorial && (
+      {(c.editorial?.topic_category || c.editorial?.angle) && (
         <div className="slotbanner">📅 편성 슬롯 {c.editorial.date?.slice(5)} — <b>{[c.editorial.topic_category, c.editorial.angle, c.editorial.hook_type, c.editorial.format, c.editorial.target].filter(Boolean).join(' · ')}</b>{c.editorial.experiment ? ' [실험]' : ''}{c.editorial.title_idea ? ` · ${c.editorial.title_idea}` : ''} <Link href="/admin/editorial">편성표</Link></div>
       )}
 
@@ -389,6 +390,7 @@ export default function Workbench({ params }: { params: { id: string } }) {
               ) : <p className="mute">아직 렌더된 영상이 없습니다.</p>}
             </div>
           )}
+          {sel === 'plan' && (c.content_kind || 'briefing') !== 'post_only' && <PlanFlowBox c={c} mayWork={mayWork} busy={!!busy} onDone={load} onRun={(fb) => run(fb)} />}
           {sel === 'post' && (c as any).post?.body_markdown && <PostImagesBox contentId={c.id} mayWork={mayWork} />}
           {(sel === 'render' || sel === 'publish') && c.video_url && <ThumbBox c={c} mayWork={mayWork} onDone={load} />}
           {(['publish', 'copy', 'post', 'offer', 'landing'] as string[]).includes(sel) && <SiteBox c={c} onDone={load} />}

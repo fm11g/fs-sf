@@ -180,7 +180,7 @@ candidates 는 서로 다른 공고 3개. 그중 이번에 조사한 topic 과 �
 
   plan: (ctx) => { const { s, c, prev, feedback } = ctx; return `조사: ${J(c.research)}
 
-${(() => { const n = flowOrder(orderOf(s, c.content_kind), c.content_kind).length; return `${c.content_kind === 'tip' ? '정책자금 팁' : c.content_kind === 'info' ? '정책자금 정보 · 체크' : '정책자금 브리핑'} 숏폼(약 ${charRange(n).sec}초 · ${n}장면)`; })()} 기획안을 만드세요. 기획 결과가 곧 영상 콘티입니다 — 장면마다 화면에 뜰 글(screen)과 하단 자막(caption)까지 적습니다.
+${(() => { const n = flowOrder(orderOf(s, c.content_kind, c), c.content_kind).length; return `${c.content_kind === 'tip' ? '정책자금 팁' : c.content_kind === 'info' ? '정책자금 정보 · 체크' : '정책자금 브리핑'} 숏폼(약 ${charRange(n).sec}초 · ${n}장면)`; })()} 기획안을 만드세요. 기획 결과가 곧 영상 콘티입니다 — 장면마다 화면에 뜰 글(screen)과 하단 자막(caption)까지 적습니다.
 JSON 스키마:
 {
   "working_title": "",
@@ -198,7 +198,7 @@ JSON 스키마:
   ${AI_NOTES}
 }
 
-${newsFlow(orderOf(s, c.content_kind), c.content_kind)}
+${newsFlow(orderOf(s, c.content_kind, c), c.content_kind)}
 
 seconds 합계 40~46. chosen_hook = 1장면(${beatsFor(c.content_kind)[0].key}) 내레이션 — 대상 호명 + 최대 금액(가장 큰 장점)을 뉴스 리드 문장으로 짧게 (예: "연매출 5억 원 넘는 제조업 대표님, 시설자금 최대 60억 원 공고가 나왔습니다."). hook_options 3개는 서로 다른 type. caption 은 뉴스 자막처럼 20자 이내 한 줄.
 
@@ -208,11 +208,11 @@ screen 은 role 별로 위 'on_screen 예' 의 칸만 채웁니다 (조사 brief
   script: ({ s, c, prev, feedback, assets, cases }) => `조사: ${J(c.research)}
 기획(콘티): ${J(c.plan)}
 
-${newsFlow(orderOf(s, c.content_kind), c.content_kind)}
+${newsFlow(orderOf(s, c.content_kind, c), c.content_kind)}
 
 규칙:
 - 기획 structure 의 id · beat · role 그대로 장면 분할 (기획 screen 을 on_screen 의 출발점으로)
-- 전체 내레이션 공백 제외 ${(() => { const r = charRange(flowOrder(orderOf(s, c.content_kind), c.content_kind).length); return `${r.lo}~${r.hi}자`; })()} · 장면당 1~2개의 짧은 리포트 문장 (장면당 25~32자) · 아래 '말투' 지침이 최우선
+- 전체 내레이션 공백 제외 ${(() => { const r = charRange(flowOrder(orderOf(s, c.content_kind, c), c.content_kind).length); return `${r.lo}~${r.hi}자`; })()} · 장면당 1~2개의 짧은 리포트 문장 (장면당 25~32자) · 아래 '말투' 지침이 최우선
 - captions: 화면 아래 '정책자금 브리핑' 자막. 장면당 정확히 1줄, 20자 이내(공백 포함), 그 장면 요지를 기사 제목처럼 — 내레이션 첫 구절이나 요지 (예: "연매출 5억 넘는 제조업 대표님," · "공고문 핵심은 이렇습니다" · "일반 대출과 무엇이 다를까요" · "고정 댓글에서 확인하세요")
 - on_screen: 그 장면 화면에 띄울 글(디자인 · 렌더가 그대로 씀). role 별:
   breaking{tag,kicker,headline,emphasis,sub,source} · article{kicker,headline,sub,source} · document{tag:"공고",kicker(공고번호),headline(공고 제목),items[3~4],emphasis,source}

@@ -201,8 +201,18 @@ export const FLOW_META: Record<FlowKind, { beats: Beat[]; keys: string[]; settin
 };
 export const beatsFor = (kind?: string | null) => FLOW_META[flowKind(kind)].beats;
 export const beatKeysFor = (kind?: string | null) => FLOW_META[flowKind(kind)].keys;
-/** 설정에서 그 종류의 장면 순서 */
-export const orderOf = (s: any, kind?: string | null) => s?.[FLOW_META[flowKind(kind)].setting] as string[] | undefined;
+/** 그 종류에 쓸 수 있는 순서인지 (그 종류 장면 키 · 첫/마지막 고정 · 최소 5장면) */
+export function validOrder(order: any, kind?: string | null): order is string[] {
+  const keys = FLOW_META[flowKind(kind)].keys;
+  return Array.isArray(order) && order.length >= 5 && order.every((k) => keys.includes(k)) && new Set(order).size === order.length
+    && order[0] === keys[0] && order[order.length - 1] === keys[keys.length - 1];
+}
+/** 장면 순서: 이 콘텐츠에서 정한 구성(작업대 › 기획 › 영상 구성) → 설정의 종류별 순서 → 기본 */
+export const orderOf = (s: any, kind?: string | null, c?: any) => {
+  const own = c?.editorial?.flow_order;
+  if (validOrder(own, kind)) return own as string[];
+  return s?.[FLOW_META[flowKind(kind)].setting] as string[] | undefined;
+};
 export const DEFAULT_FLOW_ORDER = BEAT_KEYS;
 /** 설정 순서(그 종류의 장면 키 · 첫/마지막 고정 · 최소 5장면)만 사용, 아니면 기본 9장면 */
 export function flowOrder(order?: string[] | null, kind?: string | null): string[] {

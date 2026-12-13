@@ -137,7 +137,7 @@ export function lint(step: StepKey, out: any, c: any, s: Settings, extra: { slot
     const st = out?.structure || [];
     const sum = st.reduce((n: number, x: any) => n + Number(x.seconds || 0), 0);
     if (sum < 38 || sum > 48) warn(`장면 합계 ${sum}초 (40~46 권장)`);
-    for (const m of beatChecks(st, s, c?.content_kind)) (m.level === 'error' ? err : warn)(m.msg);
+    for (const m of beatChecks(st, s, c?.content_kind, [], c)) (m.level === 'error' ? err : warn)(m.msg);
     for (const a of aiIshFindings([out?.chosen_hook, ...st.map((x: any) => x.caption)])) warn(`훅·자막에 AI 티 나는 표현: ${a}`);
     const noScreen = st.filter((x: any) => !x.screen?.headline).map((x: any) => x.id);
     if (noScreen.length) warn(`화면 제목(screen.headline)이 없는 장면: ${noScreen.join(', ')} — 콘티가 비어 보임`);
@@ -162,7 +162,7 @@ export function lint(step: StepKey, out: any, c: any, s: Settings, extra: { slot
     else if (total < wLo || total > wHi) warn(`내레이션 ${total}자 (${wLo}~${wHi} 권장 · ${sc.length}장면)`);
     const yo = yoCount(sc.map((x: any) => x.narration));
     if (yo > 1) warn(`'~요' 체 문장 ${yo}개 — 언론사 브리핑체(~습니다/~입니다)로`);
-    for (const m of beatChecks(sc, s, c?.content_kind, Array.isArray(out?.dropped) ? out.dropped : [])) (m.level === 'error' ? err : warn)(m.msg);
+    for (const m of beatChecks(sc, s, c?.content_kind, Array.isArray(out?.dropped) ? out.dropped : [], c)) (m.level === 'error' ? err : warn)(m.msg);
     const ai = aiIshFindings(sc.flatMap((x: any) => [x.narration, ...(x.captions || [])]));
     if (ai.length >= 3) err(`AI 티 나는 표현 ${ai.length}개: ${ai.slice(0, 4).join(' · ')} — 사람이 말하듯 다시`);
     else for (const a of ai) warn(`AI 티 나는 표현: ${a}`);
@@ -273,10 +273,10 @@ const hasError = (c: Check[]) => c.some((x) => x.level === 'error');
 export const briefingLock = (s: any) => s?.briefing_lock !== false;
 
 /** 정책자금 브리핑 9장면 검사 (기획 structure · 대사 scenes 공용) */
-function beatChecks(list: any[], s: Settings, kind?: string | null, dropped: string[] = []): Check[] {
+function beatChecks(list: any[], s: Settings, kind?: string | null, dropped: string[] = [], c?: any): Check[] {
   const out: Check[] = [];
   // 사람이 대사 편집에서 일부러 뺀 장면(script.dropped)은 틀에서 제외
-  const want = flowOrder(orderOf(s, kind), kind).filter((k: string) => !dropped.includes(k));
+  const want = flowOrder(orderOf(s, kind, c), kind).filter((k: string) => !dropped.includes(k));
   const first = want[0], last = want[want.length - 1];
   const got = list.map((x: any) => x.beat);
   const miss = want.filter((k) => !got.includes(k));
@@ -408,7 +408,7 @@ async function finalize(step: StepKey, c: any, s: Settings, raw: any, prep: Prep
 
   if (step === 'plan') {
     out.structure = normBeats(out.structure, c.content_kind).map((x: any) => ({ ...x, screen: x.screen ? applyCase(x.screen, prep.cases) : x.screen }));
-    if (briefingLock(s)) out.structure = ensurePlanBeats(out.structure, c.research, orderOf(s, c.content_kind), c.content_kind).structure;
+    if (briefingLock(s)) out.structure = ensurePlanBeats(out.structure, c.research, orderOf(s, c.content_kind, c), c.content_kind).structure;
   }
   if (step === 'script') {
     const plan = new Map((c.plan?.structure || []).map((x: any) => [x.id, x]));
@@ -426,7 +426,7 @@ async function finalize(step: StepKey, c: any, s: Settings, raw: any, prep: Prep
       return { ...x, on_screen: os, captions };
     });
     if (briefingLock(s)) {
-      out.scenes = ensureScriptBeats(out.scenes, c.plan, c.research, orderOf(s, c.content_kind), c.content_kind).scenes
+      out.scenes = ensureScriptBeats(out.scenes, c.plan, c.research, orderOf(s, c.content_kind, c), c.content_kind).scenes
         .map((x: any) => ({ ...x, captions: (x.captions || []).filter(Boolean).slice(0, 1) })); // 뉴스 하단 자막: 장면당 1줄
     }
     out.total_chars = (out.scenes || []).reduce((n: number, x: any) => n + charsNoSpace(x.narration), 0);

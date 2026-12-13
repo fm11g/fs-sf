@@ -1,5 +1,6 @@
 import { BRIEFING_BEATS, LAYOUT_ROLE, NEWS_ROLES, beatOf } from '@/lib/motion-guide';
 import { NextRequest, NextResponse } from 'next/server';
+import { validOrder } from '@/lib/motion-guide';
 import { guard } from '@/lib/auth';
 import { can, canStep, visibleSteps } from '@/lib/perms';
 import { sbAdmin } from '@/lib/supabase/server';
@@ -70,6 +71,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     style_key: () => can(g.me, 'editor', 'work') || canStep(g.me, 'design', 'work'),
     script_samples: () => canStep(g.me, 'script', 'work'),
     content_kind: () => can(g.me, 'board', 'work'),
+    flow_order: () => canStep(g.me, 'plan', 'work') || can(g.me, 'board', 'work'),
   };
   for (const k of Object.keys(body)) {
     const d = STEP_DEFS.find((x) => x.field === k);
@@ -116,6 +118,16 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   if (body.landing_values) {
     await db.from('landing_variants').update({ values: body.landing_values }).eq('content_id', params.id);
     edited.push('landing');
+  }
+  // 이 콘텐츠의 영상 장면 구성 (작업대 › 02 기획) — editorial.flow_order 에 저장 (null = 설정 따름)
+  if ('flow_order' in body) {
+    const { data: cur } = await db.from('contents').select('editorial, content_kind').eq('id', params.id).single();
+    const fo = body.flow_order;
+    if (fo != null && !validOrder(fo, cur?.content_kind)) return NextResponse.json({ error: '장면 구성이 올바르지 않습니다 (첫·마지막 장면 고정 · 최소 5장면)' }, { status: 400 });
+    const ed = { ...(cur?.editorial || {}) };
+    if (fo == null) delete ed.flow_order; else ed.flow_order = fo;
+    await db.from('contents').update({ editorial: ed }).eq('id', params.id);
+    if (Object.keys(body).length === 1) return NextResponse.json({ ok: true, editorial: ed });
   }
   const patch: Record<string, any> = Object.fromEntries(Object.entries(body).filter(([k]) => OUTPUT_FIELDS.includes(k) || OTHER.includes(k)));
   // 대사에서 장면을 빼거나 더하면 영상 편집기(디자인) 장면 목록도 맞춤 — 뺀 장면은 지우고, 새 장면은 기본 카드로

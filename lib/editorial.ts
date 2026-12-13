@@ -142,7 +142,7 @@ export async function claimSlot(contentId: string) {
 
 /** 조사·기획 프롬프트에 넣을 편성 브리프 */
 export async function editorialBrief(c: any, step: 'research' | 'plan') {
-  const e = c.editorial;
+  const e = c.editorial?.topic_category || c.editorial?.angle ? c.editorial : null; // flow_order 만 있으면 편성 슬롯 아님
   const db = sbAdmin();
   const [{ data: recent }, { data: posts }] = await Promise.all([
     db.from('contents').select('id, topic, research, plan, editorial, created_at').neq('id', c.id).order('created_at', { ascending: false }).limit(6),
@@ -180,7 +180,7 @@ export async function noveltyChecks(step: string, out: any, c: any) {
   const { data: recent } = await sbAdmin().from('contents').select('id, topic, research, plan, created_at').neq('id', c.id).order('created_at', { ascending: false }).limit(10);
   const R = recent || [];
   const w: { level: 'warn'; msg: string }[] = [];
-  const e = c.editorial;
+  const e = c.editorial?.topic_category || c.editorial?.angle ? c.editorial : null;
   if (step === 'research') {
     const hit = R.map((r: any) => ({ r, v: sim(out.topic, r.topic) })).filter((x) => x.r.topic && x.v >= 0.6).sort((a, b) => b.v - a.v)[0];
     if (hit) w.push({ level: 'warn', msg: `최근 주제와 겹침 (${Math.round(hit.v * 100)}%): "${hit.r.topic}"` });
