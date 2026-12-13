@@ -14,6 +14,7 @@ export { KINDS, KIND_LABEL, normKind, type ContentKind } from './content-kinds';
 export const SKIP_STEPS: Record<ContentKind, StepKey[]> = {
   briefing: [],
   tip: ['landing'],
+  info: ['landing'],
   post_only: ['plan', 'script', 'landing', 'design', 'copy', 'render', 'publish'],
 };
 const SKIP_NOTE = (k: ContentKind) => `유형상 생략 (${KIND_LABEL[k]})`;

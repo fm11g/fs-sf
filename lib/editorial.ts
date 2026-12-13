@@ -109,7 +109,7 @@ export async function buildPlan(o: { force?: boolean } = {}) {
   }
   warnings.push(...validateLineup(slots, recent as any, s).map((w) => (w.index >= 0 ? `${w.index + 1}번: ${w.msg}` : w.msg)));
   // 유형 배정: 공고 브리핑 · 팁 영상 · 정보글만 (설정 editorial_tip_per_week · editorial_post_per_week)
-  slots = assignKinds(slots, { tip: (s as any).editorial_tip_per_week ?? 2, post: (s as any).editorial_post_per_week ?? 0 });
+  slots = assignKinds(slots, { tip: (s as any).editorial_tip_per_week ?? 2, post: (s as any).editorial_post_per_week ?? 0, info: (s as any).editorial_info_per_week ?? 1 });
 
   if (cur) await db.from('editorial_plans').update({ status: 'superseded' }).eq('id', cur.id);
   const { data: plan, error } = await db.from('editorial_plans').insert({

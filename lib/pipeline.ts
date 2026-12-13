@@ -2,7 +2,7 @@ import { gateStep } from './site-gate';
 import { siteUrl } from './secrets';
 import { StopError, watchStep } from './stop';
 import { limitsOf } from './limits';
-import { BRIEFING_BEATS, NEWS_ROLE_LAYOUT, NEWS_ROLES, beatOf, beatsFor, flowOrder, isTipKind } from './motion-guide';
+import { BRIEFING_BEATS, NEWS_ROLE_LAYOUT, NEWS_ROLES, beatOf, beatsFor, flowKind, flowOrder, isTipKind, orderOf, FLOW_META } from './motion-guide';
 import { markUsed, referenceBlock } from './references';
 import { markSamplesUsed, sampleBlock, samplesFor } from './script-samples';
 import { ask, type Usage } from './llm';
@@ -99,7 +99,14 @@ export function lint(step: StepKey, out: any, c: any, s: Settings, extra: { slot
     if (facts.length < 3) warn(`근거 fact ${facts.length}개 (3개 이상 권장)`);
     const noSrc = facts.filter((f: any) => !/^https?:\/\//.test(f.source_url || '')).length;
     if (noSrc) err(`출처 URL 없는 fact ${noSrc}개`);
-    if (c?.content_kind === 'tip') {
+    if (c?.content_kind === 'info') {
+      // 정보 · 체크 영상: 공고 대신 체크 3개 + 근거 · 신청 유도 표현 금지
+      const ch = out?.info?.checks || [];
+      if (ch.length < 3) err(`체크 항목이 ${ch.length}개 (3개 필요)`);
+      const noSrc2 = ch.filter((x: any) => !String(x?.source || '').trim()).length;
+      if (noSrc2) warn(`근거(source) 없는 체크 ${noSrc2}개`);
+      if (!out?.info?.hook?.question) warn('질문 오프닝(info.hook.question) 비어 있음');
+    } else if (c?.content_kind === 'tip') {
       // 팁 영상: 특정 공고 · 마감 대신 팁 3개 + 근거
       const tips = out?.tip?.tips || [];
       if (tips.length < 3) err(`팁이 ${tips.length}개 (3개 필요)`);
@@ -142,6 +149,11 @@ export function lint(step: StepKey, out: any, c: any, s: Settings, extra: { slot
   if (step === 'script') {
     const sc = out?.scenes || [];
     const total = sc.reduce((n: number, x: any) => n + charsNoSpace(x.narration), 0);
+    // 정보 영상: 신청 유도 표현이 들어가면 경고
+    if (c?.content_kind === 'info') {
+      const push = sc.map((x: any) => `${x.narration} ${(x.captions || []).join(' ')} ${JSON.stringify(x.on_screen || {})}`).join(' ').match(/신청하세요|지금 신청|무료\s*진단|상담\s*받|마감\s*임박|서두르|놓치지 마|지금 바로/g);
+      if (push?.length) warn(`정보 영상인데 신청 유도 표현: ${[...new Set(push)].join(', ')} — 저장 · 정보글 안내로 바꾸세요`);
+    }
     // 장면을 빼거나 더했으면 글자 기준도 장면 수에 맞춤 (9장면 = 230~290자)
     const edited = (Array.isArray(out?.dropped) && out.dropped.length) || out?.added || sc.length !== 9;
     const r = edited ? Math.max(0.3, sc.length / 9) : 1;
@@ -264,11 +276,11 @@ export const briefingLock = (s: any) => s?.briefing_lock !== false;
 function beatChecks(list: any[], s: Settings, kind?: string | null, dropped: string[] = []): Check[] {
   const out: Check[] = [];
   // 사람이 대사 편집에서 일부러 뺀 장면(script.dropped)은 틀에서 제외
-  const want = flowOrder((s as any).news_flow_order, kind).filter((k: string) => !dropped.includes(k));
+  const want = flowOrder(orderOf(s, kind), kind).filter((k: string) => !dropped.includes(k));
   const first = want[0], last = want[want.length - 1];
   const got = list.map((x: any) => x.beat);
   const miss = want.filter((k) => !got.includes(k));
-  if (miss.length) out.push({ level: miss.includes(first) || miss.includes(last) || miss.length > 2 ? 'error' : 'warn', msg: `빠진 장면: ${miss.map((k) => beatOf(k)?.label || k).join(', ')} — ${isTipKind(kind) ? '팁 9장면(오프닝 → 팁 1·2·3 → … → 내 조건 확인)' : '9장면(핵심·장점 → … → 내 조건 확인)'} 틀` });
+  if (miss.length) out.push({ level: miss.includes(first) || miss.includes(last) || miss.length > 2 ? 'error' : 'warn', msg: `빠진 장면: ${miss.map((k) => beatOf(k)?.label || k).join(', ')} — ${FLOW_META[flowKind(kind)].title} ${want.length}장면 틀` });
   if (list.length && list[0]?.beat !== first) out.push({ level: 'error', msg: `첫 장면이 ${beatOf(first)?.label}(${first})이 아님` });
   if (list.length && list[list.length - 1]?.beat !== last) out.push({ level: 'error', msg: `마지막 장면이 내 조건 확인(${last})이 아님` });
   const order = got.filter((k: string) => want.includes(k));
@@ -396,7 +408,7 @@ async function finalize(step: StepKey, c: any, s: Settings, raw: any, prep: Prep
 
   if (step === 'plan') {
     out.structure = normBeats(out.structure, c.content_kind).map((x: any) => ({ ...x, screen: x.screen ? applyCase(x.screen, prep.cases) : x.screen }));
-    if (briefingLock(s)) out.structure = ensurePlanBeats(out.structure, c.research, (s as any).news_flow_order, c.content_kind).structure;
+    if (briefingLock(s)) out.structure = ensurePlanBeats(out.structure, c.research, orderOf(s, c.content_kind), c.content_kind).structure;
   }
   if (step === 'script') {
     const plan = new Map((c.plan?.structure || []).map((x: any) => [x.id, x]));
@@ -405,6 +417,8 @@ async function finalize(step: StepKey, c: any, s: Settings, raw: any, prep: Prep
       let os = { ...(p.screen || {}), ...Object.fromEntries(Object.entries(x.on_screen || {}).filter(([, v]) => v !== '' && v != null && !(Array.isArray(v) && !v.length))) };
       if (x.beat === 'review' || x.beat === 't_case') os = applyCase(os, prep.cases);
       if (x.beat === 't_hook' && !os.tag) os.tag = '팁';
+      if (x.beat === 'i_hook' && !os.tag) os.tag = '체크';
+      if (/^i_check\d$/.test(x.beat) && !os.tag) os.tag = `CHECK ${x.beat.slice(-1)}`;
       if (/^t_tip\d$/.test(x.beat) && !os.tag) os.tag = `TIP ${x.beat.slice(-1)}`;
       if (x.beat === 'eligibility' && !os.tag) os.tag = '공고';
       if (x.beat === 'hook' && !os.tag) os.tag = '속보';
@@ -412,7 +426,7 @@ async function finalize(step: StepKey, c: any, s: Settings, raw: any, prep: Prep
       return { ...x, on_screen: os, captions };
     });
     if (briefingLock(s)) {
-      out.scenes = ensureScriptBeats(out.scenes, c.plan, c.research, (s as any).news_flow_order, c.content_kind).scenes
+      out.scenes = ensureScriptBeats(out.scenes, c.plan, c.research, orderOf(s, c.content_kind), c.content_kind).scenes
         .map((x: any) => ({ ...x, captions: (x.captions || []).filter(Boolean).slice(0, 1) })); // 뉴스 하단 자막: 장면당 1줄
     }
     out.total_chars = (out.scenes || []).reduce((n: number, x: any) => n + charsNoSpace(x.narration), 0);
@@ -500,15 +514,16 @@ async function finalize(step: StepKey, c: any, s: Settings, raw: any, prep: Prep
     const iShort = cut50(noLink(one(i.short)) || one(noLink(i.caption)) || yShort);
     // 포인트 3줄(대상 · 한도 · 접수) · 행동 유도 · 링크 이름 — AI 가 쓰고 공장이 다듬음
     const points: string[] = (Array.isArray(y.points) ? y.points : Array.isArray(i.points) ? i.points : []).map((x: any) => cutN(noLink(String(x || '').trim()), 34)).filter(Boolean).slice(0, 3);
-    const yCta = cutN(noLink(one(y.cta)), 34) || '내 매출로 얼마까지 되는지 30초면 확인됩니다';
-    const iCta = cutN(noLink(one(i.cta)), 34) || '내 조건 확인 링크는 첫 댓글에 있어요';
+    const info = c.content_kind === 'info';
+    const yCta = cutN(noLink(one(y.cta)), 34) || (info ? '저장해 두고 필요할 때 꺼내 보세요' : '내 매출로 얼마까지 되는지 30초면 확인됩니다');
+    const iCta = cutN(noLink(one(i.cta)), 34) || (info ? '전체 체크리스트는 첫 댓글 정보글에' : '내 조건 확인 링크는 첫 댓글에 있어요');
     const ll = out.link_labels || {};
     const lpLabel = cutN(noLink(one(ll.lp)), 14) || '내 조건으로 한도 확인';
     const postLabel = cutN(noLink(one(ll.post)), 14) || '공고 핵심 정리';
     // 팁 · 글만: 랜딩이 없으니 정보글 하나로 (글 끝에 무료 진단 폼)
     const noLanding = (c.content_kind || 'briefing') !== 'briefing';
     const links = (k: { lp: string; post: string }) => (noLanding
-      ? `📖 ${cutN(noLink(one(ll.post)), 16) || '전체 정리 + 무료 진단'} → ${k.post}`
+      ? `📖 ${cutN(noLink(one(ll.post)), 16) || (info ? '전체 체크리스트' : '전체 정리 + 무료 진단')} → ${k.post}`
       : [`✅ ${lpLabel} → ${k.lp}`, `📖 ${postLabel} → ${k.post}`].join('\n'));
     const tags = (Array.isArray(i.hashtags) ? i.hashtags : (String(i.caption || '').match(/#[^\s#]+/g) || [])).map((x: string) => `#${String(x).replace(/^#/, '').replace(/\s+/g, '')}`).filter((x: string) => x.length > 1).slice(0, 15);
     const yTags = (y.tags || []).slice(0, 5).map((x: string) => `#${String(x).replace(/^#/, '').replace(/\s+/g, '')}`).join(' ');

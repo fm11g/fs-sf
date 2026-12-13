@@ -71,8 +71,54 @@ function tipFiller(key: string, r: any): { narration: string; captions: string[]
   }
 }
 
+/** 정보 · 체크 장면 채우기 — 조사 info 산출물로만 (신청 유도 없음) */
+function infoFiller(key: string, r: any): { narration: string; captions: string[]; on_screen: any } {
+  const f = r?.info || {};
+  const ch: any[] = Array.isArray(f.checks) ? f.checks : [];
+  const facts: any[] = Array.isArray(r?.facts) ? r.facts : [];
+  const topic = t(r?.topic) || '정책자금 기초';
+  const end = (x: string) => `${x.replace(/[.。]?$/, '')}${/[다요]$/.test(x) ? '.' : '입니다.'}`;
+  const chk = (i: number) => {
+    const x = ch[i] || {};
+    const title = t(x.title) || t(facts[i]?.claim) || `확인할 점 ${i + 1}`;
+    const det = (Array.isArray(x.detail) ? x.detail : [x.detail]).filter(Boolean).map((d: any) => cut(t(d), 24)).slice(0, 3);
+    const ord = ['첫째', '둘째', '셋째'][i];
+    return { narration: `${ord}, ${end(title)}`, captions: [cut(`${ord}, ${title}`, 20)], on_screen: { tag: `CHECK ${i + 1}`, headline: twoLines(title), items: det, emphasis: [], source: t(x.source) || t(facts[i]?.source_title) || '' } };
+  };
+  switch (key) {
+    case 'i_hook': {
+      const q = t(f.hook?.question) || topic; const target = t(f.hook?.target); const num = t(f.hook?.number) || numToken(q);
+      return { narration: `${target ? `${target} 대표님, ` : ''}${end(q)}`, captions: [cut(q, 20)], on_screen: { tag: '체크', kicker: '정책자금 기초', headline: twoLines(q), emphasis: num ? [num] : [], sub: target ? `${target}이라면` : '', source: '' } };
+    }
+    case 'i_why': {
+      const title = t(f.why?.title) || topic; const sum = t(f.why?.summary);
+      return { narration: sum ? end(sum) : `${title}부터 짚습니다.`, captions: [cut(title.replace(/\n/g, ' '), 20)], on_screen: { kicker: '정책자금 · 기초', headline: twoLines(title), sub: cut(sum, 40), source: t(f.why?.source) } };
+    }
+    case 'i_check1': return chk(0);
+    case 'i_check2': return chk(1);
+    case 'i_check3': return chk(2);
+    case 'i_myth': {
+      const w = t(f.myth?.wrong) || '정책자금은 무상 지원'; const rt = t(f.myth?.right) || '대부분 갚는 융자';
+      return { narration: `흔히 ${w}으로 알지만, ${end(rt)}`, captions: ['많이 헷갈리는 것'], on_screen: { headline: '많이 헷갈리는 것', items: [`오해|${cut(w, 18)}`, `사실|${cut(rt, 18)}`], source: t(f.myth?.source) } };
+    }
+    case 'i_steps': {
+      const st: any[] = (Array.isArray(f.steps) ? f.steps : []).filter((x: any) => x?.what).slice(0, 4);
+      const items = st.length ? st.map((x) => `${cut(t(x.when) || '', 8)}|${cut(t(x.what), 14)}`) : ch.slice(0, 3).map((x, i) => `${i + 1}단계|${cut(t(x?.title), 14)}`);
+      return { narration: st.length ? `${st.map((x) => `${t(x.when)}에는 ${t(x.what)}`).slice(0, 2).join(', ')} 순서로 준비합니다.` : '확인은 이 순서로 하면 됩니다.', captions: ['준비는 이 순서로'], on_screen: { headline: '이 순서로 준비', items } };
+    }
+    case 'i_sum': {
+      const items = (Array.isArray(f.summary) && f.summary.length ? f.summary : ch.map((x) => x?.title)).filter(Boolean).slice(0, 3).map((x: any) => `✔ ${cut(t(x).replace(/^✔\s*/, ''), 16)}`);
+      const nk = ['', '한', '두', '세'][items.length] || '세';
+      return { narration: `${items.map((x: any) => x.replace('✔ ', '')).join(', ')}. 이 ${nk} 가지만 확인하세요.`, captions: [`${nk} 가지만 확인하세요`], on_screen: { kicker: '체크리스트', headline: `이 ${nk} 가지만`, items, emphasis: [] } };
+    }
+    default: // i_save
+      return { narration: '전체 체크리스트는 고정 댓글 정보글에 정리해 두었습니다. 저장해 두세요.', captions: ['저장해 두고 꺼내 보세요'], on_screen: { kicker: '체크리스트 저장', headline: '필요할 때\n꺼내 보세요', cta: '전체 정리는 고정 댓글 정보글에', sub: '저장 · 공유해 두면 다음 공고 때 바로 확인' } };
+  }
+}
+
 export function fillerScene(key: string, r: any): { narration: string; captions: string[]; on_screen: any } {
   if (key.startsWith('t_')) return tipFiller(key, r);
+  if (key.startsWith('i_')) return infoFiller(key, r);
   const b = r?.briefing || {};
   const p = r?.program || {};
   const agency = t(p.agency) || '공고 기관';

@@ -490,6 +490,7 @@
 #tpf-admin .kindrow button{font-size:12px;padding:4px 10px}
 #tpf-admin .kind-badge{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;background:#e8eefc;color:#1739a6}
 #tpf-admin .kind-badge.tip,#tpf-admin .kindrow .kind-tip{background:#fff4d6;color:#8a6100;border-color:#f0d36b}
+#tpf-admin .kind-badge.info,#tpf-admin .kindrow .kind-info{background:#e6f4ff;color:#0b5394;border-color:#9cc9f0}
 #tpf-admin .kind-badge.post_only,#tpf-admin .kindrow .kind-post_only{background:#e7f7ef;color:#14845b;border-color:#9fd9bd}
 
 /* DB 분석 · SOP 학습 (v51) */

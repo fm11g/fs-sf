@@ -1,11 +1,16 @@
 'use client';
-import { BRIEFING_BEATS, BEAT_KEYS, beatOf, charRange, flowOrder } from '@/lib/motion-guide';
+import { useState } from 'react';
+import { FLOW_META, beatOf, charRange, flowOrder, type FlowKind } from '@/lib/motion-guide';
 
 /** 설정 > 브리핑 장면 순서 — 다음 기획·대사가 따르는 9장면 순서. 편집기에서 장면을 옮겨 저장해도 여기 바뀜 */
 export default function NewsOrderPanel({ v, setV, onSave }: { v: any; setV: (x: any) => void; onSave: () => void }) {
-  const order = flowOrder(v.news_flow_order);
+  const [fk, setFk] = useState<FlowKind>('briefing');
+  const meta = FLOW_META[fk];
+  const BEAT_KEYS = meta.keys;
+  const BRIEFING_BEATS = meta.beats;
+  const order = flowOrder(v[meta.setting], fk);
   const custom = order.join() !== BEAT_KEYS.join();
-  const set = (o: string[]) => setV({ ...v, news_flow_order: o });
+  const set = (o: string[]) => setV({ ...v, [meta.setting]: o });
   const move = (i: number, d: number) => {
     const o = [...order]; const j = i + d;
     if (i === 0 || i === o.length - 1 || j <= 0 || j >= o.length - 1) return; // 첫(핵심·장점) · 마지막(내 조건 확인) 고정
@@ -29,12 +34,19 @@ export default function NewsOrderPanel({ v, setV, onSave }: { v: any; setV: (x: 
   const cr = charRange(order.length);
   return (
     <div className="card">
-      <h2>📰 브리핑 장면 순서 <span className="mute" style={{ fontWeight: 400, fontSize: 13 }}>{custom ? `운영자 지정 · ${order.length}장면` : '기본 9장면'} — 다음 기획 · 대사 · 디자인이 이 순서로 장면을 짭니다</span></h2>
+      <h2>📰 영상 장면 순서 <span className="mute" style={{ fontWeight: 400, fontSize: 13 }}>{custom ? `운영자 지정 · ${order.length}장면` : '기본 9장면'} — 다음 기획 · 대사 · 디자인이 영상 종류별로 이 순서로 장면을 짭니다</span></h2>
+      <div className="row" style={{ gap: 6, margin: '0 0 10px', flexWrap: 'wrap' }}>
+        {(Object.keys(FLOW_META) as FlowKind[]).map((k) => (
+          <button key={k} className={fk === k ? 'pri' : ''} onClick={() => setFk(k)}>{FLOW_META[k].label}</button>
+        ))}
+      </div>
+      {fk === 'info' && <p className="mute" style={{ marginTop: -4 }}>정보 · 체크 영상은 신청을 권하지 않습니다: 질문 → 체크 항목 → 헷갈리는 것 → 준비 순서 → 체크리스트 → <b>저장해 두세요</b>(정보글 안내)로 끝납니다. 카피 · 정보글도 신청 링크 없이 정보글로만 연결합니다.</p>}
+      {fk === 'tip' && <p className="mute" style={{ marginTop: -4 }}>팁 영상: 팁 3개 + 사례 · 실수 → 마지막은 정보글의 무료 진단으로 연결합니다.</p>}
       <label className="row" style={{ gap: 8, margin: '4px 0 10px', fontWeight: 600 }}>
         <input type="checkbox" checked={v.briefing_lock !== false} onChange={(e) => setV({ ...v, briefing_lock: e.target.checked })} />
         자동 실행 결과를 브리핑 틀로 고정 (권장) <span className="mute" style={{ fontWeight: 400, fontSize: 12 }}>AI 가 장면을 빠뜨려도 조사 내용으로 정한 장면을 모두 채우고, 언론사 · 네이비 스타일 · '정책자금 브리핑' 하단 자막 · 장식 레이어 없음으로 렌더</span>
       </label>
-      <p className="mute" style={{ marginTop: -6 }}>첫 장면(핵심·장점)과 마지막(내 조건 확인)은 고정입니다. 가운데 장면은 ✕ 로 빼고 아래에서 다시 넣을 수 있습니다(뺀 장면은 기획·대사·디자인에서 만들지 않음). 남은 장면은 근거가 부족해도 빼지 않고 '근거가 없을 때' 방식(기관 인용 · 공고 표현 그대로)으로 채웁니다.</p>
+      <p className="mute" style={{ marginTop: -6 }}>첫 장면({beatOf(BEAT_KEYS[0])?.label})과 마지막({beatOf(BEAT_KEYS[BEAT_KEYS.length - 1])?.label})은 고정입니다. 가운데 장면은 ✕ 로 빼고 아래에서 다시 넣을 수 있습니다(뺀 장면은 기획·대사·디자인에서 만들지 않음). 남은 장면은 근거가 부족해도 빼지 않고 '근거가 없을 때' 방식(기관 인용 · 공고 표현 그대로)으로 채웁니다.</p>
       <ol style={{ margin: 0, paddingLeft: 0, listStyle: 'none', display: 'grid', gap: 4, maxWidth: 640 }}>
         {order.map((k, i) => {
           const b = beatOf(k)!;
@@ -64,10 +76,10 @@ export default function NewsOrderPanel({ v, setV, onSave }: { v: any; setV: (x: 
       <p className="mute" style={{ fontSize: 12, margin: '8px 0 0' }}>지금 {order.length}장면 · 약 {cr.sec}초 · 내레이션 {cr.lo}~{cr.hi}자 기준 (공백 제외) · 최소 {MIN}장면</p>
       <div className="row" style={{ marginTop: 10 }}>
         <button className="pri" onClick={onSave}>저장</button>
-        {custom && <button onClick={() => setV({ ...v, news_flow_order: [] })}>기본 9장면으로 되돌리기 (뺀 장면 모두 복원)</button>}
+        {custom && <button onClick={() => setV({ ...v, [meta.setting]: [] })}>기본 9장면으로 되돌리기 (뺀 장면 모두 복원)</button>}
       </div>
       <p className="mute" style={{ fontSize: 12, marginTop: 8 }}>기본: {BRIEFING_BEATS.map((b) => b.label).join(' → ')}</p>
-      {!!v.news_flow_history?.length && (
+      {fk === 'briefing' && !!v.news_flow_history?.length && (
         <details style={{ marginTop: 10 }}>
           <summary className="mute">순서 변경 이력 ({v.news_flow_history.length})</summary>
           <ul style={{ fontSize: 12, margin: '6px 0 0' }}>
