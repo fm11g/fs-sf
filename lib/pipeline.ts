@@ -25,6 +25,7 @@ import { isoKst, parseDeadline } from './deadline';
 import { copyHypeFindings, aiIshFindings, yoCount } from './korean-voice';
 import { rhythmFindings, hookScoreFindings, scoreTotal, convertFindings } from './copy-craft';
 import { cleanSheet, sheetFindings } from './landing-sheet';
+import { rankForReview, finalizeReview, reviewResearchFindings, reviewTextFindings } from './review-story';
 import { ensurePlanBeats, ensureScriptBeats, numToken, fillerScene } from './briefing-fill';
 import { BUILTIN_STYLES, DEFAULT_STYLE_KEY } from './video-style';
 export { getOutput, getSettings };
@@ -101,7 +102,11 @@ export function lint(step: StepKey, out: any, c: any, s: Settings, extra: { slot
     if (facts.length < 3) warn(`근거 fact ${facts.length}개 (3개 이상 권장)`);
     const noSrc = facts.filter((f: any) => !/^https?:\/\//.test(f.source_url || '')).length;
     if (noSrc) err(`출처 URL 없는 fact ${noSrc}개`);
-    if (c?.content_kind === 'info') {
+    if (c?.content_kind === 'review') {
+      // 고객 후기: 실제 사례 · 원문 숫자만 (일반 장점 fact 는 출처 권장)
+      r.splice(0, r.length, ...r.filter((x) => !/출처 URL 없는 fact|근거 fact/.test(x.msg)));
+      for (const m of reviewResearchFindings(out)) (m.level === 'error' ? err : warn)(m.msg);
+    } else if (c?.content_kind === 'info') {
       // 정보 · 체크 영상: 공고 대신 체크 3개 + 근거 · 신청 유도 표현 금지
       const ch = out?.info?.checks || [];
       if (ch.length < 3) err(`체크 항목이 ${ch.length}개 (3개 필요)`);
@@ -164,7 +169,11 @@ export function lint(step: StepKey, out: any, c: any, s: Settings, extra: { slot
     const [eLo, eHi, wLo, wHi] = [200, 320, 230, 290].map((x) => Math.round(x * r));
     if (total < eLo || total > eHi) err(`내레이션 ${total}자 (${wLo}~${wHi}자 필요 · ${sc.length}장면)`);
     else if (total < wLo || total > wHi) warn(`내레이션 ${total}자 (${wLo}~${wHi} 권장 · ${sc.length}장면)`);
-    const yo = yoCount(sc.map((x: any) => x.narration));
+    if (c?.content_kind === 'review') {
+      const shown = sc.flatMap((x: any) => [x.narration, ...(x.captions || []), x.on_screen?.headline, x.on_screen?.sub, x.on_screen?.value && `${x.on_screen.value}${x.on_screen.unit || ''}`, ...(x.on_screen?.items || [])]);
+      for (const m of reviewTextFindings(shown, c.research?.review?.source, { needDisclosure: true })) (m.level === 'error' ? err : warn)(m.msg);
+    }
+    const yo = c?.content_kind === 'review' ? 0 : yoCount(sc.map((x: any) => x.narration));
     if (yo > 1) warn(`'~요' 체 문장 ${yo}개 — 언론사 브리핑체(~습니다/~입니다)로`);
     for (const m of beatChecks(sc, s, c?.content_kind, Array.isArray(out?.dropped) ? out.dropped : [], c)) (m.level === 'error' ? err : warn)(m.msg);
     const ai = aiIshFindings(sc.flatMap((x: any) => [x.narration, ...(x.captions || [])]));
@@ -254,6 +263,7 @@ export function lint(step: StepKey, out: any, c: any, s: Settings, extra: { slot
     if ((y.points || []).length < 3) warn('포인트 3줄(대상 · 한도 · 접수)이 부족함');
     if (!out?.pmm) warn('PMM 한 줄이 없음 — 제목 · 첫 줄 · 포인트가 한 메시지로 묶였는지 확인');
     for (const m of hookScoreFindings(out?.hook_candidates, '채널 훅')) warn(m);
+    if (c?.content_kind === 'review') for (const m of reviewTextFindings([y.title, y.short, ...(y.points || []), y.cta, i.short, i.caption], c.research?.review?.source)) (m.level === 'error' ? err : warn)(m.msg);
     if (/^(저희|당사|본 (공고|자금)|이번 공고는|정책자금은)/.test(String(y.short || i.short || '').trim())) warn('첫 줄이 판매자 · 공고 주어(Me 메시지) — 대표님이 주어가 되게');
     for (const m of rhythmFindings([y.short, y.cta, i.short, i.cta], 40)) warn(`카피 흐름: ${m}`);
     // 인스타: 본문엔 링크 없이, 첫 댓글에 짧은 주소
@@ -276,6 +286,7 @@ export function lint(step: StepKey, out: any, c: any, s: Settings, extra: { slot
     { const body = String(out?.body_markdown || ''); const nl = (body.match(/\{LINK\}/g) || []).length;
       if (!nl) err('본문에 {LINK}(신청 안내) 없음 — 글의 목적지는 무료 확인 신청');
       for (const m of convertFindings(body, { links: nl, minLinks: 2 })) warn(`전환: ${m}`); }
+    if (c?.content_kind === 'review') for (const m of reviewTextFindings([String(out?.body_markdown || ''), out?.title], c.research?.review?.source, { needDisclosure: true })) (m.level === 'error' ? err : warn)(m.msg);
     if ((out?.faq || []).length < 3) warn(`FAQ ${(out?.faq || []).length}개 (3~5개 권장 · 검색 FAQ 구조화 데이터)`);
     if ((out?.keywords || []).length < 3) warn('키워드 3개 미만');
   }
@@ -344,6 +355,14 @@ async function prepare(step: StepKey, c: any, s: Settings, sop: Sop, feedback?: 
     const since = new Date(Date.now() - 14 * 864e5).toISOString();
     const { data } = await db.from('contents').select('topic').gte('created_at', since).neq('id', c.id).not('topic', 'is', null).limit(30);
     ctx.recentTopics = (data || []).map((x: any) => x.topic);
+    // 고객 후기 영상: 등록된 실제 사례 목록 (사례가 없으면 만들지 않음)
+    if (c.content_kind === 'review') {
+      const { data: all, error } = await db.from('landing_cases').select('*').eq('active', true).order('id');
+      if (error) throw new Error(`실제 사례를 읽지 못했습니다: ${error.message}`);
+      const list = rankForReview((all || []) as LandingCase[]);
+      if (!list.length) throw new Error('고객 후기 영상은 등록된 실제 사례가 있어야 만들 수 있습니다 — [실제 사례] 메뉴에서 사례(가능하면 「후기 영상용 이야기」까지)를 등록하세요');
+      prep.cases = ctx.cases = list.slice(0, 15);
+    }
   }
   if (step === 'landing') {
     const { data: tpl } = await db.from('landing_templates').select('*').eq('is_active', true).maybeSingle();
@@ -422,8 +441,12 @@ async function finalize(step: StepKey, c: any, s: Settings, raw: any, prep: Prep
   const notes = out._ai ?? null;
   delete out._ai;
 
+  if (step === 'research' && c.content_kind === 'review') {
+    out = finalizeReview(out, prep.cases);
+    if (out.review?.case_id) { try { const k = prep.cases!.find((x) => Number(x.id) === Number(out.review.case_id)); await db.from('landing_cases').update({ used_count: Number(k?.used_count || 0) + 1 }).eq('id', out.review.case_id); } catch { /* 무시 */ } }
+  }
   if (step === 'plan') {
-    out.structure = normBeats(out.structure, c.content_kind).map((x: any) => ({ ...x, screen: x.screen ? applyCase(x.screen, prep.cases) : x.screen }));
+    out.structure = normBeats(out.structure, c.content_kind).map((x: any) => ({ ...x, screen: x.screen && c.content_kind !== 'review' ? applyCase(x.screen, prep.cases) : x.screen }));
     if (briefingLock(s)) out.structure = ensurePlanBeats(out.structure, c.research, orderOf(s, c.content_kind, c), c.content_kind).structure;
   }
   if (step === 'script') {
@@ -531,15 +554,16 @@ async function finalize(step: StepKey, c: any, s: Settings, raw: any, prep: Prep
     // 포인트 3줄(대상 · 한도 · 접수) · 행동 유도 · 링크 이름 — AI 가 쓰고 공장이 다듬음
     const points: string[] = (Array.isArray(y.points) ? y.points : Array.isArray(i.points) ? i.points : []).map((x: any) => cutN(noLink(String(x || '').trim()), 34)).filter(Boolean).slice(0, 3);
     const info = c.content_kind === 'info';
-    const yCta = cutN(noLink(one(y.cta)), 34) || (info ? '체크리스트와 내 회사 해당 여부, 정보글에서 확인' : '내 매출로 얼마까지 되는지 30초면 확인됩니다');
-    const iCta = cutN(noLink(one(i.cta)), 34) || (info ? '체크리스트 · 내 조건 확인은 첫 댓글 정보글에' : '내 조건 확인 링크는 첫 댓글에 있어요');
+    const rev = c.content_kind === 'review';
+    const yCta = cutN(noLink(one(y.cta)), 34) || (rev ? '같은 상황이라면 내 조건부터 무료로 확인해 보세요' : info ? '체크리스트와 내 회사 해당 여부, 정보글에서 확인' : '내 매출로 얼마까지 되는지 30초면 확인됩니다');
+    const iCta = cutN(noLink(one(i.cta)), 34) || (rev ? '내 조건 무료 확인은 첫 댓글 후기 글에' : info ? '체크리스트 · 내 조건 확인은 첫 댓글 정보글에' : '내 조건 확인 링크는 첫 댓글에 있어요');
     const ll = out.link_labels || {};
     const lpLabel = cutN(noLink(one(ll.lp)), 14) || '내 조건으로 한도 확인';
     const postLabel = cutN(noLink(one(ll.post)), 14) || '공고 핵심 정리';
     // 팁 · 글만: 랜딩이 없으니 정보글 하나로 (글 끝에 무료 진단 폼)
     const noLanding = (c.content_kind || 'briefing') !== 'briefing';
     const links = (k: { lp: string; post: string }) => (noLanding
-      ? `📖 ${cutN(noLink(one(ll.post)), 16) || (info ? '체크리스트 + 무료 확인' : '전체 정리 + 무료 진단')} → ${k.post}`
+      ? `📖 ${cutN(noLink(one(ll.post)), 16) || (rev ? '후기 전체 + 무료 확인' : info ? '체크리스트 + 무료 확인' : '전체 정리 + 무료 진단')} → ${k.post}`
       : [`✅ ${lpLabel} → ${k.lp}`, `📖 ${postLabel} → ${k.post}`].join('\n'));
     const tags = (Array.isArray(i.hashtags) ? i.hashtags : (String(i.caption || '').match(/#[^\s#]+/g) || [])).map((x: string) => `#${String(x).replace(/^#/, '').replace(/\s+/g, '')}`).filter((x: string) => x.length > 1).slice(0, 15);
     const yTags = (y.tags || []).slice(0, 5).map((x: string) => `#${String(x).replace(/^#/, '').replace(/\s+/g, '')}`).join(' ');

@@ -184,20 +184,55 @@ export const INFO_BEATS: Beat[] = [
     on: 'kicker "체크리스트 저장" · headline "필요할 때\\n꺼내 보세요" · cta "전체 정리는 고정 댓글 정보글에" · sub "저장 · 공유해 두면 다음 공고 때 바로 확인"',
     narr: '"전체 체크리스트는 고정 댓글 정보글에 정리해 두었습니다. 저장해 두세요."', cap: '저장해 두고 꺼내 보세요', research: '—', fallback: '없음 — 반드시 마지막 · 신청 권유 금지' },
 ];
+/**
+ * ★ 고객 후기 8장면 (v63 · content_kind = 'review') — 등록된 실제 사례(landing_cases)를 고객 1인칭 이야기로.
+ * 흐름: 결과 훅(얼마나 빨리 · 얼마) → 겪은 어려움 → 가장 힘든 순간 → 다 해봤지만 → 알게 된 계기 · 상담
+ *       → 정책자금이라 가능했던 것 → 지금 달라진 삶 → 다른 대표님께 한마디(무료 확인)
+ * 숫자(금액 · 기간 · 금리) · 업종 · 계기는 사례 원문에 있는 것만. 화면에 "실제 상담 사례 재구성" 표기
+ */
+export const REVIEW_BEATS: Beat[] = [
+  { key: 'r_hook', role: 'breaking', label: '결과 훅', sec: 5, screen: '태그 "실제 후기" + 업종 · 연차 + 2줄 큰 제목(어려움 → 기간 · 금액, 숫자 노랑) + "실제 상담 사례 재구성"',
+    on: 'tag "실제 후기" · kicker "카페 7년차 대표" · headline "자금 압박 심했는데\\n3주 만에 2억" · emphasis ["3주","2억"] · sub "실제 상담 사례 재구성" · case_id',
+    narr: '"자금 압박이 정말 심했는데, 3주 만에 2억 원을 받았어요."', cap: '3주 만에 2억', research: 'review.hook {struggle, duration, amount, who} — 사례 원문', fallback: '없음 — 반드시 사례에서' },
+  { key: 'r_pain', role: 'quote', label: '겪은 어려움', sec: 6, screen: '인용 카드: 고객의 말 2~3줄 + — 누가',
+    on: 'headline "유지비는 오르는데\\n매출은 떨어지고" · sub "— 카페 7년차 대표"',
+    narr: '"카페를 하다 보니 나가는 돈은 계속 느는데, 불경기라 매출은 떨어지더라고요."', cap: '나가는 돈은 늘고 매출은 줄고', research: 'review.pain — 사례 story.pain · body', fallback: '사례 본문의 상황' },
+  { key: 'r_worst', role: 'article', label: '가장 힘든 순간', sec: 5, screen: '어두운 기사 카드: 제목 2줄(세금 · 인건비 날짜 등 구체 장면) + 한 줄',
+    on: 'kicker "그때는" · headline "세금 · 인건비 날짜가\\n다가올 때마다" · sub "잠 못 드는 밤이 이어졌습니다"',
+    narr: '"세금이랑 인건비 낼 날만 다가오면, 정말 잠이 안 왔어요."', cap: '잠 못 드는 날의 연속', research: 'review.worst — 사례 story.worst', fallback: '사례 상황에서 가장 구체적인 장면 (새 사실 추가 금지)' },
+  { key: 'r_tried', role: 'compare', label: '다 해봤지만', sec: 5, screen: '두 패널: 해 본 것(회색) ▼ 남은 것(빨강)',
+    on: 'headline "할 수 있는 건 다 해봤지만" · items ["해 본 것|지인 · 카드론 · 은행 상담","남은 건|포기 직전"]',
+    narr: '"주변에 빌릴 데는 다 빌렸고, 은행도 어렵다고 해서 포기 직전이었죠."', cap: '포기 직전이었습니다', research: 'review.tried — 사례 story.tried', fallback: '"혼자 알아봤지만 길이 안 보였다" 수준 (구체 행동 지어내기 금지)' },
+  { key: 'r_turn', role: 'document', label: '알게 된 계기 · 상담', sec: 6, screen: '카드: 태그 "전환점" + 제목(계기) + items 2~3줄(상담에서 알게 된 것 · 형광펜)',
+    on: 'tag "전환점" · headline "아는 대표님 추천으로\\n상담을 받아보니" · items ["몰랐던 예산이 생각보다 많았고","불경기라 지원 대상이 더 넓었습니다"] · emphasis ["몰랐던 예산"]',
+    narr: '"아는 대표님이 한번 알아보라고 해서 상담을 받았는데, 제가 몰랐던 예산이 정말 많더라고요."', cap: '몰랐던 예산이 많았습니다', research: 'review.turn {trigger, learned[]} — 사례 story.trigger · discovery', fallback: '계기 모르면 "정책자금을 알아보다가" (추천 · 광고 지어내기 금지)' },
+  { key: 'r_merit', role: 'stat', label: '정책자금이라 가능했던 것', sec: 5, screen: '큰 숫자(승인 금액) + 조건 한 줄(금리 · 기간) + 출처 "실제 사례"',
+    on: 'kicker "운전자금 승인" · headline "은행보다 낮은 금리로" · value "2" · unit "억 원" · sub "연 2%대 · 5년 분할" · source "실제 상담 사례"',
+    narr: '"은행에서는 어렵던 금액이, 훨씬 낮은 금리로 나왔어요."', cap: '더 큰 금액, 더 낮은 금리', research: 'review.merit {amount, rate, term, vs_bank} — 사례 amount · rate · story.merit', fallback: '금액만 (금리 모르면 금리 언급 금지)' },
+  { key: 'r_after', role: 'points', label: '지금 달라진 것', sec: 5, screen: '번호 목록 2~3줄 (달라진 일상 · 매출 · 기회)',
+    on: 'kicker "지금은" · headline "부담이 확 줄었습니다" · items ["인건비 걱정 없이 운영","새 메뉴 · 설비에 투자","다음 지원도 준비 중"]',
+    narr: '"지금은 인건비 걱정 없이 운영하면서, 다음 지원까지 준비하고 있어요."', cap: '부담이 확 줄었습니다', research: 'review.after[] — 사례 story.after · 결과', fallback: '사례 결과 문장' },
+  { key: 'r_close', role: 'apply', label: '다른 대표님께 한마디', sec: 5, screen: '마무리: 머리말 + 2줄 제목(한마디) + 흰 띠(내 조건 무료 확인) + 심사 안내',
+    on: 'kicker "다른 대표님께" · headline "진작 알았으면\\n좋았을 텐데요" · cta "내 조건 무료 확인은 고정 댓글에" · sub "실제 사례 재구성 · 승인은 기관 심사로 결정"',
+    narr: '"진작 알았으면 제 돈만 넣지는 않았을 거예요. 자금이 막혔다면 꼭 한번 살펴보세요."', cap: '꼭 한번 살펴보세요', research: 'review.close — 사례 story.words', fallback: '없음 — 반드시 마지막 · 보장 표현 금지' },
+];
 export const TIP_KEYS = TIP_BEATS.map((b) => b.key);
 export const INFO_KEYS = INFO_BEATS.map((b) => b.key);
+export const REVIEW_KEYS = REVIEW_BEATS.map((b) => b.key);
 export const BEAT_KEYS = BRIEFING_BEATS.map((b) => b.key);
-const ALL_BEATS = [...BRIEFING_BEATS, ...TIP_BEATS, ...INFO_BEATS];
+const ALL_BEATS = [...BRIEFING_BEATS, ...TIP_BEATS, ...INFO_BEATS, ...REVIEW_BEATS];
 export const beatOf = (k?: string | null) => ALL_BEATS.find((b) => b.key === k);
 export const isTipKind = (kind?: string | null) => kind === 'tip';
 export const isInfoKind = (kind?: string | null) => kind === 'info';
+export const isReviewKind = (kind?: string | null) => kind === 'review';
 /** 영상 흐름 종류 — 브리핑(신청 유도) · 팁 · 정보(신청 유도 없음) */
-export type FlowKind = 'briefing' | 'tip' | 'info';
-export const flowKind = (kind?: string | null): FlowKind => (kind === 'tip' ? 'tip' : kind === 'info' ? 'info' : 'briefing');
+export type FlowKind = 'briefing' | 'tip' | 'info' | 'review';
+export const flowKind = (kind?: string | null): FlowKind => (kind === 'tip' ? 'tip' : kind === 'info' ? 'info' : kind === 'review' ? 'review' : 'briefing');
 export const FLOW_META: Record<FlowKind, { beats: Beat[]; keys: string[]; setting: string; title: string; label: string }> = {
   briefing: { beats: BRIEFING_BEATS, keys: BEAT_KEYS, setting: 'news_flow_order', title: '정책자금 브리핑', label: '공고 브리핑 (신청 유도)' },
   tip: { beats: TIP_BEATS, keys: TIP_KEYS, setting: 'tip_flow_order', title: '정책자금 팁', label: '팁 영상' },
   info: { beats: INFO_BEATS, keys: INFO_KEYS, setting: 'info_flow_order', title: '정책자금 정보 · 체크', label: '정보 · 체크 (신청 유도 없음)' },
+  review: { beats: REVIEW_BEATS, keys: REVIEW_KEYS, setting: 'review_flow_order', title: '정책자금 고객 후기', label: '고객 후기 (실제 사례 · 신청 유도)' },
 };
 export const beatsFor = (kind?: string | null) => FLOW_META[flowKind(kind)].beats;
 export const beatKeysFor = (kind?: string | null) => FLOW_META[flowKind(kind)].keys;
@@ -254,11 +289,21 @@ const RULES: Record<FlowKind, string[]> = {
     '마지막 장면은 "저장 · 공유 · 정보글 전체 보기"로 차분하게 마무리 (구독 · 저장 권유까지만)',
     '말투: 설명하는 뉴스 해설체 "~습니다/~입니다". 담담하고 친절하게, 감탄 · 과장 · 재촉 금지',
   ],
+  review: [
+    '★ 고객 후기 영상입니다 — 등록된 실제 사례(case_id) 한 건의 이야기를 그 대표님 1인칭으로 들려줍니다. 사례가 없으면 만들지 않습니다',
+    '흐름이 곧 이야기: 결과(얼마나 빨리 · 얼마) → 겪은 어려움 → 가장 힘든 순간 → 다 해봤지만 → 알게 된 계기 · 상담 → 정책자금이라 가능했던 것 → 지금 달라진 삶 → 다른 대표님께 한마디',
+    '숫자(금액 · 기간 · 금리) · 업종 · 연차 · 계기(지인 추천 · 광고) · 해 본 것은 사례 원문(조사 review)에 있는 것만. 없는 사건 · 사람 · 숫자를 만들지 않습니다. 감정 표현(막막했다 · 잠이 안 왔다)은 사례 상황 안에서만',
+    '정책자금 장점은 사실로: 사례의 금액 · 금리 · 기간 + 일반 원칙(정부 예산 융자라 시중보다 금리가 낮은 편). "절대 · 무조건 · 누구나" 금지, 승인 보장 금지',
+    '첫 장면과 마지막 장면 화면에 "실제 상담 사례 재구성" 표기 (sub). 실명 · 상호 금지',
+    '말투: 대표님이 친구에게 털어놓듯 자연스러운 구어 1인칭 "~했어요 · ~더라고요 · ~였죠" 중심, 문장 짧게. 뉴스 브리핑체 · 광고 멘트 금지',
+    '마지막 장면만 행동 제안: "자금이 막혔다면 한번 살펴보세요 · 내 조건 무료 확인은 고정 댓글에" — 재촉 · 마감 압박 금지',
+  ],
 };
 const INTRO: Record<FlowKind, string> = {
   briefing: '',
   tip: ' (공고 브리핑이 아니라 "알아두면 돈 되는 팁" 영상 · 랜딩 없이 정보글로 연결)',
   info: ' (신청 유도가 아닌 정보 · 체크리스트 영상 · 랜딩 없이 정보글로 연결 · 끝은 저장 · 공유)',
+  review: ' (등록된 실제 사례를 고객 1인칭 이야기로 · 랜딩 없이 후기 정보글(끝에 무료 확인 신청폼)로 연결)',
 };
 
 /** 운영자가 정한 순서(설정 > 장면 순서)를 반영한 장면 지침 — 기획 · 대사 공용 · 종류(브리핑 · 팁 · 정보)별 */

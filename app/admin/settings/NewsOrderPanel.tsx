@@ -40,7 +40,8 @@ export default function NewsOrderPanel({ v, setV, onSave }: { v: any; setV: (x: 
           <button key={k} className={fk === k ? 'pri' : ''} onClick={() => setFk(k)}>{FLOW_META[k].label}</button>
         ))}
       </div>
-      {fk === 'info' && <p className="mute" style={{ marginTop: -4 }}>정보 · 체크 영상은 신청을 권하지 않습니다: 질문 → 체크 항목 → 헷갈리는 것 → 준비 순서 → 체크리스트 → <b>저장해 두세요</b>(정보글 안내)로 끝납니다. 카피 · 정보글도 신청 링크 없이 정보글로만 연결합니다.</p>}
+      {fk === 'info' && <p className="mute" style={{ marginTop: -4 }}>정보 · 체크 영상은 영상 안에서 신청을 권하지 않습니다: 질문 → 체크 항목 → 헷갈리는 것 → 준비 순서 → 체크리스트 → <b>저장해 두세요</b>(정보글 안내)로 끝납니다. 연결된 정보글 끝에는 무료 확인 신청 안내가 들어갑니다.</p>}
+      {fk === 'review' && <p className="mute" style={{ marginTop: -4 }}>고객 후기 영상은 <b>실제 사례</b> 메뉴에 등록된 사례 한 건을 그 대표님 1인칭 이야기로 만듭니다: 결과 훅 → 겪은 어려움 → 가장 힘든 순간 → 다 해봤지만 → 알게 된 계기 · 상담 → 정책자금이라 가능했던 것 → 지금 달라진 것 → 다른 대표님께 한마디. 사례의 「후기 영상용 이야기」 칸을 채울수록 자연스러워집니다.</p>}
       {fk === 'tip' && <p className="mute" style={{ marginTop: -4 }}>팁 영상: 팁 3개 + 사례 · 실수 → 마지막은 정보글의 무료 진단으로 연결합니다.</p>}
       <label className="row" style={{ gap: 8, margin: '4px 0 10px', fontWeight: 600 }}>
         <input type="checkbox" checked={v.briefing_lock !== false} onChange={(e) => setV({ ...v, briefing_lock: e.target.checked })} />

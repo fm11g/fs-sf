@@ -69,6 +69,10 @@ export const FLOW_GUIDE: Record<string, string> = {
 - 증거: 기관 · 공고명 · 실제 사례 / 내용: 요건 · 서류 / 조건: 접수 기간 · 방법 / 한정: 해당 안 되는 경우도 솔직히 / 행동: 구체적인 다음 한 걸음`,
   tip: `## ④ 설득 순서 (팁 영상)
 - 결과 약속(무엇을 피하는지/얻는지) → 왜 중요한가 → 팁(행동 하나씩) → 근거 · 사례 → 흔한 실수 → 정리 → 다음 한 걸음(정보글)`,
+  review: `## ④ 이야기 순서 (고객 후기 — 실제 사례)
+- 결과(멈춤) → 겪은 어려움(공감) → 가장 힘든 순간 → 다 해봤지만(포기 직전) → 알게 된 계기 · 상담(전환점) → 정책자금이라 가능했던 것(증거) → 지금 달라진 삶(미래 장면) → 다른 대표님께 한마디(행동)
+- 시청자가 "내 얘기다"에서 "나도 해 볼까"로 넘어가는 다리는 전환점 장면입니다. 계기는 평범할수록 믿음이 갑니다(추천 · 검색 · 광고)
+- 사례 원문에 없는 숫자 · 사건 · 사람 금지. 감정은 원문 상황 안에서만. "실제 상담 사례 재구성" 표기`,
   info: `## ④ 설명 순서 (정보 · 체크 — 신청 유도 없음)
 - 질문(궁금증) → 왜 알아야 하나 → 확인할 기준(체크) → 근거 · 출처 → 오해 vs 사실 → 준비 순서 → 체크리스트 → 저장 · 정보글
 - 손실 회피 · 마감 재촉 · 신청 권유는 쓰지 않습니다. 친절한 설명이 곧 신뢰입니다.`,
@@ -97,6 +101,9 @@ export const BEAT_JOB: Record<string, string> = {
   check: '행동 — 무엇을 · 어디서 · 얼마나 걸리는지 구체적인 다음 한 걸음',
   t_hook: '약속 — 이 팁으로 피하는 손해 · 얻는 것', t_why: '공감 — 왜 대표님 일인지', t_tip1: '해결 ① 행동 하나', t_tip2: '해결 ② 행동 하나', t_tip3: '해결 ③ 행동 하나',
   t_case: '증거 — 실제 장면', t_mistake: '반론 · 실수 — 흔한 선택 vs 이렇게', t_sum: '정리 — 3세트', t_check: '행동 — 구체적인 다음 한 걸음',
+  r_hook: '결과 — 어려움 한마디 + 얼마 만에 · 얼마 (멈춤)', r_pain: '공감 — 자금이 줄며 겪은 일, 대표님 말 그대로', r_worst: '가장 힘든 순간 — 구체적인 한 장면',
+  r_tried: '포기 직전 — 해 본 것 → 남은 것', r_turn: '전환점 — 계기 + 상담에서 알게 된 것', r_merit: '증거 — 승인 금액 · 금리 · 은행과 다른 점',
+  r_after: '미래 장면 — 지금 달라진 일상 · 매출 · 기회', r_close: '행동 — 다른 대표님께 한마디 + 내 조건 무료 확인',
   i_hook: '질문 — 대표님 머릿속 질문 그대로', i_why: '왜 알아야 하나 — 모르면 생기는 일(겁주기 없이)', i_check1: '기준 ①', i_check2: '기준 ②', i_check3: '기준 ③',
   i_myth: '오해 vs 사실 — 의외성', i_steps: '준비 순서 — 언제 무엇을', i_sum: '체크리스트 3세트', i_save: '저장 — 차분한 마무리, 정보글 안내',
 };
@@ -148,7 +155,7 @@ ${info ? '- [정보 · 체크 글] 영상은 신청 유도가 없지만 글은 �
 
 /** 단계별로 시스템 프롬프트에 붙일 블록 */
 export function craftBlock(step: string, kind?: string | null): string {
-  const k = kind === 'tip' ? 'tip' : kind === 'info' ? 'info' : 'briefing';
+  const k = kind === 'tip' ? 'tip' : kind === 'info' ? 'info' : kind === 'review' ? 'review' : 'briefing';
   if (step === 'plan') return [PMM_GUIDE, HOOK_GUIDE, FLOW_GUIDE[k]].join('\n\n');
   if (step === 'script') return [PMM_GUIDE, FLOW_GUIDE[k], WRITE_GUIDE].join('\n\n');
   if (step === 'copy') return [PMM_GUIDE, HOOK_GUIDE, WRITE_GUIDE, k === 'info' ? FLOW_GUIDE.info : ''].filter(Boolean).join('\n\n');

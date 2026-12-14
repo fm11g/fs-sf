@@ -9,7 +9,7 @@ import { FLOW_META, beatOf, charRange, type FlowKind } from '@/lib/motion-guide'
  *  ② 이 영상의 장면: 설정의 종류별 순서가 기본 · 여기서 빼고 · 더하고 · 순서 바꿔 이 영상에만 적용
  *  ③ [이 구성으로 기획 만들기] — 기획을 다시 생성 (대사 · 디자인은 기획을 따라감)
  */
-const KIND_OF: Record<FlowKind, string> = { briefing: 'briefing', tip: 'tip', info: 'info' };
+const KIND_OF: Record<FlowKind, string> = { briefing: 'briefing', tip: 'tip', info: 'info', review: 'review' };
 const MIN = 5;
 
 export default function PlanFlowBox({ c, mayWork, onRun, onDone, busy, onResearch }: { c: any; mayWork: boolean; onRun: (feedback: string) => void; onDone: () => void; busy: boolean; onResearch?: boolean }) {
@@ -43,13 +43,13 @@ export default function PlanFlowBox({ c, mayWork, onRun, onDone, busy, onResearc
       await api(`/api/contents/${c.id}`, { flow_order: custom ? order : null }, 'PATCH');
       setDirty(false);
       if (andRun && onResearch) {
-        onRun(`영상 구성: ${meta.title}. ${fk === 'info' ? '정보 · 체크 영상용 조사(info: 체크 3개 · 오해/사실 · 준비 순서)로' : fk === 'tip' ? '팁 영상용 조사(tip: 팁 3개 · 사례 · 실수)로' : '진행 중 공고 브리핑 조사로'} 다시 조사하세요.`);
+        onRun(`영상 구성: ${meta.title}. ${fk === 'review' ? '고객 후기 영상용 조사(review: 등록된 실제 사례 하나를 골라 결과 · 어려움 · 계기 · 해결 · 달라진 삶 이야기로)로' : fk === 'info' ? '정보 · 체크 영상용 조사(info: 체크 3개 · 오해/사실 · 준비 순서)로' : fk === 'tip' ? '팁 영상용 조사(tip: 팁 3개 · 사례 · 실수)로' : '진행 중 공고 브리핑 조사로'} 다시 조사하세요.`);
       } else if (andRun) {
-        onRun(`영상 구성: ${meta.title} ${order.length}장면 (${order.map((k) => beatOf(k)?.label).join(' → ')}). 이 구성 그대로 기획하세요.${fk === 'info' ? ' 신청 유도 없이 정보 · 체크리스트로, 마지막은 저장 · 정보글 안내.' : ''}`);
+        onRun(`영상 구성: ${meta.title} ${order.length}장면 (${order.map((k) => beatOf(k)?.label).join(' → ')}). 이 구성 그대로 기획하세요.${fk === 'info' ? ' 신청 유도 없이 정보 · 체크리스트로, 마지막은 저장 · 정보글 안내.' : fk === 'review' ? ' 고른 실제 사례의 대표님 1인칭 이야기로, 사례에 없는 사실은 쓰지 않음.' : ''}`);
       } else { setMsg({ ok: true, t: '구성을 저장했습니다 — [이 구성으로 기획 만들기]를 누르면 기획이 새로 만들어집니다' }); onDone(); load(); }
     } catch (e: any) { setMsg({ ok: false, t: e.message }); }
   };
-  const needResearch = d.researchKind && ((fk === 'tip' && d.researchKind !== 'tip') || (fk === 'info' && d.researchKind !== 'info') || (fk === 'briefing' && d.researchKind !== 'briefing'));
+  const needResearch = d.researchKind && d.researchKind !== fk;
 
   return (
     <div className="card pfb">

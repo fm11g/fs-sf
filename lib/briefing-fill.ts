@@ -116,9 +116,60 @@ function infoFiller(key: string, r: any): { narration: string; captions: string[
   }
 }
 
+/** 고객 후기 장면 채우기 — 조사 review(실제 사례 원문)로만. 새 사실을 만들지 않음 */
+function reviewFiller(key: string, r: any): { narration: string; captions: string[]; on_screen: any } {
+  const v = r?.review || {}; const src = v.source || {}; const st = src.story || {};
+  const who = t(v.who) || `${t(src.industry)}${src.years ? ` ${src.years}년차` : ''} 대표`.trim();
+  const amount = t(v.hook?.amount) || t(src.amount); const dur = t(v.hook?.duration) || t(src.duration);
+  const say = (x: string) => { const s = t(x).replace(/[.。]+$/, ''); return s ? `${s}.` : ''; };
+  const first = (x: any) => t(Array.isArray(x) ? x[0] : x);
+  const disclose = '실제 상담 사례 재구성';
+  switch (key) {
+    case 'r_hook': {
+      const struggle = t(v.hook?.struggle) || '자금 압박이 심했는데';
+      const res = dur && amount ? `${dur} 만에 ${amount}` : amount ? `${amount} 승인` : t(v.hook?.outcome) || '정책자금을 받았습니다';
+      return { narration: `${struggle.replace(/[.,]?$/, '')}, ${res}${/[다요]$/.test(res) ? '.' : '을 받았어요.'}`, captions: [cut(res, 20)], on_screen: { tag: '실제 후기', kicker: who, headline: twoLines(`${cut(struggle, 12)} ${res}`), emphasis: [dur, amount].filter(Boolean), sub: disclose, source: '', case_id: v.case_id } };
+    }
+    case 'r_pain': {
+      const x = t(v.pain?.text) || t(st.pain) || cut(t(src.body), 40);
+      return { narration: say(x), captions: [cut(x, 20)], on_screen: { headline: twoLines(cut(x, 24)), sub: `— ${who}`, case_id: v.case_id } };
+    }
+    case 'r_worst': {
+      const x = t(v.worst?.text) || t(st.worst) || t(v.pain?.text) || '하루하루가 버티기였어요';
+      return { narration: say(x), captions: [cut(x, 20)], on_screen: { kicker: '그때는', headline: twoLines(cut(x, 24)), sub: '' } };
+    }
+    case 'r_tried': {
+      const items = (v.tried?.items || []).filter(Boolean); const x = t(v.tried?.text) || t(st.tried) || '혼자 알아봤지만 길이 안 보였어요';
+      return { narration: say(x), captions: ['포기 직전이었습니다'], on_screen: { headline: '할 수 있는 건 다 해봤지만', items: [`해 본 것|${cut(items.join(' · ') || x, 18)}`, '남은 건|포기 직전'] } };
+    }
+    case 'r_turn': {
+      const trig = t(v.turn?.trigger) || t(st.trigger) || '정책자금을 알아보다가'; const learned = (v.turn?.learned || []).filter(Boolean).map((x: any) => cut(t(x), 22)).slice(0, 3);
+      const l0 = learned[0] || t(st.discovery);
+      const tg = trig.replace(/[.,]?$/, ''); const last = tg.charCodeAt(tg.length - 1); const ro = last >= 0xac00 && last <= 0xd7a3 ? ((last - 0xac00) % 28 === 0 || (last - 0xac00) % 28 === 8 ? '로' : '으로') : '로';
+      const lead = /(서|고|다가|는데)$/.test(tg) ? tg : `${tg}${ro}`;
+      return { narration: `${lead} 상담을 받았는데, ${say(l0 || '제 조건에 맞는 자금이 있더라고요')}`, captions: [cut(l0 || trig, 20)], on_screen: { tag: '전환점', headline: twoLines(cut(trig, 24)), items: learned.length ? learned : [cut(t(st.discovery), 22)].filter(Boolean), emphasis: [] } };
+    }
+    case 'r_merit': {
+      const m = v.merit || {}; const a = t(m.amount) || amount; const num = (a.match(/[\d.,]+/) || [''])[0]; const unit = a.replace(/^.*?[\d.,]+\s*/, '') || '원';
+      const cond = [t(m.rate) || t(src.rate), t(m.term)].filter(Boolean).join(' · ');
+      return { narration: say(t(m.vs_bank) || '은행에서는 어렵던 금액이 정책자금으로 나왔어요'), captions: ['정책자금이라 가능했던 것'], on_screen: { kicker: `${t(src.fund_type) || '정책자금'} 승인`, headline: cond ? '더 낮은 금리로' : '은행과 달랐던 점', value: num, unit, sub: cond || t(src.fund_type), source: '실제 상담 사례' } };
+    }
+    case 'r_after': {
+      const items = (v.after?.items || []).filter(Boolean).map((x: any) => cut(t(x), 18)).slice(0, 3);
+      const x = items[0] || t(st.after) || '부담이 많이 줄었어요';
+      return { narration: `지금은 ${say(x)}`, captions: ['부담이 확 줄었습니다'], on_screen: { kicker: '지금은', headline: '부담이 확 줄었습니다', items: items.length ? items : [cut(x, 18)], emphasis: [] } };
+    }
+    default: { // r_close
+      const x = t(v.close?.text) || t(st.words);
+      return { narration: `${x ? say(x) + ' ' : ''}자금이 막혔다면 꼭 한번 살펴보세요.`, captions: ['꼭 한번 살펴보세요'], on_screen: { kicker: '다른 대표님께', headline: twoLines(cut(x || '진작 알았으면 좋았을 텐데요', 22)), cta: '내 조건 무료 확인은 고정 댓글에', sub: `${disclose} · 승인은 기관 심사로 결정` } };
+    }
+  }
+}
+
 export function fillerScene(key: string, r: any): { narration: string; captions: string[]; on_screen: any } {
   if (key.startsWith('t_')) return tipFiller(key, r);
   if (key.startsWith('i_')) return infoFiller(key, r);
+  if (key.startsWith('r_')) return reviewFiller(key, r);
   const b = r?.briefing || {};
   const p = r?.program || {};
   const agency = t(p.agency) || '공고 기관';

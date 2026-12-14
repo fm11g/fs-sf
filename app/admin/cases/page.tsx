@@ -3,8 +3,9 @@ import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { can } from '@/lib/perms';
 import { useMe } from '../MeContext';
+import { STORY_FIELDS, storyScore } from '@/lib/cases';
 
-const EMPTY = { industry: '', years: '', who: '', amount: '', count: '1회', rate: '', badge1: '', badge2: '', title: '', body: '', img: '', fund_type: '운전자금', tags: '', verified: false, active: true, note: '' };
+const EMPTY = { duration: '', story: {} as any, industry: '', years: '', who: '', amount: '', count: '1회', rate: '', badge1: '', badge2: '', title: '', body: '', img: '', fund_type: '운전자금', tags: '', verified: false, active: true, note: '' };
 const FUND = ['운전자금', '시설자금', '창업자금', '긴급경영안정자금', '기타'];
 
 /**
@@ -73,6 +74,7 @@ export default function Cases() {
               </div>
               <div className="row" style={{ gap: 4, flexWrap: 'nowrap' }}>
                 <span className={`tag ${c.verified ? 'approved' : ''}`}>{c.verified ? '확인 완료' : '확인 전'}</span>
+                <span className={`tag ${storyScore(c) >= 4 ? 'approved' : ''}`} title="후기 영상용 이야기 칸">후기 이야기 {storyScore(c)}/7</span>
                 {!c.active && <span className="tag">사용 안 함</span>}
               </div>
             </div>
@@ -108,11 +110,18 @@ export default function Cases() {
               <label>승인금액<input value={edit.amount} onChange={(e) => setEdit({ ...edit, amount: e.target.value })} placeholder="₩50,000,000" /></label>
               <label>총 정책자금 횟수<input value={edit.count || ''} onChange={(e) => setEdit({ ...edit, count: e.target.value })} placeholder="1회" /></label>
               <label>금리<input value={edit.rate || ''} onChange={(e) => setEdit({ ...edit, rate: e.target.value })} placeholder="2.6%" /></label>
+              <label>승인까지 걸린 기간 (후기 영상)<input value={edit.duration || ''} onChange={(e) => setEdit({ ...edit, duration: e.target.value })} placeholder="3주 · 한 달" /></label>
               <label>자금 종류<select value={edit.fund_type || '운전자금'} onChange={(e) => setEdit({ ...edit, fund_type: e.target.value })}>{FUND.map((f) => <option key={f}>{f}</option>)}</select></label>
               <label>용도 태그1<input value={edit.badge1 || ''} onChange={(e) => setEdit({ ...edit, badge1: e.target.value })} placeholder="운전자금 · 재고 확보" /></label>
               <label>용도 태그2 (선택)<input value={edit.badge2 || ''} onChange={(e) => setEdit({ ...edit, badge2: e.target.value })} /></label>
               <label className="wide">제목<input value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })} /></label>
               <label className="wide">본문 (고객이 실제로 한 말 기준)<textarea rows={4} value={edit.body} onChange={(e) => setEdit({ ...edit, body: e.target.value })} /></label>
+              <div className="wide story">
+                <b>후기 영상용 이야기</b> <span className="mute">— 고객이 실제로 한 말 · 상담 기록 그대로. 영상은 이 안의 사실만 씁니다 (비우면 본문으로 · 지어내지 않음) · {STORY_FIELDS.filter((f) => String(edit.story?.[f.k] || '').trim()).length}/7</span>
+                {STORY_FIELDS.map((f) => (
+                  <label key={f.k}>{f.label}<textarea rows={2} value={edit.story?.[f.k] || ''} placeholder={f.ph} onChange={(e) => setEdit({ ...edit, story: { ...(edit.story || {}), [f.k]: e.target.value } })} /></label>
+                ))}
+              </div>
               <label className="wide">사진 경로<input value={edit.img || ''} onChange={(e) => setEdit({ ...edit, img: e.target.value })} placeholder="./img/b3.jpg 또는 https://…" /></label>
               <label className="wide">선택 기준 태그 (쉼표 · AI 가 고를 때 참고)<input value={edit.tags} onChange={(e) => setEdit({ ...edit, tags: e.target.value })} placeholder="제조업, 설비, 매출 증가, 저신용" /></label>
               <label className="wide">내부 메모 (근거 서류 위치·동의 일자 — 화면에 안 나옴)<input value={edit.note || ''} onChange={(e) => setEdit({ ...edit, note: e.target.value })} /></label>
@@ -137,6 +146,7 @@ export default function Cases() {
         #tpf-cases .modal .card{width:min(760px,100%);max-height:90vh;overflow:auto;margin:0}
         #tpf-cases .form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
         #tpf-cases .form label{display:grid;gap:4px;font-size:12px;color:var(--mute)}
+        #tpf-cases .form .story{display:grid;gap:8px;padding:10px 12px;border:1px dashed #f6c39b;border-radius:10px;background:#fffaf5}
         #tpf-cases .form .wide{grid-column:1/-1}
         #tpf-cases .form label.chk{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink)}
         #tpf-cases .form input:not([type=checkbox]),#tpf-cases .form textarea,#tpf-cases .form select{width:100%;font-family:inherit}
@@ -144,3 +154,4 @@ export default function Cases() {
     </div>
   );
 }
+

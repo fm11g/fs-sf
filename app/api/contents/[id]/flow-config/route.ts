@@ -19,6 +19,6 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   const own = validOrder(c.editorial?.flow_order, kind) ? c.editorial.flow_order : null;
   // 조사가 다른 종류 기준이면 알려 줌 (팁 · 정보는 전용 조사 항목이 있어야 장면이 잘 채워짐)
   const r = c.research || {};
-  const researchKind = r.info ? 'info' : r.tip ? 'tip' : r.program || r.briefing ? 'briefing' : null;
+  const researchKind = r.review ? 'review' : r.info ? 'info' : r.tip ? 'tip' : r.program || r.briefing ? 'briefing' : null;
   return NextResponse.json({ kind, flow: flowKind(kind), own, defaults, researchKind, dbMissing });
 }

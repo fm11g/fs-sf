@@ -12,7 +12,7 @@ export type Slot = {
   date: string; order: number; topic_category: string; angle: string; hook_type: string; format: string; target: string;
   expected: number; novelty: number; experiment: boolean; reason: string; locked?: boolean; content_id?: string | null;
   title_idea?: string; hook_example?: string; flow_note?: string;
-  kind?: 'briefing' | 'tip' | 'info' | 'post_only';   // v51 콘텐츠 유형 (공고 브리핑 · 팁 영상 · 정보글만)
+  kind?: 'briefing' | 'tip' | 'info' | 'review' | 'post_only';   // v51 콘텐츠 유형 (공고 브리핑 · 팁 영상 · 정보글만)
 };
 export type SeqItem = { at: string; attrs: Record<string, any> };
 export type Opts = { novelty_strength?: number; explore_rate?: number; cooldown_days?: number };
@@ -118,8 +118,10 @@ export function validateLineup(slots: Partial<Slot>[], recent: SeqItem[], o: Opt
 
 /** 편성 유형 배정 (v51): 일주일에 팁 영상 n편 · 정보글만 m편 — 팁에 어울리는 각도 우선, 연속 배정 피함. 고정 · 배정된 슬롯은 유지 */
 const TIP_ANGLES = ['실수방지', '숨은혜택', '신청절차'];
+const REVIEW_ANGLES = ['사례', '금액강조'];
 const INFO_ANGLES = ['자격체크', '오해바로잡기', '비교', '용어', '제도설명'];
-export function assignKinds(slots: Slot[], o: { tip?: number; post?: number; info?: number } = {}): Slot[] {
+export function assignKinds(slots: Slot[], o: { tip?: number; post?: number; info?: number; review?: number } = {}): Slot[] {
+  const reviewN = Math.max(0, Math.round(Number(o.review ?? 0)));
   const tipN = Math.max(0, Math.round(Number(o.tip ?? 2))), postN = Math.max(0, Math.round(Number(o.post ?? 0))), infoN = Math.max(0, Math.round(Number(o.info ?? 1)));
   const out = slots.map((x) => ({ ...x, kind: (x.locked || x.content_id) && x.kind ? x.kind : undefined })) as Slot[];
   let tip = out.filter((x) => x.kind === 'tip').length, post = out.filter((x) => x.kind === 'post_only').length, info = out.filter((x) => x.kind === 'info').length;
@@ -130,6 +132,13 @@ export function assignKinds(slots: Slot[], o: { tip?: number; post?: number; inf
     if (info >= infoN) break;
     if (near(i, 'info')) continue;
     out[i].kind = 'info'; info++;
+  }
+  // 고객 후기(실제 사례): 성공 사례 · 감정 각도 우선
+  let review = out.filter((x) => x.kind === 'review').length;
+  for (const { i } of free().sort((a, b) => Number(REVIEW_ANGLES.includes(b.x.angle)) - Number(REVIEW_ANGLES.includes(a.x.angle)))) {
+    if (review >= reviewN) break;
+    if (near(i, 'review')) continue;
+    out[i].kind = 'review'; review++;
   }
   for (const { i } of free().sort((a, b) => Number(TIP_ANGLES.includes(b.x.angle)) - Number(TIP_ANGLES.includes(a.x.angle)))) {
     if (tip >= tipN) break;

@@ -6,7 +6,7 @@ import { caseIssues } from '@/lib/cases';
 
 export const dynamic = 'force-dynamic';
 
-const FIELDS = ['industry', 'years', 'who', 'amount', 'amount_won', 'count', 'rate', 'badge1', 'badge2', 'title', 'body', 'img', 'fund_type', 'tags', 'verified', 'active', 'note'];
+const FIELDS = ['industry', 'years', 'who', 'amount', 'amount_won', 'count', 'rate', 'badge1', 'badge2', 'title', 'body', 'img', 'fund_type', 'tags', 'verified', 'active', 'note', 'duration', 'story'];
 
 /** 실제 사례 목록 (랜딩 템플릿 권한 또는 랜딩 단계 권한) */
 export async function GET(req: NextRequest) {
@@ -30,6 +30,7 @@ export async function POST(req: NextRequest) {
   if (row.tags && !Array.isArray(row.tags)) row.tags = String(row.tags).split(',').map((x) => x.trim()).filter(Boolean);
   if (row.amount && row.amount_won == null) row.amount_won = Number(String(row.amount).replace(/[^\d]/g, '')) || null;
   if (row.years === '') row.years = null;
+  if (row.story && typeof row.story === 'object') row.story = Object.fromEntries(Object.entries(row.story).map(([k, v]) => [k, String(v ?? '').slice(0, 400)]).filter(([, v]) => v));
   row.updated_at = new Date().toISOString();
   const db = sbAdmin();
   if (!b.id) for (const k of ['industry', 'who', 'amount', 'title', 'body']) if (!String(row[k] || '').trim()) return NextResponse.json({ error: `${k} 를 입력하세요` }, { status: 400 });

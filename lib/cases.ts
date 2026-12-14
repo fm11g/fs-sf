@@ -10,7 +10,22 @@ export type LandingCase = {
   id: number; industry: string; years?: number | null; who: string; amount: string; amount_won?: number | null; count?: string | null; rate?: string | null;
   badge1?: string | null; badge2?: string | null; title: string; body: string; img?: string | null; fund_type?: string | null; tags?: string[];
   verified?: boolean; active?: boolean; note?: string | null; used_count?: number;
+  duration?: string | null;      // v63 승인까지 걸린 기간
+  story?: CaseStory | null;      // v63 후기 영상용 이야기
 };
+/** 후기 영상용 이야기 — 고객이 실제로 한 말 · 상담 기록 기준 (영상은 이 안의 사실만 씀) */
+export type CaseStory = { pain?: string; worst?: string; tried?: string; trigger?: string; discovery?: string; after?: string; words?: string };
+export const STORY_FIELDS: { k: keyof CaseStory; label: string; ph: string }[] = [
+  { k: 'pain', label: '겪은 어려움 (자금이 줄며 실제로 겪은 일)', ph: '카페 유지비는 계속 오르는데 불경기라 매출이 떨어짐' },
+  { k: 'worst', label: '가장 힘들었던 순간', ph: '세금 · 인건비 납부일이 다가오면 잠을 못 잤음' },
+  { k: 'tried', label: '그동안 해 본 것', ph: '지인에게 빌리고 카드론까지 썼지만 부족, 은행은 담보 요구' },
+  { k: 'trigger', label: '알게 된 계기', ph: '아는 대표님 추천 / 유튜브 광고 / 검색' },
+  { k: 'discovery', label: '상담하며 알게 된 것', ph: '몰랐던 예산이 많았고 불경기라 대상이 넓었음' },
+  { k: 'after', label: '지금 달라진 것 (매출 · 기회 · 부담)', ph: '인건비 부담이 줄고 신메뉴 설비 투자, 매출 회복' },
+  { k: 'words', label: '다른 대표님께 한마디', ph: '진작 알았으면 내 돈만 넣지 않았을 것' },
+];
+/** 후기 영상에 쓸 만큼 이야기가 있는지 (0~7) */
+export const storyScore = (c: LandingCase) => STORY_FIELDS.filter((f) => String(c.story?.[f.k] || '').trim()).length;
 
 const RE = /^case(\d+)_(img|who|amount|count|rate|badge1|badge2|title|body)$/;
 export const isCaseKey = (k: string) => RE.test(k);

@@ -517,3 +517,4 @@
 #tpf-admin .sheet td { padding: 5px 6px; border-top: 1px solid #eef0f5; vertical-align: top; }
 #tpf-admin .sheet tr.g td, #tpf-admin .sheet tr.g th { border-top: 2px solid #d8deea; }
 #tpf-admin .sheet td.bad { color: #c2410c; }
+#tpf-admin .kind-badge.review,#tpf-admin .kindrow .kind-review{background:#fff1e6;color:#a4400b;border-color:#f6c39b}
