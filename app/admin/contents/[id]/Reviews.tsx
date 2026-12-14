@@ -42,6 +42,30 @@ export function ReviewBar({ step, row }: { step: string; row: any }) {
   );
 }
 
+/** 랜딩 설계 시트 23항목 (9블록) */
+export function SheetTable({ sh }: { sh: any }) {
+  if (!sh) return <p className="mute">랜딩 설계 시트 없음 — 랜딩 단계를 다시 만들면 23항목 시트가 생깁니다.</p>;
+  const j = (v: any) => (Array.isArray(v) ? v.filter(Boolean).join(' / ') : String(v || ''));
+  const p = sh.persona || {}, o = sh.offer || {}, ps = sh.positioning || {}, ct = sh.content || {};
+  const rows: [string, string, string, boolean?][] = [
+    ['1 상품명', '① 명칭', sh.product],
+    ['2 이상적인 고객', '② 고객상', sh.ideal],
+    ['3 지금 상정하는 고객', '③ 신규/기존', p.stage, true], ['', '④ 연령대', p.age, true], ['', '⑤ 성별', p.gender, true],
+    ['', '⑥ 문제 · 갈망 · 고통', j(p.pains)], ['', '⑦ 현상 유지 편향', p.status_quo],
+    ['4 오퍼', '⑧ 가격', o.price], ['', '⑨ 특전', j(o.bonus)], ['', '⑩ 보증(리스크 제거)', o.guarantee], ['', '⑪ 한정 조건', o.limit], ['', '⑫ 마감 기한', o.deadline], ['', '⑬ CTA', o.cta],
+    ['5 포지셔닝', '⑭ 고객의 목소리', j(ps.voice)], ['', '⑮ USP', j(ps.usp)],
+    ['6 상품 내용', '⑯ 프런트/백엔드', ct.tier, true], ['', '⑰ 한마디로', ct.oneliner], ['', '⑱ 구체적 내용 · 사용법', [j(ct.details), j(ct.how_to)].filter(Boolean).join(' ▸ ')], ['', '⑲ 전문성 · 신뢰', ct.provider], ['', '⑳ 증거', j(ct.evidence)],
+    ['7 베네핏', '㉑ 핵심 혜택 3', j(sh.benefits)],
+    ['8 고객의 망설임', '㉒ 선입견 · 의심', (sh.objections || []).map((x: any) => `${x.q} → ${x.a}`).join(' / ')],
+    ['9 정리', '㉓ 누가 · 무엇을 · 어떻게', sh.summary],
+  ];
+  return (
+    <table className="sheet"><tbody>{rows.map(([g, k, v, inner], i) => (
+      <tr key={i} className={g ? 'g' : ''}><th>{g}</th><td className="mute">{k}{inner ? ' (화면 X)' : ''}</td><td className={v ? '' : 'bad'}>{v || '(비어 있음)'}</td></tr>
+    ))}</tbody></table>
+  );
+}
+
 export function LandingReview({ variant, c }: { variant: any; c: any }) {
   const site = variant?.site || {};
   const vals = variant?.values || {};
@@ -65,6 +89,8 @@ export function LandingReview({ variant, c }: { variant: any; c: any }) {
         {!!site.faq?.length && <div className="lrv-faq">{site.faq.map((f: any, i: number) => <details key={i}><summary>{f.q}</summary><p>{f.a}</p></details>)}</div>}
       </div>
       <div className="lrv-side">
+        <b>랜딩 설계 시트 (23항목 → 홈페이지 랜딩 9블록)</b>
+        <SheetTable sh={site.sheet} />
         <b>공장 랜딩 슬롯 문구</b>
         <table><tbody>{Object.entries(vals).map(([k, v]) => <tr key={k}><td className="mute">{k}</td><td>{String(v)}</td></tr>)}</tbody></table>
       </div>
@@ -91,6 +117,30 @@ function LinkRows({ links }: { links?: any }) {
   );
 }
 
+const BTR_NAMES: Record<string, string> = { B: '혜택', T: '신뢰', R: '긴급', N: '숫자', U: '독자성', Tr: '화제', Su: '의외', St: '스토리' };
+const PAT_NAMES: Record<string, string> = { how: '방법', question: '질문', problem: '문제 제기', secret: '비결', target: '대상 지정', if: '가정', invite: '권유', news: '소식', contrast: '대비', offer: '조건', this: '지시어', story: '스토리', dont: '경고', only: '차별화', unique: '유니크' };
+/** 카피 설계: PMM 한 줄 + 훅 후보(8요소 점수) */
+export function CraftPanel({ pmm, hooks, chosen }: { pmm?: string; hooks?: any[]; chosen?: string }) {
+  if (!pmm && !hooks?.length) return null;
+  const tot = (sc: any) => Object.keys(BTR_NAMES).reduce((n, k) => n + Math.max(0, Math.min(5, Number(sc?.[k]) || 0)), 0);
+  const list = (hooks || []).filter((h) => h?.text).map((h) => ({ ...h, total: h.total ?? tot(h.score) })).sort((a, b) => b.total - a.total);
+  return (
+    <details className="craft" open>
+      <summary><b>카피 설계</b> <span className="mute">— 한 메시지(PMM) · 첫 줄 후보와 8요소 점수</span></summary>
+      {pmm && <p className="craft-pmm"><small>PMM</small> {pmm}</p>}
+      {!!list.length && <table className="craft-hooks"><tbody>{list.map((h, i) => (
+        <tr key={i} className={chosen && h.text.trim() === chosen.trim() ? 'on' : ''}>
+          <td className="mute">{PAT_NAMES[h.pattern] || h.pattern || h.type || ''}</td>
+          <td>{h.text}</td>
+          <td className="mute" title={Object.entries(h.score || {}).map(([k, v]) => `${BTR_NAMES[k] || k} ${v}`).join(' · ')}>
+            {Object.entries(h.score || {}).filter(([, v]) => Number(v) >= 4).map(([k]) => BTR_NAMES[k] || k).join('·') || '-'}
+          </td>
+          <td><b>{h.total}</b><small className="mute">/40</small></td>
+        </tr>))}</tbody></table>}
+    </details>
+  );
+}
+
 export function CopyReview({ copy, thumb }: { copy: any; thumb?: string | null }) {
   const y = copy?.youtube || {};
   const ig = copy?.instagram || {};
@@ -98,6 +148,8 @@ export function CopyReview({ copy, thumb }: { copy: any; thumb?: string | null }
     <div className="cp-short"><small>짧은 문구 <b className={len(t) > 50 ? 'bad' : ''}>{len(t)}/50자</b></small><p>{t || <span className="mute">(없음)</span>}</p></div>
   );
   return (
+    <>
+    <CraftPanel pmm={copy?.pmm} hooks={copy?.hook_candidates} chosen={y.short} />
     <div className="cprv">
       <div className="cp-card">
         <div className="cp-plat yt">▶ YouTube Shorts</div>
@@ -120,6 +172,7 @@ export function CopyReview({ copy, thumb }: { copy: any; thumb?: string | null }
         {ig.profile_link && <div className="cp-alt">프로필 고정 링크(항상 최신 숏폼): {short(ig.profile_link)}</div>}
       </div>
     </div>
+    </>
   );
 }
 

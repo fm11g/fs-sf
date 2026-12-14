@@ -19,7 +19,7 @@ import Storyboard, { fromPlan, fromScript } from './Storyboard';
 import dynamic from 'next/dynamic';
 import SitePublish from './SitePublish';
 import { KINDS, KIND_LABEL } from '@/lib/content-kinds';
-import { CopyReview, LandingReview, PostReview, ReviewBar } from './Reviews';
+import { CopyReview, CraftPanel, LandingReview, PostReview, ReviewBar } from './Reviews';
 import StylePick from './StylePick';
 import VoiceBox from './VoiceBox';
 import ThumbBox from './ThumbBox';
@@ -355,6 +355,7 @@ export default function Workbench({ params }: { params: { id: string } }) {
               {output != null && !edit && sel === 'copy' && <CopyReview copy={output} thumb={c.thumbnail_url} />}
               {output != null && !edit && (sel === 'post' || sel === 'landing') && <SitePublish c={c} step={sel} gate={!!(preview as any)?.site_gate} site={(preview as any)?.site} onDone={load} />}
               {output != null && !edit && sel === 'post' && <PostReview post={output} contentId={c.id} stamp={row?.updated_at || ''} />}
+              {output != null && !edit && sel === 'plan' && <CraftPanel pmm={output.pmm} hooks={output.hook_options} chosen={output.chosen_hook} />}
               {output != null && !edit && sel === 'plan' && <Storyboard scenes={fromPlan(output)} title={output.working_title} hook={output.chosen_hook} />}
               {output != null && !edit && sel === 'script' && <Storyboard scenes={fromScript(c.script, (c as any).plan)} />}
               {output != null && !edit && sel === 'script' && (

@@ -503,3 +503,17 @@
 
 /* 미리보기(Remotion Player) 안의 영상·이미지는 관리자 공통 video 스타일(최대 320px)을 받지 않게 — 렌더와 같은 위치 */
 #tpf-admin .rmt-player video,#tpf-admin .rmt-player img{max-width:none!important;max-height:none!important;border-radius:0!important;background:transparent!important}
+
+/* v61 카피 설계 패널 */
+#tpf-admin .craft { margin: 0 0 12px; padding: 10px 12px; border: 1px solid #e3e6ef; border-radius: 10px; background: #fafbff; }
+#tpf-admin .craft summary { cursor: pointer; }
+#tpf-admin .craft-pmm { margin: 8px 0; font-size: 14px; }
+#tpf-admin .craft-pmm small { display: inline-block; padding: 1px 6px; margin-right: 6px; border-radius: 4px; background: #1f3a8a; color: #fff; font-size: 11px; }
+#tpf-admin .craft-hooks { width: 100%; font-size: 13px; }
+#tpf-admin .craft-hooks td { padding: 4px 6px; border-top: 1px solid #eef0f5; vertical-align: top; }
+#tpf-admin .craft-hooks tr.on td { background: #eaf1ff; font-weight: 600; }
+#tpf-admin .sheet { width: 100%; font-size: 13px; margin: 6px 0 16px; border-collapse: collapse; }
+#tpf-admin .sheet th { width: 120px; text-align: left; vertical-align: top; padding: 5px 6px; color: #1f3a8a; font-weight: 800; }
+#tpf-admin .sheet td { padding: 5px 6px; border-top: 1px solid #eef0f5; vertical-align: top; }
+#tpf-admin .sheet tr.g td, #tpf-admin .sheet tr.g th { border-top: 2px solid #d8deea; }
+#tpf-admin .sheet td.bad { color: #c2410c; }

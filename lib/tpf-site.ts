@@ -208,6 +208,8 @@ export function buildLanding(c: any, lv: any, code: string, s?: Partial<Settings
     post: c.site_post?.slug ? `./${c.site_post.slug}.html` : null,
     youtubeId: c.youtube_id || null, publishedAt: c.published_at || new Date().toISOString(),
     defaultDays: 21,
+    // v61 랜딩 설계 시트(23항목) → 홈페이지 랜딩 9블록. 화면에 안 나가는 항목(신규/기존 · 연령 · 성별 · 프런트/백엔드)은 보내지 않음
+    sheet: site.sheet ? (({ persona, content, ...rest }: any) => ({ ...rest, persona: { pains: persona?.pains || [], status_quo: persona?.status_quo || '' }, content: { oneliner: content?.oneliner || '', details: content?.details || [], how_to: content?.how_to || [], provider: content?.provider || '', evidence: content?.evidence || [] } }))(site.sheet) : null,
     ...(s ? (() => { const sl = slugsOf(c, s); return { path: sl.lp, numbered: sl.numbered && !sl.lp }; })() : {}), // 세부 주소 → /{path}.html · numbered → 관리자가 landing-번호
   };
   const program = p.name ? {
