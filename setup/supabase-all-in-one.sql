@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════════════
--- 오늘의 정책자금 숏폼 공장 — Supabase 전체 설치 SQL (001 ~ 015 통합)
+-- 오늘의 정책자금 숏폼 공장 — Supabase 전체 설치 SQL (001 ~ 024 통합)
 -- 사용법: Supabase 대시보드 → SQL Editor → New query → 전체 붙여넣기 → Run
 -- 여러 번 실행해도 안전합니다(이미 있는 것은 건너뜀). 예전 버전을 이미 실행했어도 그대로 다시 실행하면 됩니다.
 -- 관리자 이메일은 여기서 넣지 않습니다: 배포 후 사이트에 처음 접속하면 '대표 계정 만들기' 화면이 나옵니다.
@@ -981,8 +981,6 @@ create index if not exists lead_insights_created_idx on public.lead_insights (cr
 alter table public.contents add column if not exists content_kind text not null default 'briefing';
 
 
--- 확인용: 테이블 목록 (29개가 나오면 완료)
-select table_name from information_schema.tables where table_schema = 'public' order by table_name;
 -- 022 (v63) 고객 후기 영상: 실제 사례에 소요 기간 · 이야기 칸
 --   duration  신청부터 승인까지 걸린 기간 (예: "3주") — 후기 훅 "N주 만에 N억"
 --   story     후기 영상용 이야기 (고객이 실제로 한 말 기준)
@@ -990,3 +988,98 @@ select table_name from information_schema.tables where table_schema = 'public' o
 --               discovery 상담하며 알게 된 것, after 지금 달라진 것, words 다른 대표님께 한마디 }
 alter table public.landing_cases add column if not exists duration text;
 alter table public.landing_cases add column if not exists story jsonb not null default '{}'::jsonb;
+
+
+-- ===== 023_ads.sql =====
+-- 023: 광고 제작 — 광고 틀(ad_projects) · 광고 보관함(ad_media) · 구매심리 기반 5가지 버전
+-- 여러 번 실행해도 안전합니다. 기존 테이블은 바꾸지 않습니다.
+
+-- ── 1. 광고 (원본 · 자동으로 만든 버전) ─────────────────────────────
+create table if not exists public.ad_projects (
+  id uuid primary key default gen_random_uuid(),
+  name text not null default '새 광고',
+  parent_id uuid references public.ad_projects(id) on delete cascade,  -- 버전이면 원본 광고
+  batch text,                                  -- 같이 만들어진 5개 버전 묶음
+  variant_no int,                              -- 버전 번호 1~5
+  target text,                                 -- 세부 타겟 (예: 설비를 바꿔야 하는 금속가공 대표)
+  psych jsonb,                                 -- { principles[], hook, why, caution, checks[] }
+  spec jsonb not null default '{}'::jsonb,     -- 광고 틀 전체 (문구 · 폰트 · 로고 · 배경 · 장면 · 음성) worker/video/ad-core.ts
+  status text not null default 'draft' check (status in ('draft', 'queued', 'rendering', 'done', 'failed')),
+  progress jsonb,                              -- { job, pct, msg, updated_at, run_url }
+  error text,
+  cancel_requested_at timestamptz,
+  video_url text,
+  thumb_url text,
+  frames jsonb not null default '[]'::jsonb,   -- 완성 영상의 장면별 정지 화면 (AI 영상 분석용)
+  total_sec numeric,
+  rendered_at timestamptz,
+  auto_variants boolean not null default true, -- 완성되면 5가지 버전 자동 제작
+  analysis jsonb,                              -- 완성본 대사 · 화면 분석 결과
+  variants_state text not null default 'none' check (variants_state in ('none', 'running', 'done', 'failed')),
+  variants_at timestamptz,
+  variants_error text,
+  created_by text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists ad_projects_list_idx on public.ad_projects (parent_id, updated_at desc);
+create index if not exists ad_projects_status_idx on public.ad_projects (status);
+drop trigger if exists ad_projects_touch on public.ad_projects;
+create trigger ad_projects_touch before update on public.ad_projects for each row execute function public.touch_updated_at();
+alter table public.ad_projects enable row level security;
+drop policy if exists admin_all on public.ad_projects;
+create policy admin_all on public.ad_projects for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- ── 2. 광고 보관함 (올린 영상 · 사진 · 로고 · 음악 · 음성) ───────────────
+-- 파일은 스토리지 media 버킷 ads/library/ 에 저장
+create table if not exists public.ad_media (
+  id bigserial primary key,
+  kind text not null check (kind in ('video', 'image', 'audio')),
+  path text not null,
+  url text not null,
+  name text,
+  note text,                                   -- 내용 설명. AI 가 버전별로 어울리는 자료를 고를 때 읽음
+  mime text,
+  size bigint,
+  width int, height int,
+  duration numeric,
+  created_by text,
+  created_at timestamptz not null default now()
+);
+create index if not exists ad_media_kind_idx on public.ad_media (kind, created_at desc);
+alter table public.ad_media enable row level security;
+drop policy if exists admin_all on public.ad_media;
+create policy admin_all on public.ad_media for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+
+-- ===== 024_ads_script_export.sql =====
+-- 024: 광고 제작 — 참고 영상 대본 · 광고 문구 · 유튜브/인스타 광고로 보낸 기록
+-- 023_ads.sql 다음에 실행. 여러 번 실행해도 안전합니다.
+alter table public.ad_projects add column if not exists ref_script jsonb;  -- { name, text, segments[{start,end,text}], via, at }
+alter table public.ad_projects add column if not exists ad_copy jsonb;     -- { headline1, headline2, long, desc, message, link, cta, logo_url }
+alter table public.ad_projects add column if not exists auto jsonb;        -- 전부 자동 만들기 { state, script, video, hook, brief }
+
+create table if not exists public.ad_exports (
+  id uuid primary key default gen_random_uuid(),
+  ad_id uuid not null references public.ad_projects(id) on delete cascade,
+  platform text not null check (platform in ('youtube', 'instagram')),
+  video_url text not null,                     -- 보낸 완성본 (다시 렌더하면 새 기록)
+  status text not null default 'running' check (status in ('running', 'done', 'failed')),
+  ids jsonb not null default '{}'::jsonb,      -- { video_id, asset, creative_id, ad_id, privacy } — 중간에 실패해도 이어서 진행
+  target jsonb,                                -- { id, name } 넣은 광고 그룹 · 광고 세트
+  error text,
+  created_by text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (ad_id, platform, video_url)
+);
+create index if not exists ad_exports_ad_idx on public.ad_exports (ad_id, updated_at desc);
+drop trigger if exists ad_exports_touch on public.ad_exports;
+create trigger ad_exports_touch before update on public.ad_exports for each row execute function public.touch_updated_at();
+alter table public.ad_exports enable row level security;
+drop policy if exists admin_all on public.ad_exports;
+create policy admin_all on public.ad_exports for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+
+-- 확인용: 테이블 목록 (ad_exports · ad_media · ad_projects 가 보이면 광고 제작까지 완료)
+select table_name from information_schema.tables where table_schema = 'public' order by table_name;

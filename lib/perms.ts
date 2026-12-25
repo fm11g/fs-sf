@@ -9,6 +9,7 @@ export type Block = { key: string; label: string; group: '화면' | '공정 단�
 
 export const BLOCKS: Block[] = [
   { key: 'board', label: '현황판', group: '화면', href: '/admin', desc: '보기: 콘텐츠 목록·진행 상황 · 작업: 새 숏폼 만들기·자동 진행' },
+  { key: 'ads', label: '광고 제작', group: '화면', href: '/admin/ads', desc: '보기: 광고 · 5버전 결과 · 작업: 틀 편집·음성·렌더·보관함 올리기' },
   { key: 'editorial', label: '편성표', group: '화면', href: '/admin/editorial', desc: '보기: 주간 편성 · 작업: 편성 다시 짜기·슬롯 수정' },
   { key: 'channels', label: '채널 성과', group: '화면', href: '/admin/channels', desc: '보기: 조회·공유·댓글 점수 · 작업: 다시 분석' },
   { key: 'metrics', label: '작업 효율', group: '화면', href: '/admin/metrics', desc: '단계별 시간·재작업률 + API 사용량(플랫폼·모델·토큰·비용) · 이 권한이 없으면 작업대에서도 비용은 숨김' },
