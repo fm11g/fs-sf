@@ -1,5 +1,7 @@
 import React from 'react';
 import { Composition } from 'remotion';
+import { Ad, adMeta } from './Ad';
+import { AD_FPS, DEFAULT_AD } from './ad-core';
 import { FPS, Short, calcMeta, type ShortProps } from './Short';
 
 const sample: ShortProps = {
@@ -18,5 +20,8 @@ const sample: ShortProps = {
 };
 
 export const Root: React.FC = () => (
-  <Composition id="Short" component={Short} width={1080} height={1920} fps={FPS} durationInFrames={300} defaultProps={sample} calculateMetadata={calcMeta} />
+  <>
+    <Composition id="Short" component={Short} width={1080} height={1920} fps={FPS} durationInFrames={300} defaultProps={sample} calculateMetadata={calcMeta} />
+    <Composition id="Ad" component={Ad} width={1080} height={1920} fps={AD_FPS} durationInFrames={300} defaultProps={{ spec: DEFAULT_AD }} calculateMetadata={adMeta} />
+  </>
 );

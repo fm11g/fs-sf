@@ -7,7 +7,7 @@
  *   custom  직접 쓴 프롬프트 그대로
  *
  *  엔진
- *   omni  gemini-omni-1.1-flash  POST /v1beta/interactions          (기본 · Veo 3.1 프리뷰 종료 후 대체 모델)
+ *   omni  gemini-omni-1.2-flash  POST /v1beta/interactions          (기본 · Veo 3.1 프리뷰 종료 후 대체 모델)
  *   veo   veo-3.x-…              POST /v1beta/models/{m}:predictLongRunning → 작업 조회 → 영상 받기
  *  둘 다 GEMINI_API_KEY (결제 등록된 프로젝트 필요 · 무료 등급 없음)
  */
@@ -19,7 +19,7 @@ export const FLOW_MODES: [FlowMode, string, string][] = [
   ['anchor', 'AI 아나운서', '아나운서가 이 장면 대사를 직접 말함 · 영상 속 목소리 사용 (이 장면은 AI 목소리 생략)'],
   ['custom', '직접 입력', '프롬프트를 그대로 사용'],
 ];
-export const FLOW_DEFAULT_MODEL: Record<FlowBackend, string> = { omni: 'gemini-omni-1.1-flash', veo: 'veo-3.0-generate-001' };
+export const FLOW_DEFAULT_MODEL: Record<FlowBackend, string> = { omni: 'gemini-omni-1.2-flash', veo: 'veo-3.0-generate-001' };
 export const FLOW_OPEN_URL = 'https://labs.google/fx/tools/flow';
 
 /** 한국어 말 속도 — 공백 포함 초당 약 5.4자 (8초 ≈ 43자) */
@@ -104,7 +104,7 @@ async function errText(r: Response) {
 export function flowHint(status: number, msg: string) {
   if (status === 400 && /api key/i.test(msg)) return 'GEMINI_API_KEY 가 올바르지 않습니다 — [연결·키] 확인';
   if (status === 403 || /billing|paid|free tier|permission/i.test(msg)) return '결제가 등록된 Google AI Studio 프로젝트의 키가 필요합니다 (영상 모델은 무료 등급 없음)';
-  if (status === 404 || /not found|is not supported/i.test(msg)) return '모델 이름을 찾을 수 없습니다 — [설정 › Flow 영상]에서 모델을 확인 (기본 gemini-omni-1.1-flash)';
+  if (status === 404 || /not found|is not supported/i.test(msg)) return '모델 이름을 찾을 수 없습니다 — [설정 › Flow 영상]에서 모델을 확인 (기본 gemini-omni-1.2-flash)';
   if (status === 429 || /quota|rate/i.test(msg)) return '사용량 한도 초과 — 잠시 뒤 다시 시도하거나 AI Studio 에서 한도 확인';
   if (/safety|blocked|policy|filter/i.test(msg)) return '안전 필터에 걸렸습니다 — 실존 인물·브랜드·민감한 표현을 빼고 다시 시도';
   return '';
