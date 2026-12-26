@@ -77,6 +77,7 @@ docs/                 SETUP · OPERATIONS(운영 SOP) · API-MCP
 - [docs/SITE-TRACKING.md](docs/SITE-TRACKING.md) — 오늘의 정책자금 홈페이지 연동: 숏폼별 고유 코드·추적 링크, 정보글 자동 발행, DB 수 → 성과 점수
 - [docs/DATA-SCORES.md](docs/DATA-SCORES.md) — 점수·태그, GitHub·구글 시트 데이터 저장, 점수 기반 결과물·SOP 최적화
 - [docs/LEARNING-NOTIFY.md](docs/LEARNING-NOTIFY.md) — 좋은 결과물로 SOP 자동 보완, 수동 조절, 이메일 알림 설정과 내용
+- [docs/AD-FACTORY.md](docs/AD-FACTORY.md) — 광고 제작: 참고 영상 대본 추출, 전부 자동 제작(Flow AI 영상 · 참고 사진), 광고 틀 편집, 보관함, Fish Audio 음성, 유튜브 · 인스타 광고 보내기, 구매심리 기반 세부 타겟별 5버전 자동 제작
 - [docs/VIDEO-STYLE.md](docs/VIDEO-STYLE.md) — 언론사 템플릿 9종, 레퍼런스 캡처·링크로 영상 스타일 만들기, Claude 모션 레이어, 자막 세부 조정, 렌더 진행 상황(진행 바·%·단계·로그), 강제 중지·자동 정지
 - [docs/AGENTS-SKILLS.md](docs/AGENTS-SKILLS.md) — Claude Code·Codex·오픈소스 에이전트 연결, 스킬 사용법, AI 제공자 전환, API 키 없이 진행하는 법
 - [docs/API-MCP.md](docs/API-MCP.md) — REST API와 MCP 도구 목록, Claude 연결 방법

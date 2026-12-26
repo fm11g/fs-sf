@@ -3,6 +3,7 @@ import { analyzeReference } from './reference.js';
 import { render } from './render.js';
 import { failCurrent } from './progress.js';
 import { publish } from './publish.js';
+import { renderAd } from './ad.js';
 import { collectChannels } from './channels.js';
 
 const SITE = () => env('SITE_URL').replace(/\/$/, '');
@@ -76,6 +77,8 @@ async function main() {
       await render(contentId!);
     } else if (mode === 'publish') {
       await publish(contentId!, targets);
+    } else if (mode === 'ad_render') {
+      await renderAd(String(process.env.AD_ID || ''));
     } else if (mode === 'reference') {
       await analyzeReference(Number(process.env.REF_ID));
     } else {

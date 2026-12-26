@@ -8,8 +8,8 @@ import ElevenPicker from './ElevenPicker';
  */
 type Opt = { id: string; name: string; desc?: string; preview?: string | null; cover?: string | null; uses?: number | null };
 const cache: Record<string, any> = {};
-async function cat(qs: string) {
-  if (cache[qs]) return cache[qs];
+async function cat(qs: string, keep = true) {
+  if (keep && cache[qs]) return cache[qs];
   const r = await fetch(`/api/tts/catalog?${qs}`, { cache: 'no-store' });
   const j = await r.json().catch(() => ({}));
   if (r.ok && !j.error) cache[qs] = j;
@@ -42,21 +42,33 @@ function usePlay() {
   return { playing, play };
 }
 
+type Scope = 'public' | 'mine' | 'used';
 function FishPicker({ v, onChange }: { v: any; onChange: (p: any) => void }) {
   const [models, setModels] = useState<any[]>([]);
-  const [tab, setTab] = useState<'mine' | 'public'>('mine');
+  const [tab, setTab] = useState<Scope>('public');
   const [q, setQ] = useState('');
-  const [list, setList] = useState<Opt[] | null>(null);
+  const [done, setDone] = useState(''); // 지금 목록을 만든 검색어
+  const [gender, setGender] = useState('');
+  const [list, setList] = useState<(Opt & { gone?: boolean })[] | null>(null);
+  const [more, setMore] = useState(false);
+  const [page, setPage] = useState(1);
   const [err, setErr] = useState('');
+  const seq = useRef(0);
   const { playing, play } = usePlay();
-  const load = async (t = tab, qq = q) => {
-    setList(null); setErr('');
-    const j = await cat(`provider=fish&scope=${t}${t === 'public' && qq ? `&q=${encodeURIComponent(qq)}` : ''}`);
-    setModels(j.models || []); setList(j.voices || []); if (j.error) setErr(j.error);
-    if (t === 'mine' && !(j.voices || []).length && !j.error) { setTab('public'); load('public', qq); }
+  const load = async (t: Scope, qq = '', g = '', pg = 1) => {
+    const n = ++seq.current; // 늦게 온 이전 검색 결과가 새 목록을 덮지 않게
+    if (pg === 1) setList(null);
+    setErr(''); setTab(t); setDone(qq); setGender(g); setPage(pg);
+    const j = await cat(`provider=fish&scope=${t}${t === 'public' ? `&page=${pg}${qq ? `&q=${encodeURIComponent(qq)}` : ''}${g ? `&gender=${g}` : ''}` : ''}`, t !== 'used').catch((e) => ({ error: e.message }));
+    if (n !== seq.current) return;
+    if (j.models) setModels(j.models);
+    setList((old) => (pg === 1 ? j.voices || [] : [...(old || []), ...(j.voices || []).filter((x: Opt) => !old?.some((y) => y.id === x.id))]));
+    setMore(t === 'public' && !!j.more); if (j.error) setErr(j.error);
   };
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load('public'); }, []);
   const cur = v.tts_model && models.some((m) => m.id === v.tts_model) ? v.tts_model : '';
+  const T = (t: Scope, l: string) => <button type="button" className={tab === t ? 'on' : ''} aria-pressed={tab === t} onClick={() => load(t, t === 'public' ? q.trim() : '', t === 'public' ? gender : '')}>{l}</button>;
+  const find = () => load('public', q.trim(), gender);
   return (
     <div className="vpk">
       <label>모델
@@ -66,25 +78,26 @@ function FishPicker({ v, onChange }: { v: any; onChange: (p: any) => void }) {
         </select>
       </label>
       {v.tts_model && !models.some((m) => m.id === v.tts_model) && models.length > 0 && <span className="bad">저장된 모델 「{v.tts_model}」은 지금 쓸 수 없어 기본 모델로 읽습니다 — 다시 고르세요</span>}
-      <div className="row" style={{ gap: 4, flexWrap: 'wrap', marginTop: 6 }}>
-        <b style={{ fontSize: 13 }}>목소리</b>
-        <button className={tab === 'mine' ? 'on' : ''} onClick={() => { setTab('mine'); load('mine'); }}>내 목소리</button>
-        <button className={tab === 'public' ? 'on' : ''} onClick={() => { setTab('public'); load('public'); }}>공개 한국어</button>
-        {tab === 'public' && <><input value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && load('public', q)} placeholder="검색 (예: 뉴스, 아나운서, 남성)" style={{ flex: 1, minWidth: 120 }} /><button onClick={() => load('public', q)}>찾기</button></>}
-        <span className="mute" style={{ fontSize: 12 }}>지금: {v.fish_voice_name || (v.voice_id ? v.voice_id.slice(0, 10) + '…' : '기본 목소리')}</span>
-      </div>
+      <div className="vpk-now">선택한 목소리: <b>{v.fish_voice_name || (v.voice_id ? v.voice_id.slice(0, 10) + '…' : '기본 목소리')}</b></div>
+      <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>{T('public', '목소리 찾기')}{T('mine', '내 목소리')}{T('used', '광고에 쓴 목소리')}</div>
+      {tab === 'public' && <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+        <input aria-label="목소리 검색" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); find(); } }} placeholder="검색 (예: 아나운서, 차분한 여성)" style={{ flex: 1, minWidth: 140 }} />
+        <select aria-label="성별" value={gender} style={{ width: 'auto' }} onChange={(e) => load('public', q.trim(), e.target.value)}><option value="">전체</option><option value="female">여성</option><option value="male">남성</option></select>
+        <button type="button" onClick={find}>찾기</button>
+      </div>}
       {err && <span className="bad">{err}</span>}
+      {list && list.length > 0 && <span className="mute" style={{ fontSize: 12 }}>{tab === 'public' ? (done ? `"${done}" 검색 결과 ` : '많이 쓰인 한국어 목소리 ') : ''}{list.length}개</span>}
       <div className="vpk-list">
         {list === null && <span className="mute">불러오는 중…</span>}
-        {list?.map((x) => (
-          <div key={x.id} className={`vpk-it ${v.voice_id === x.id ? 'on' : ''}`}>
-            {x.cover ? <img src={x.cover} alt="" /> : <span className="vpk-ph">🎙</span>}
+        {list?.map((x) => { const on = v.voice_id === x.id; return (
+          <div key={x.id} data-voice={x.id} className={`vpk-it ${on ? 'on' : ''}`}>
+            {x.cover ? <img src={x.cover} alt="" /> : <span className="vpk-ph" />}
             <div style={{ minWidth: 0, flex: 1 }}><b>{x.name}</b><div className="mute">{x.desc}{x.uses ? ` · ${x.uses.toLocaleString()}회` : ''}</div></div>
-            <button disabled={!x.preview} onClick={() => play(x.id, x.preview)}>{playing === x.id ? '■' : '▶'}</button>
-            <button className={v.voice_id === x.id ? 'pri' : ''} onClick={() => onChange({ voice_id: x.id, fish_voice_name: x.name })}>{v.voice_id === x.id ? '선택됨' : '선택'}</button>
-          </div>
-        ))}
-        {list && !list.length && !err && <span className="mute">목소리가 없습니다</span>}
+            <button type="button" aria-label={`${x.name} 미리 듣기`} disabled={!x.preview} onClick={() => play(x.id, x.preview)}>{playing === x.id ? '■' : '▶'}</button>
+            <button type="button" aria-pressed={on} disabled={x.gone} className={on ? 'pri' : ''} onClick={() => onChange({ voice_id: x.id, fish_voice_name: x.name })}>{on ? '선택됨' : '선택'}</button>
+          </div>); })}
+        {list && !list.length && !err && <span className="mute">{tab === 'mine' ? '내 Fish Audio 계정에 만든 목소리가 없습니다' : tab === 'used' ? '아직 광고에 쓴 목소리가 없습니다' : '찾은 목소리가 없습니다. 다른 말로 찾아 보세요'}</span>}
+        {list && more && <button type="button" onClick={() => load('public', done, gender, page + 1)}>더 보기</button>}
       </div>
     </div>
   );
@@ -134,8 +147,9 @@ export const VOICE_PICKER_CSS = `
   .vpk{display:grid;gap:6px;margin:6px 0}
   .vpk label{display:grid;grid-template-columns:70px minmax(0,1fr);gap:8px;align-items:center;font-size:13px}
   .vpk select,.vpk input{width:100%}
-  .vpk button.on{background:var(--pri,#2b6cdf);color:#fff;border-color:var(--pri,#2b6cdf)}
-  .vpk-list{display:grid;gap:4px;max-height:280px;overflow:auto;border:1px solid var(--line,#e5e9f2);border-radius:8px;padding:6px}
+  #tpf-admin .vpk button.on{background:var(--pri,#2b6cdf);color:#fff;border-color:var(--pri,#2b6cdf)}
+  .vpk-now{font-size:14px;padding:8px 10px;border-radius:8px;background:#eef2ff}
+  .vpk-list{display:grid;gap:4px;max-height:360px;overflow:auto;border:1px solid var(--line,#e5e9f2);border-radius:8px;padding:6px}
   .vpk-it{display:flex;gap:8px;align-items:center;padding:4px;border-radius:6px;font-size:13px}
   .vpk-it.on{background:#eef2ff}
   .vpk-it img,.vpk-ph{width:34px;height:34px;border-radius:50%;object-fit:cover;background:#eef2f8;display:grid;place-items:center;flex:none}

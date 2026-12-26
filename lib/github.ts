@@ -1,7 +1,7 @@
 import { hydrateEnv, normRepo } from './secrets';
 
 /** GitHub Actions 워커 호출 (repository_dispatch) */
-export async function dispatch(event: 'render' | 'publish' | 'factory' | 'channels' | 'reference', payload: Record<string, any>) {
+export async function dispatch(event: 'render' | 'publish' | 'factory' | 'channels' | 'reference' | 'ad_render', payload: Record<string, any>) {
   await hydrateEnv();
   const repo = normRepo(process.env.GITHUB_REPO || '');
   const token = process.env.GITHUB_TOKEN;
