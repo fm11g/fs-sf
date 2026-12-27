@@ -13,6 +13,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
   { title: '제작', items: [
     { href: '/admin', label: '현황판', block: 'board' },
     { href: '/admin/contents', label: '작업 목록', block: 'board' },
+    { href: '/admin/ads', label: '광고 제작', block: 'ads' },
     { href: '/admin/editorial', label: '편성표', block: 'editorial' },
     { href: '/admin/program-changes', label: '공고 변경 확인', block: 'board' },
   ] },

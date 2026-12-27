@@ -93,7 +93,7 @@ export default function Usage() {
               {d.rows.map((r: any) => (
                 <tr key={r.id} style={r.ok ? undefined : { background: '#fff5f5' }}>
                   <td className="mute" style={{ whiteSpace: 'nowrap' }}>{new Date(r.at).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td>
-                  <td>{r.content_id ? <Link href={`/admin/contents/${r.content_id}`}>{d.by_content.find((x: any) => x.key === r.content_id)?.title || r.content_id.slice(0, 8)}</Link> : r.ref_table ? <span className="mute">{({ sop_proposals: 'SOP 제안', ref_videos: '참고 영상', editorial_plans: '편성표', editorial: '편성표', channel_posts: '채널 분석', sops: 'SOP' } as any)[r.ref_table] || r.ref_table} #{String(r.ref_id || '').slice(0, 12)}</span> : '-'}</td>
+                  <td>{r.content_id ? <Link href={`/admin/contents/${r.content_id}`}>{d.by_content.find((x: any) => x.key === r.content_id)?.title || r.content_id.slice(0, 8)}</Link> : r.ref_table ? <span className="mute">{({ sop_proposals: 'SOP 제안', ad_projects: '광고', ref_videos: '참고 영상', editorial_plans: '편성표', editorial: '편성표', channel_posts: '채널 분석', sops: 'SOP' } as any)[r.ref_table] || r.ref_table} #{String(r.ref_id || '').slice(0, 12)}</span> : '-'}</td>
                   <td><a href="#" onClick={(e) => { e.preventDefault(); setFilter({ ...filter, task: r.task || '' }); }}>{taskLabel(r.task || r.step)}</a></td>
                   <td>{KIND_LABEL[r.kind] || r.kind}</td>
                   <td><a href="#" onClick={(e) => { e.preventDefault(); setFilter({ ...filter, platform: r.platform }); }}>{PLATFORM_LABEL[r.platform] || r.platform}</a></td>

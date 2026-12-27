@@ -19,6 +19,6 @@ export function sbServer() {
 }
 
 /** service role 클라이언트 — 서버 전용 (RLS 우회) */
-export function sbAdmin() {
-  return createClient(URL, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+export function sbAdmin(headers?: Record<string, string>) {
+  return createClient(URL, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false }, ...(headers ? { global: { headers } } : {}) });
 }
