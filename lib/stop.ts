@@ -83,6 +83,21 @@ export async function cancelRun(p: Partial<RenderProgress> | null) {
   return { ok: false, message: `GitHub 실행 취소 실패 ${r.status} — 토큰에 Actions 쓰기 권한이 필요합니다. 워커가 스스로 멈춥니다.` };
 }
 
+/** 같은 콘텐츠 · 광고의 끝나지 않은 이전 실행을 모두 취소 (새 렌더가 줄 서지 않게). keepJob = 지금 요청은 남김 */
+export async function cancelBlocking(contentId: string, keepJob = ''): Promise<{ found: number; canceled: number; error?: string }> {
+  const r = await gh('/actions/runs?per_page=40&event=repository_dispatch');
+  if (!r.ok) return { found: 0, canceled: 0, error: `GitHub 실행 목록 조회 실패 ${r.status}` };
+  const runs = ((await r.json()).workflow_runs || []).filter((x: any) => x.status !== 'completed' && String(x.display_title || '').includes(contentId) && !(keepJob && String(x.display_title).includes(keepJob)));
+  let canceled = 0, error = '';
+  for (const x of runs) {
+    let c = await gh(`/actions/runs/${x.id}/cancel`, { method: 'POST' });
+    if (c.status === 409) c = await gh(`/actions/runs/${x.id}/force-cancel`, { method: 'POST' });
+    if (c.ok) canceled++;
+    else error = c.status === 403 ? 'GitHub 토큰에 Actions: Read and write 권한이 없어 이전 실행을 취소하지 못했습니다. GitHub 화면에서 직접 [Cancel workflow]를 누르세요' : `이전 실행 취소 실패 ${c.status}`;
+  }
+  return { found: runs.length, canceled, ...(error ? { error } : {}) };
+}
+
 /**
  * 렌더 중지 — 진행 기록을 중지/실패로 바꾸고, 워커에 중지 신호(cancel_requested_at), GitHub 실행 취소.
  * kind=user: 사람이 중지 / timeout: 자동 정지

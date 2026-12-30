@@ -5,7 +5,7 @@ import { sbBrowser } from './supabase/client';
 export type Asset = { id: number; kind: 'image' | 'video'; url: string; name?: string; note?: string; size?: number; width?: number; height?: number; duration?: number; step?: string; created_at: string };
 
 /** 파일의 크기·길이 읽기 (영상 길이·해상도 — AI·편집기 참고용) */
-function probe(file: File): Promise<{ width?: number; height?: number; duration?: number }> {
+export function probe(file: File): Promise<{ width?: number; height?: number; duration?: number }> {
   return new Promise((ok) => {
     const url = URL.createObjectURL(file);
     const done = (v: any) => { URL.revokeObjectURL(url); ok(v); };

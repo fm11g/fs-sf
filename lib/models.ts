@@ -56,6 +56,12 @@ export const TASKS: { key: string; label: string; group: '공정 단계' | '검�
   { key: 'reference', label: '참고 영상 분석', group: '분석·편성', tier: 'normal', why: '화면 프레임·대사로 구조와 재현 규칙 정리 (이미지 이해 필요)', defaults: { claude: 'claude-sonnet-5-5', effort: 'medium' }, vision: true },
   { key: 'channels', label: '채널 댓글 분석·분류', group: '분석·편성', tier: 'fast', why: '영상 형태 분류와 댓글 의도 집계 — 대량·단순', defaults: { claude: 'claude-haiku-5-5', effort: 'low' } },
   { key: 'program_watch', label: '공고 변경 확인', group: '분석·편성', tier: 'normal', why: '다룬 공고의 마감 연장 · 조기 마감 · 내용 정정을 웹검색으로 다시 확인하고 근거 링크를 찾음', defaults: { claude: 'claude-sonnet-5-5', effort: 'medium' }, web: true },
+  { key: 'ad_variants', label: '광고 5버전 (구매심리 · 세부 타겟)', group: '분석·편성', tier: 'deep', why: '완성 광고의 화면 · 대사를 분석해 타겟별로 심리 요소가 다른 광고 5편을 씀 (이미지 이해 필요)', defaults: { claude: 'claude-opus-5-5', effort: 'medium' }, vision: true },
+  { key: 'ad_script', label: '참고 대본 → 우리 광고로 바꿔 쓰기', group: '분석·편성', tier: 'deep', why: '참고 영상의 흐름만 가져와 우리 사실로 새로 씀', defaults: { claude: 'claude-opus-5-5', effort: 'medium' } },
+  { key: 'ad_scene', label: '광고 장면 화면 자동 구성', group: '분석·편성', tier: 'normal', why: '대사 한 장면에 맞는 화면 종류를 고르고 글자 · 숫자를 채움 (자주 불러 빠른 것이 중요)', defaults: { claude: 'claude-sonnet-5-5', effort: 'low' } },
+  { key: 'ad_say', label: '광고 음성 읽기 대본 (Claude → Fish Audio)', group: '분석·편성', tier: 'normal', why: '숫자 읽는 법과 끊어 읽기를 앵커 원고처럼 다듬음. 소리는 Fish Audio 가 만듦', defaults: { claude: 'claude-sonnet-5-5', effort: 'low' } },
+  { key: 'ad_flow', label: '광고 장면 영상 계획 (Flow)', group: '분석·편성', tier: 'normal', why: '대사와 참고 사진을 보고 장면마다 만들 영상을 정함 (이미지 이해 필요)', defaults: { claude: 'claude-sonnet-5-5', effort: 'medium' }, vision: true },
+  { key: 'ad_copy', label: '유튜브 · 인스타 광고 문구', group: '분석·편성', tier: 'normal', why: '글자 수 제한이 있는 짧은 문구', defaults: { claude: 'claude-sonnet-5-5', effort: 'low' } },
   { key: 'editorial', label: '편성 AI PD', group: '분석·편성', tier: 'deep', why: '점수·새로움·흐름을 따져 한 주 순서를 다듬음', defaults: { claude: 'claude-sonnet-5-5', effort: 'high' } },
 ];
 export const taskDef = (k: string) => TASKS.find((t) => t.key === k);

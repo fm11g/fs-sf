@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { ANCHOR_VOICE } from '@/worker/video/ad-core';
 import VoicePicker, { VOICE_PICKER_CSS } from './VoicePicker';
 
 type P = { id: 'fish' | 'elevenlabs' | 'google' | 'openai' | 'oss'; label: string; note: string; ready: boolean };
@@ -70,6 +71,7 @@ export default function VoicePanel({ v, setV, onSave }: { v: any; setV: (x: any)
       {[provider, ...fallback.filter((x) => x !== provider)].map((pid, i) => (
         <div key={pid}>
           <h3>{i === 0 ? '기본' : `예비 ${i}`} · {ps.find((p) => p.id === pid)?.label || pid} <span className="mute" style={{ fontWeight: 400, fontSize: 12 }}>모델 · 목소리를 목록에서 고르고 [▶]로 들어 본 뒤 저장</span></h3>
+          {pid === 'fish' && v.voice_id !== ANCHOR_VOICE.voice_id && <button type="button" style={{ marginBottom: 8 }} onClick={() => { const { voice_id, fish_voice_name, tts_model } = ANCHOR_VOICE; setV({ ...v, voice_id, fish_voice_name, tts_model }); setMsg('여자 앵커 (S3 Pro) 를 골랐습니다. [저장]을 눌러야 숏폼에 적용됩니다.'); }}>여자 앵커 (S3 Pro) 쓰기</button>}
           <VoicePicker provider={pid} v={v} onChange={(p) => setV({ ...v, ...p })} />
           {pid === 'elevenlabs' && (
             <div className="slot"><b>안정성 · 유사도 · 스타일</b>

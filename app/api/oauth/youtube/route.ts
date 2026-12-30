@@ -20,11 +20,13 @@ export async function GET(req: NextRequest) {
   }
   // 구글에 등록한 리디렉션 URI 와 같아야 함 → 항상 고정 주소로. 미리보기 주소로 접속했으면 고정 주소로 옮겨서 다시 시작
   const origin = oauthOrigin(req.nextUrl.origin, (await getSettings().catch(() => ({} as any)))?.site_url);
-  if (origin !== req.nextUrl.origin) return NextResponse.redirect(`${origin}/api/oauth/youtube`);
+  if (origin !== req.nextUrl.origin) return NextResponse.redirect(`${origin}/api/oauth/youtube${req.nextUrl.search}`);
+  const ads = req.nextUrl.searchParams.get('for') === 'ads'; // 구글 광고 계정 연결 (유튜브 채널 연결과 토큰을 따로 저장)
   const url = oauthClient(origin).generateAuthUrl({
     access_type: 'offline',
     prompt: 'consent',
-    scope: [
+    ...(ads ? { state: 'ads' } : {}),
+    scope: ads ? ['https://www.googleapis.com/auth/adwords'] : [
       'https://www.googleapis.com/auth/youtube.upload',
       'https://www.googleapis.com/auth/youtube.force-ssl',
       'https://www.googleapis.com/auth/youtube.readonly',

@@ -15,6 +15,8 @@ export const KEY_GROUPS: { group: string; desc: string }[] = [
   { group: 'AI 목소리', desc: '렌더 단계 TTS — 쓸 제공자 하나 이상. 어느 것을 쓸지·목소리·예비 순서는 [설정 > AI 목소리]에서' },
   { group: '유튜브', desc: '업로드·댓글·채널 성과' },
   { group: '인스타그램', desc: '릴스 업로드·채널 성과' },
+  { group: '유튜브 광고(Google Ads)', desc: '광고 제작 → 유튜브 광고. 키가 없어도 유튜브에 일부 공개로 올리는 것까지는 됩니다' },
+  { group: '인스타 광고(Meta)', desc: '광고 제작 → 인스타 광고. 릴스 업로드용 토큰과 별개' },
   { group: '이메일 알림', desc: 'Resend 또는 Gmail SMTP 중 하나' },
   { group: '데이터 내보내기', desc: '구글 시트(서비스 계정)·별도 데이터 저장소 (선택)' },
   { group: '오늘의 정책자금 사이트', desc: '홈페이지 정보글 자동 발행 · 숏폼별 신청(DB) 수 연동 · 대표 이미지 AI 생성(Nano Banana 는 여기 GEMINI_API_KEY, ChatGPT 는 [AI]의 OPENAI_API_KEY). 주소·이미지 모델은 [설정 > 홈페이지 연동]에서' },
@@ -50,6 +52,17 @@ export const KEY_DEFS: KeyDef[] = [
   { key: 'GRAPH_VERSION', label: 'Graph API 버전', group: '인스타그램', placeholder: 'v23.0' },
   { key: 'IG_GRAPH_HOST', label: 'Graph 호스트', group: '인스타그램', placeholder: '비우면 토큰으로 자동 (IGAA… → graph.instagram.com)', help: '보통 비워 두세요. 인스타 로그인 토큰(IGAA…)이면 graph.instagram.com, 페이스북 로그인 토큰(EAA…)이면 graph.facebook.com 을 자동으로 씁니다' },
 
+  { key: 'GADS_CUSTOMER_ID', label: '광고 계정 번호', group: '유튜브 광고(Google Ads)', placeholder: '123-456-7890', help: 'Google Ads 오른쪽 위에 보이는 10자리 번호' },
+  { key: 'GADS_DEVELOPER_TOKEN', label: '개발자 토큰', group: '유튜브 광고(Google Ads)', secret: true, help: 'Google Ads 관리자 계정 → 도구 → API 센터에서 신청. 실제 광고 계정에 쓰려면 승인이 필요합니다' },
+  { key: 'GADS_LOGIN_CUSTOMER_ID', label: '관리자 계정 번호 (선택)', group: '유튜브 광고(Google Ads)', placeholder: '관리자(MCC) 계정을 통해 접근할 때만' },
+  { key: 'GADS_REFRESH_TOKEN', label: '리프레시 토큰', group: '유튜브 광고(Google Ads)', secret: true, help: '직접 넣지 말고 [구글 광고 계정 연결] 버튼을 누르면 자동 저장됩니다' },
+
+  { key: 'META_AD_ACCOUNT_ID', label: '광고 계정 ID', group: '인스타 광고(Meta)', placeholder: 'act_1234567890', help: '광고 관리자 주소창의 act= 뒤 숫자' },
+  { key: 'META_PAGE_ID', label: '페이스북 페이지 ID', group: '인스타 광고(Meta)', placeholder: '숫자', help: '인스타 계정과 연결된 페이지' },
+  { key: 'META_IG_USER_ID', label: '인스타 계정 ID', group: '인스타 광고(Meta)', placeholder: '1784…', help: '비즈니스 설정에서 광고 계정에 연결된 인스타 계정. 비우면 페이지 이름으로 노출' },
+  { key: 'META_ADS_TOKEN', label: '광고용 액세스 토큰', group: '인스타 광고(Meta)', secret: true, placeholder: 'EAA…', help: '비즈니스 설정 → 시스템 사용자 → 토큰 생성. 권한: ads_management, business_management, pages_read_engagement' },
+  { key: 'META_ADS_VERSION', label: '마케팅 API 버전', group: '인스타 광고(Meta)', placeholder: 'v26.0', help: '비우면 v26.0. 버전 만료 오류가 나면 새 버전으로 바꾸세요' },
+
   { key: 'RESEND_API_KEY', label: 'Resend API 키', group: '이메일 알림', secret: true },
   { key: 'EMAIL_FROM', label: '보내는 사람', group: '이메일 알림', placeholder: '오늘의 정책자금 <noreply@도메인>' },
   { key: 'SMTP_HOST', label: 'SMTP 서버', group: '이메일 알림', placeholder: 'smtp.gmail.com' },
@@ -62,7 +75,7 @@ export const KEY_DEFS: KeyDef[] = [
   { key: 'GITHUB_DATA_TOKEN', label: '데이터 저장소 토큰', group: '데이터 내보내기', secret: true },
 
   { key: 'TPF_ADMIN_KEY', label: '홈페이지 관리자 연동 키', group: '오늘의 정책자금 사이트', secret: true, help: '홈페이지 관리자(Vercel)의 FACTORY_API_KEY 와 같은 값 (16자 이상)' },
-  { key: 'GEMINI_API_KEY', label: 'Gemini API 키 (정보글 대표 이미지 · Nano Banana)', group: '오늘의 정책자금 사이트', secret: true, placeholder: 'AIza…', help: 'aistudio.google.com → Get API key (결제 등록된 프로젝트 필요). 정보글 주제에 맞는 대표 이미지를 AI 로 생성 · 모델은 [설정 > 홈페이지 연동 > 대표 이미지]' },
+  { key: 'GEMINI_API_KEY', label: 'Gemini API 키 (AI 영상 Flow · 정보글 대표 이미지)', group: '오늘의 정책자금 사이트', secret: true, placeholder: 'AIza…', help: 'aistudio.google.com → Get API key (결제 등록된 프로젝트 필요). 정보글 주제에 맞는 대표 이미지를 AI 로 생성 · 모델은 [설정 > 홈페이지 연동 > 대표 이미지]' },
   { key: 'PEXELS_API_KEY', label: 'Pexels API 키 (선택 · 예비)', group: '오늘의 정책자금 사이트', secret: true, help: 'AI 이미지가 실패했을 때만 무료 사진으로 대체 (없어도 됨 → 브랜드 카드)' },
   { key: 'UNSPLASH_ACCESS_KEY', label: 'Unsplash Access Key (선택 · 예비)', group: '오늘의 정책자금 사이트', secret: true, help: 'Pexels 다음 예비 · unsplash.com/developers' },
 
@@ -121,7 +134,8 @@ export async function hydrateEnv(force = false) {
   }
   loading = (async () => {
     try {
-      const { data, error } = await sbAdmin().from('app_secrets').select('key, value');
+      // 요청마다 다른 헤더: 재검증 페이지(sitemap 등)가 저장해 둔 옛 키 목록을 Next 가 돌려주지 않게 함
+      const { data, error } = await sbAdmin({ 'x-fresh': String(Date.now()) }).from('app_secrets').select('key, value');
       if (!error) { apply(data || []); loadedAt = Date.now(); }
     } catch { /* 테이블이 아직 없으면(마이그레이션 전) 환경변수만 사용 */ }
     finally { loading = null; }
