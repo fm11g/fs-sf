@@ -61,6 +61,7 @@ export default function VoiceBox({ contentId, design, onSaved, mayWork, sample, 
             <button disabled={!!busy} onClick={listen}>{busy === 'play' ? '만드는 중…' : '▶ 첫 장면 대사로 듣기'}</button>
             {mayWork && <button className="pri" disabled={!!busy || !dirty} onClick={save}>{busy === 'save' ? '저장 중…' : '저장'}</button>}
           </div>
+          {mayWork && dirty && !busy && <p className="warnline" style={{ margin: '6px 0 0' }}>아직 적용 전입니다. [저장]을 눌러야 이 목소리로 읽습니다.</p>}
           {msg && <p className={msg.startsWith('⚠') ? 'bad' : 'mute'} style={{ margin: '6px 0 0' }}>{msg}</p>}
           <audio ref={au} controls style={{ width: '100%', marginTop: 6, height: 34 }} />
           <style>{VOICE_PICKER_CSS}</style>

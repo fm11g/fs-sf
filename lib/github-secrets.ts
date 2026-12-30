@@ -1,3 +1,4 @@
+import { oldWorker } from './github';
 import nacl from 'tweetnacl';
 import { blake2b } from 'blakejs';
 
@@ -95,6 +96,7 @@ export async function checkRepo(repo: string, token: string) {
   const secrets: string[] | null = sr.ok ? (sj.secrets || []).map((x: any) => x.name) : null;
   const problems: string[] = [];
   if (!workflows.includes('factory')) problems.push(await whereIsFactory(repo, token, j.default_branch, w.workflows || []));
+  else { const old = await oldWorker(repo, token); if (old) problems.push(old); }
   if (secrets === null) problems.push('Secrets 목록을 읽지 못함 — 토큰에 Secrets: Read and write 권한 필요');
   else for (const k of ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY']) if (!secrets.includes(k)) problems.push(`GitHub Secret '${k}' 없음 — [워커에 적용]을 누르세요`);
   if (j.permissions && j.permissions.push === false) problems.push('토큰에 쓰기 권한 없음 — Contents: Read and write 필요 (렌더 요청에 필요)');
