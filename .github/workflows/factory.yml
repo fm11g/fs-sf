@@ -1,12 +1,12 @@
 name: factory
 # 실행 제목에 렌더 요청값(job)을 넣어, 대기 중인 실행도 사이트의 [중지]가 찾아 취소할 수 있게 함
-run-name: "${{ github.event.action || inputs.mode || 'daily' }} ${{ github.event.client_payload.job || '' }} ${{ github.event.client_payload.content_id || inputs.content_id || '' }}"
+run-name: "${{ github.event.action || inputs.mode || 'daily' }} ${{ github.event.client_payload.job || '' }} ${{ github.event.client_payload.content_id || inputs.content_id || github.event.client_payload.ad_id || '' }}"
 
 on:
   schedule:
     - cron: '10 21 * * *'   # 매일 06:10 KST (설정 daily_enabled 로 on/off)
   repository_dispatch:
-    types: [factory, render, publish, channels, reference]
+    types: [factory, render, publish, channels, reference, ad_render]
   workflow_dispatch:
     inputs:
       mode: { description: 'factory | render | publish | channels | daily | reference', default: 'factory', required: true }
@@ -15,7 +15,7 @@ on:
       ref_id: { description: '참고 영상 번호 (reference)', required: false }
 
 concurrency:
-  group: factory-${{ github.event.client_payload.content_id || inputs.content_id || github.event.client_payload.ref_id && format('ref-{0}', github.event.client_payload.ref_id) || github.run_id }}
+  group: factory-${{ github.event.client_payload.content_id || inputs.content_id || github.event.client_payload.ref_id && format('ref-{0}', github.event.client_payload.ref_id) || github.event.client_payload.ad_id && format('ad-{0}', github.event.client_payload.ad_id) || github.run_id }}
   cancel-in-progress: false
 
 jobs:
@@ -31,6 +31,7 @@ jobs:
       TOPIC: ${{ github.event.client_payload.topic || inputs.topic }}
       TARGETS_JSON: ${{ toJSON(github.event.client_payload.targets) }}
       REF_ID: ${{ github.event.client_payload.ref_id || inputs.ref_id }}
+      AD_ID: ${{ github.event.client_payload.ad_id }}   # 광고 제작 렌더 (ad_render)
       RENDER_JOB: ${{ github.event.client_payload.job }}   # 렌더 진행 기록 구분용 (관리자 [렌더 시작]이 만든 값)
       # 꼭 필요한 것은 이 두 개뿐 — 나머지 키는 관리자 [연결·키]에 저장된 값을 워커가 Supabase 에서 읽는다
       # (관리자 [연결·키] → [워커에 적용] 버튼이 이 두 Secret 을 자동 등록)

@@ -16,8 +16,9 @@ export async function GET(req: NextRequest) {
   try {
     const { tokens } = await oauthClient(oauthOrigin(req.nextUrl.origin, (await getSettings().catch(() => ({} as any)))?.site_url)).getToken(code);
     if (!tokens.refresh_token) return back('yt=norefresh');
-    await setSecrets({ YT_REFRESH_TOKEN: tokens.refresh_token }, g.me.email);
-    return back('yt=ok');
+    const ads = req.nextUrl.searchParams.get('state') === 'ads';
+    await setSecrets({ [ads ? 'GADS_REFRESH_TOKEN' : 'YT_REFRESH_TOKEN']: tokens.refresh_token }, g.me.email);
+    return back(ads ? 'yt=adsok' : 'yt=ok');
   } catch (e: any) {
     return back(`yt=fail&msg=${encodeURIComponent(String(e.message).slice(0, 120))}`);
   }

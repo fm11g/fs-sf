@@ -3,6 +3,7 @@ import { analyzeReference } from './reference.js';
 import { render } from './render.js';
 import { failCurrent } from './progress.js';
 import { publish } from './publish.js';
+import { renderAd } from './ad.js';
 import { collectChannels } from './channels.js';
 
 const SITE = () => env('SITE_URL').replace(/\/$/, '');
@@ -55,8 +56,10 @@ async function channels() {
 
 async function main() {
   await loadSecrets(); // 관리자 [연결·키] 값 적용
-  const mode = process.env.MODE || 'factory';
-  const contentId = process.env.CONTENT_ID || undefined;
+  // 광고 렌더: 'render' 신호 + ad_<광고 id> (예전 워크플로에서도 동작) 또는 예전 방식 'ad_render' + AD_ID
+  const adId = /^ad_/.test(process.env.CONTENT_ID || '') ? process.env.CONTENT_ID!.slice(3) : process.env.AD_ID || '';
+  const mode = process.env.MODE === 'render' && /^ad_/.test(process.env.CONTENT_ID || '') ? 'ad_render' : process.env.MODE || 'factory';
+  const contentId = mode === 'ad_render' ? undefined : process.env.CONTENT_ID || undefined;
   const topic = process.env.TOPIC || '';
   let targets: string[] | undefined;
   try { targets = JSON.parse(process.env.TARGETS_JSON || 'null') || undefined; } catch { /* 기본값 */ }
@@ -76,6 +79,8 @@ async function main() {
       await render(contentId!);
     } else if (mode === 'publish') {
       await publish(contentId!, targets);
+    } else if (mode === 'ad_render') {
+      await renderAd(adId);
     } else if (mode === 'reference') {
       await analyzeReference(Number(process.env.REF_ID));
     } else {

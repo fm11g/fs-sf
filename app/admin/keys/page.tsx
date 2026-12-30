@@ -78,6 +78,7 @@ export default function Keys() {
         </div>
       )}
       {yt === 'ok' && <div className="card ok">유튜브 계정 연결 완료 — 리프레시 토큰이 저장되었습니다.</div>}
+      {yt === 'adsok' && <div className="card ok">구글 광고 계정 연결 완료 — [광고 제작 &gt; 광고 보내기]에서 광고 그룹이 보이는지 확인하세요.</div>}
       {yt === 'norefresh' && <div className="card bad">리프레시 토큰이 오지 않았습니다. Google 계정 → 보안 → 타사 앱 연결에서 이 앱을 해제한 뒤 다시 연결하세요.</div>}
       {yt === 'noclient' && (() => {
         const q = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '');
@@ -122,6 +123,7 @@ export default function Keys() {
                 <button className="acc" disabled={!!busy} onClick={() => act('sync_github')}>{busy === 'sync_github' ? '등록 중…' : dirty.length ? '저장하고 워커에 적용' : '워커에 적용 (GitHub Secrets 자동 등록)'}</button>
               </>}
               {g.group === '유튜브' && <a href="/api/oauth/youtube"><button>유튜브 계정 연결</button></a>}
+              {g.group === '유튜브 광고(Google Ads)' && <a href="/api/oauth/youtube?for=ads"><button>구글 광고 계정 연결</button></a>}
               {g.group === '이메일 알림' && <a href="/admin/settings"><button>알림 받을 주소·테스트 메일 →</button></a>}
               {g.group === '자동 생성' && <>
                 <button disabled={!!busy} onClick={() => act('reveal_mcp')}>MCP 토큰 보기</button>
