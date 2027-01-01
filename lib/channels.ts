@@ -1,3 +1,4 @@
+import { AUDIENCE_TO_TARGET } from './audience';
 import { ask } from './llm';
 import { getSettings } from './settings';
 import { sbAdmin } from './supabase/server';
@@ -21,7 +22,7 @@ export function contentAttrs(c: any) {
     angle: c.plan?.angle || c.editorial?.angle,
     hook_type: (f.hook_type !== '-' ? f.hook_type : null) || c.editorial?.hook_type,
     format: c.plan?.format || c.editorial?.format,
-    target: c.plan?.target || c.editorial?.target,
+    target: c.plan?.target || c.editorial?.target || AUDIENCE_TO_TARGET[c.research?.audience],
   };
   return Object.fromEntries(Object.entries(a).filter(([, v]) => v));
 }

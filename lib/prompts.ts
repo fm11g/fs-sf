@@ -8,6 +8,7 @@ import { DIMENSIONS } from './editorial-taxonomy';
 import { NATURAL_VOICE, VOICE_EXAMPLES, COPY_VOICE, REVIEW_VOICE } from './korean-voice';
 import { craftBlock, HOOK_PATTERNS, beatJobs } from './copy-craft';
 import { SHEET_GUIDE, SHEET_SCHEMA } from './landing-sheet';
+import { targetLine, audienceBlock, audienceFromSlot, AUDIENCE_KEYS } from './audience';
 
 export const todayKST = () =>
   new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' }).format(new Date());
@@ -37,7 +38,7 @@ const AI_NOTES = `"_ai": { "opinion": "이번 산출물에 대한 솔직한 의�
 /** 모든 단계 공통 시스템 프롬프트: 고정 규칙 + 역할 + SOP(md) + 자유도 */
 export function buildSystem(s: Settings, step: StepKey, sop: Sop, kind?: string | null) {
   return `당신은 '${s.brand}' 유튜브 쇼츠·인스타 릴스 채널 제작팀의 ${ROLE[step] || stepDef(step).label + ' 담당.'}
-타깃: ${s.target}. 오늘: ${todayKST()} (KST).
+${targetLine(s)} 오늘: ${todayKST()} (KST).
 
 ## 고정 규칙 (자유도와 무관하게 항상 적용)
 - 사실만 씁니다. 금액·금리·기간·자격은 조사 산출물에 있는 것만 사용하고, 없으면 "공고 확인 필요"로 둡니다.
@@ -67,7 +68,7 @@ const revise = (prev: any, feedback?: string | null) =>
     : prev == null ? `\n\n## 운영자 지시 (최우선 반영)\n${feedback}`
     : `\n\n## 재작업 지시 (최우선 반영)\n${feedback}\n\n## 이전 산출물 (지시와 무관한 부분은 유지)\n${J(prev)}`;
 
-type Ctx = { s: Settings; c: any; prev?: any; feedback?: string | null; assets?: { id: number; kind: string; url: string; name?: string; note?: string }[]; recentTopics?: string[]; slots?: any[]; brief?: string; cases?: any[]; casePositions?: number; style?: { key: string; name: string; style: StyleSpec } };
+type Ctx = { s: Settings; c: any; recentAudiences?: (string | null)[]; prev?: any; feedback?: string | null; assets?: { id: number; kind: string; url: string; name?: string; note?: string }[]; recentTopics?: string[]; slots?: any[]; brief?: string; cases?: any[]; casePositions?: number; style?: { key: string; name: string; style: StyleSpec } };
 
 /** 정보 · 체크 영상 조사 (content_kind = 'info') — 신청 유도가 아닌 "알아둘 기준 · 제도 설명" + 근거 */
 function infoResearch(ctx: Ctx) {
@@ -75,8 +76,9 @@ function infoResearch(ctx: Ctx) {
   return `오늘 숏폼은 [정보 · 체크 영상]입니다. 정책자금을 처음 알아보는 사장님이 "이것만 알면 덜 헤맨다"고 느낄 정보 · 체크리스트 하나의 주제를 정하고 근거를 조사하세요. 신청을 권하는 영상이 아닙니다.
 ${c.topic ? `지정 주제/힌트: "${c.topic}" — 이 주제로 조사합니다.` : '지정 주제 없음 — 편성 슬롯(각도 · 대상)에 맞는 정보 · 체크 주제를 고릅니다.'}
 최근 14일 내 다룬 주제(중복 회피): ${recentTopics?.length ? recentTopics.join(' / ') : '없음'}
+대상: 예비창업자 · 스타트업 · 소상공인 · 중소기업 모두 (매출 4억 이상에만 맞추지 않음). 최근 대상군: ${(ctx.recentAudiences || []).filter(Boolean).join(', ') || '없음'} — 덜 다룬 대상군(창업 · 소상공인 등) 주제도 고릅니다.
 좋은 주제 예: 정책자금 받기 전 확인할 3가지 · 운전자금과 시설자금 차이 · 보증과 융자 차이 · 정책자금 신청 자격 체크 · 업력 계산하는 법 · 제외 업종 확인 · 정책자금 용어 정리 · 기관별(중진공 · 소진공 · 신보 · 기보) 역할
-근거 우선 출처: 중소벤처기업진흥공단 · 소상공인시장진흥공단 · 신용보증기금 · 기술보증기금 · 지역신보 · 중기부 융자 안내 · 대상 기준 · 제외 기준 · FAQ (원문 주소)
+근거 우선 출처: 중소벤처기업진흥공단 · 소상공인시장진흥공단 · 창업진흥원(K-Startup) · 신용보증기금 · 기술보증기금 · 지역신보 · 중기부 융자 안내 · 대상 기준 · 제외 기준 · FAQ (원문 주소)
 
 규칙:
 - 언제 봐도 맞는 정보 (특정 공고 마감 · 올해 한도를 단정하지 않음). 숫자는 기관 안내에 있는 것만
@@ -166,6 +168,7 @@ function tipResearch(ctx: Ctx) {
   return `오늘 숏폼은 [팁 영상]입니다. 정책자금을 준비하는 사장님에게 "알아두면 돈 되는 · 손해를 막는" 팁 하나의 주제를 정하고 근거를 조사하세요.
 ${c.topic ? `지정 주제/힌트: "${c.topic}" — 이 주제로 조사합니다.` : '지정 주제 없음 — 편성 슬롯(각도 · 대상)과 시청자 요청에 맞는 팁 주제를 고릅니다.'}
 최근 14일 내 다룬 주제(중복 회피): ${recentTopics?.length ? recentTopics.join(' / ') : '없음'}
+대상: 예비창업자 · 스타트업 · 소상공인 · 중소기업 모두 (매출 4억 이상에만 맞추지 않음). 최근 대상군: ${(ctx.recentAudiences || []).filter(Boolean).join(', ') || '없음'} — 창업 초기 · 소상공인 팁(예: 창업 1년 차 자금 순서, 매출 없어도 되는 보증)도 고릅니다.
 좋은 팁 주제 예: 정책자금 거절 이유 3가지 · 신청 전 신용점수 관리 · 자금 용도 쓰는 법 · 운전자금 vs 시설자금 고르는 법 · 보증서 대출 순서 · 상환 유예 받는 법 · 서류 미리 준비할 3가지 · 중복 지원 제한 피하기
 근거 우선 출처: 중소벤처기업진흥공단 · 소상공인시장진흥공단 · 신용보증기금 · 기술보증기금 · 지역신보 · 중기부의 융자 안내 · 제외 기준 · FAQ (원문 주소)
 
@@ -197,9 +200,11 @@ JSON 스키마:
 
 export const USER: Record<string, (x: Ctx) => string> = {
   research: (ctx) => { const { c, prev, feedback, recentTopics } = ctx; if (c.content_kind === 'review') return reviewResearch(ctx); if (c.content_kind === 'tip') return tipResearch(ctx); if (c.content_kind === 'info') return infoResearch(ctx); return  `오늘 숏폼으로 다룰 정책자금 주제를 조사하세요.
-${c.topic ? `지정 주제/힌트: "${c.topic}" — 이 주제로 조사합니다.` : '지정 주제 없음 — 시의성과 타깃 적합성이 가장 높은 것을 고릅니다.'}
+${c.topic ? `지정 주제/힌트: "${c.topic}" — 이 주제로 조사합니다.` : '지정 주제 없음 — 시의성과 신청 가능성이 가장 높은 것을 고릅니다 (아래 대상 범위 참고).'}
 최근 14일 내 다룬 주제(중복 회피): ${recentTopics?.length ? recentTopics.join(' / ') : '없음'}
-우선 출처: 중소벤처기업진흥공단, 소상공인시장진흥공단, 신용보증기금, 기술보증기금, 지역신용보증재단, 중소벤처기업부, 기업마당(bizinfo.go.kr), 지자체 공고.
+우선 출처: 중소벤처기업진흥공단, 소상공인시장진흥공단, 창업진흥원 · K-Startup(k-startup.go.kr), 신용보증기금, 기술보증기금, 지역신용보증재단, 중소벤처기업부, 기업마당(bizinfo.go.kr), 지자체 공고.
+
+${audienceBlock(ctx.s, ctx.recentAudiences, audienceFromSlot(c.editorial?.target))}
 
 ★ 시점 규칙 (가장 중요): 오늘은 ${todayKST()} 입니다.
 - 지금 접수 중이거나(접수중) 공고가 나와 곧 접수가 시작되는(접수예정) 정책자금만 고릅니다.
@@ -210,14 +215,15 @@ ${c.topic ? `지정 주제/힌트: "${c.topic}" — 이 주제로 조사합니�
 
 JSON 스키마:
 {
-  "candidates": [{ "topic": "숏폼 주제 한 줄", "program": "공고 이름", "agency": "운용 기관", "amount": "한도 요약", "why": "왜 지금 · 누구에게 (40자 안팎)", "score": 0, "status": "접수중 | 접수예정", "deadline_iso": "YYYY-MM-DD 또는 빈 문자열(상시 · 예산 소진 시)", "url": "공고 원문 주소", "selected": false }],
+  "audience": "${AUDIENCE_KEYS.join(' | ')} 중 하나 (고른 공고의 대상군)",
+  "candidates": [{ "audience": "대상군 키", "topic": "숏폼 주제 한 줄", "program": "공고 이름", "agency": "운용 기관", "amount": "한도 요약", "why": "왜 지금 · 누구에게 (40자 안팎)", "score": 0, "status": "접수중 | 접수예정", "deadline_iso": "YYYY-MM-DD 또는 빈 문자열(상시 · 예산 소진 시)", "url": "공고 원문 주소", "selected": false }],
   "topic": "선택한 주제 한 줄",
   "topic_category": "${DIMENSIONS.topic_category.values.join(' | ')} 중 하나",
   "angle": "왜 지금 이 사장님들이 봐야 하는지",
   "program": { "name": "", "agency": "", "amount": "", "rate": "", "period": "접수 기간 원문", "eligibility": [""], "how_to_apply": "", "deadline": "마감 원문 (예: 2026.12.15 18:00, 예산 소진 시)", "deadline_iso": "YYYY-MM-DD 또는 YYYY-MM-DDTHH:mm (한국 시간). 공고 원문에 마감일이 없으면 빈 문자열", "start_iso": "접수 시작일 YYYY-MM-DD (모르면 빈 문자열)", "status": "접수중 | 접수예정", "url": "공고 원문 주소 (https)", "changes": [{ "what": "정정 · 연장 등 변경 내용", "url": "변경 공고 주소", "date": "" }] },
   "facts": [{ "claim": "", "source_title": "", "source_url": "", "date": "" }],
   "briefing": {
-    "hook": { "benefit": "가장 큰 장점 한 줄 (숫자 포함, 예: 시설자금 최대 60억 지원)", "target": "누가 (예: 연매출 5억 이상 제조업)", "number": "강조할 숫자 (예: 60억)" },
+    "hook": { "benefit": "가장 큰 장점 한 줄 (숫자 포함, 예: 시설자금 최대 60억 지원)", "target": "누가 — 공고 대상 그대로 (예: 업력 3년 이내 창업기업 · 매출이 줄어든 소상공인 · 연매출 5억 이상 제조업)", "number": "강조할 숫자 (예: 60억)" },
     "core": { "kicker": "부처 · 분류 (예: 중소벤처기업부 · 정책)", "title": "기사 제목처럼 무엇이 달라졌나", "summary": "왜 지금 · 무엇이 좋아졌나 한 문장", "source": "보도자료 · 공고 이름" },
     "notice_no": "공고 번호 (원문에 있으면, 예: 제2026-112호)",
     "eligibility": ["지원 대상: …", "업력 · 매출 요건: …", "지원 한도: …", "제외 대상: …"],
@@ -235,7 +241,7 @@ JSON 스키마:
   ${AI_NOTES}
 }
 briefing 은 숏폼 ${flowSummary((ctx.s as any).news_flow_order)}의 재료입니다. 공고 원문에서 확인한 것만 채우고, 모르는 칸은 빈 문자열("")로 둡니다(지어내기 금지). schedule 은 원문 날짜만 2~4개, 마지막이 마감.
-candidates 는 서로 다른 공고 3개. 그중 이번에 조사한 topic 과 같은 후보 하나에 "selected": true (운영자가 화면에서 나머지 후보도 골라 따로 진행할 수 있으니 각 후보의 공고 · 마감 · 원문 주소를 정확히). score 는 0~100 (시의성 · 타깃 적합 · 신청 가능성).${ctx.brief || ''}${revise(prev, feedback)}`; },
+candidates 는 서로 다른 공고 3개. 그중 이번에 조사한 topic 과 같은 후보 하나에 "selected": true (운영자가 화면에서 나머지 후보도 골라 따로 진행할 수 있으니 각 후보의 공고 · 마감 · 원문 주소를 정확히). score 는 0~100 (시의성 · 대상 폭 · 대상 적합 · 신청 가능성).${ctx.brief || ''}${revise(prev, feedback)}`; },
 
   plan: (ctx) => { const { s, c, prev, feedback } = ctx; return `조사: ${J(c.research)}
 
@@ -421,7 +427,7 @@ ${c.content_kind === 'review' ? `글 성격: [고객 후기 사례 글] — 조�
 
 이 글은 '${s.brand}' 홈페이지 「정책자금 정보」에 그대로 발행되고(검색 유입 → 신청), 글 처음에 ## 소제목으로 목차가 자동 생성됩니다.
 - 제목 32자 이내: 검색어(자금 이름·대상·핵심 혜택)를 앞쪽에. 숏폼 제목을 그대로 쓰지 말고 검색형으로
-- meta_description 80~120자: 핵심 키워드 + 이 글에서 알 수 있는 것 + 대상(연매출 4억 이상 사업자 등)
+- meta_description 80~120자: 핵심 키워드 + 이 글에서 알 수 있는 것 + 대상(공고 대상 그대로 — 예비창업자 · 소상공인 · 중소기업 등)
 - keywords 5~8개: 사람들이 실제로 검색할 말 (예: "운전자금 신청 조건", "중진공 정책자금 금리")
 - 본문 마크다운 2,000~3,000자. # 제목은 쓰지 않음(페이지 제목이 따로 있음). 첫 문단 2~3문장에 결론 요약
 - 글 흐름: 첫 문단은 '누가 · 무엇을 하면 · 어떻게 되나' 결론 → 소제목은 대표님이 실제로 검색 · 질문하는 말(예: "업력 2년이면 안 되나요?") → 각 문단은 결론 한 문장 + 근거 + 예외 순서

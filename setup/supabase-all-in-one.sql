@@ -42,7 +42,7 @@ insert into public.settings (id, value) values (1, jsonb_build_object(
   'daily_enabled', true,
   'default_hashtags', jsonb_build_array('정책자금','소상공인','중소기업','정부지원금','오늘의정책자금'),
   'cta_text', '내 사업장 조건으로 받을 수 있는 정책자금 확인하기',
-  'target', '연매출 5억 이상 제조업·중소기업 대표',
+  'target', '예비창업자 · 스타트업 · 소상공인 · 중소기업 대표 (공고별 대상)',
   'banned_phrases', jsonb_build_array('무조건 승인','100% 승인','누구나 대출','심사 없이','확정 지원')
 )) on conflict (id) do nothing;
 
@@ -1083,3 +1083,8 @@ create policy admin_all on public.ad_exports for all to authenticated using (pub
 
 -- 확인용: 테이블 목록 (ad_exports · ad_media · ad_projects 가 보이면 광고 제작까지 완료)
 select table_name from information_schema.tables where table_schema = 'public' order by table_name;
+
+-- 025 (v64) 조사 대상 범위: 기본 = 모든 사업자 (예비창업자 · 스타트업 · 소상공인 · 중소기업)
+--   research_target_only = true 로 바꾸면 예전처럼 설정 타깃 공고 위주. 기존 값은 그대로 둠
+update public.settings set value = value || '{"research_target_only": false}'::jsonb
+ where id = 1 and not (value ? 'research_target_only');

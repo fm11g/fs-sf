@@ -25,6 +25,8 @@ export type Settings = {
   default_hashtags: string[];
   cta_text: string;
   target: string;
+  research_scope?: 'all' | 'target'; // v64 조사 대상 범위 (기본 all = 모든 사업자)
+  research_target_only?: boolean;    // v64 true 면 설정 타깃 공고만
   banned_phrases: string[];
   offers: string;
   offer_rules: string;

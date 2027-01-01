@@ -353,8 +353,9 @@ async function prepare(step: StepKey, c: any, s: Settings, sop: Sop, feedback?: 
 
   if (step === 'research') {
     const since = new Date(Date.now() - 14 * 864e5).toISOString();
-    const { data } = await db.from('contents').select('topic').gte('created_at', since).neq('id', c.id).not('topic', 'is', null).limit(30);
+    const { data } = await db.from('contents').select('topic, audience:research->>audience').gte('created_at', since).neq('id', c.id).not('topic', 'is', null).limit(30);
     ctx.recentTopics = (data || []).map((x: any) => x.topic);
+    ctx.recentAudiences = (data || []).map((x: any) => x.audience || null);
     // 고객 후기 영상: 등록된 실제 사례 목록 (사례가 없으면 만들지 않음)
     if (c.content_kind === 'review') {
       const { data: all, error } = await db.from('landing_cases').select('*').eq('active', true).order('id');

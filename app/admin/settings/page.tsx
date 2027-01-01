@@ -13,7 +13,8 @@ import FlowPanel from './FlowPanel';
 const FIELDS: [string, string, 'text' | 'number' | 'bool' | 'list' | 'json'][] = [
   ['brand', '채널명', 'text'],
   ['site_url', '사이트 URL (랜딩·정보글 링크 기준)', 'text'],
-  ['target', '타깃', 'text'],
+  ['target', '타깃 (대표 타깃 — 조사는 기본적으로 모든 사업자 대상)', 'text'],
+  ['research_target_only', '조사를 위 타깃 공고로만 제한 (끄면 기본: 예비창업자 · 스타트업 · 소상공인 · 중소기업 모든 사업자를 돌아가며)', 'bool'],
   ['cta_text', '기본 CTA', 'text'],
   ['offers', '제공 가능한 것 (랜딩 문구가 이 안에서만 약속 — 예: 무료 자금 진단)', 'text'],
   ['lead_webhook', '신청 접수 웹훅 URL (기존 DB 시스템으로 전달, 선택)', 'text'],

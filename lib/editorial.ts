@@ -1,3 +1,4 @@
+import { targetLine } from './audience';
 import { linkUsage } from './usage';
 import { ask } from './llm';
 import { getSettings } from './settings';
@@ -23,7 +24,7 @@ function refinePrompt(s: any, ins: Insights, table: any, draft: Slot[], recent: 
   const top = (k: string) => table[k].slice(0, 6).map((c: any) => `${c.value}(성과 ★${c.shrunk}${c.n ? `, n=${c.n}` : ', 데이터 없음'}, 새로움 ${c.novelty}${c.days_since != null ? `, ${c.days_since}일 전` : ', 미사용'})`).join(' · ');
   return {
     system: `당신은 '${s.brand}' 숏폼 채널의 편성 PD입니다. 시청자가 지루해하지 않고 매일 새로움을 느끼면서도, 우리 채널에서 점수가 높았던 형태를 살리는 7일 편성을 짭니다.
-타깃: ${s.target}
+${targetLine(s)}
 
 편성 규칙 (반드시 지킴)
 ${EDITORIAL_RULES.map((r) => `- ${r}`).join('\n')}
@@ -33,6 +34,7 @@ ${DIM_KEYS.map((k) => `  - ${k}: ${DIMENSIONS[k].values.join(', ')}`).join('\n')
 
 흐름 원칙
 - 한 주에 리듬을 만듭니다: 강한 훅(마감·금액) 다음 날은 정보형(자격·절차), 주 중반에 오해·사례로 환기, 주 후반에 마감 정리처럼 강약을 섞습니다.
+- 대상(target)을 한 주에 고르게: 창업자 · 소상공인 각각 최소 1편, 중소기업 · 제조업 · 수출기업 · 청년·여성도 돌아가며 (매출 큰 기업에만 몰리지 않게).
 - 시청자 요청이 있으면 1~2편은 그 주제로 응답합니다.
 - 고정(locked)·배정된 슬롯은 바꾸지 않습니다.`,
     prompt: `## 형태별 후보 (성과 × 새로움, 위가 유리)
