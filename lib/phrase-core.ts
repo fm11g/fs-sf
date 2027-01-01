@@ -1,5 +1,4 @@
 /** 문구 보관함 — 형식 · 최종 문구 뽑기 · 순위 · 프롬프트 · 읽는 문서 (서버 접속 없음, v66) */
-import { captionsOf, narrationOf } from '@/worker/video/props';
 import { beatOf } from './motion-guide';
 import { KIND_LABEL } from './content-kinds';
 
@@ -12,6 +11,9 @@ export type Phrase = PhraseDraft & {
 export const SLOT_LABEL: Record<Slot, string> = { narration: '대사', caption: '자막', headline: '화면 제목', sub: '화면 설명', items: '화면 목록', title: '영상 제목', short: '댓글 · 캡션 첫 줄', points: '요약 3줄', cta: '행동 유도', flow: '장면 순서' };
 export const kindLabel = (k: string) => (k === 'ad' ? '광고' : KIND_LABEL[k] || k);
 
+// worker/video/props.ts 와 같은 규칙 (그 파일은 Remotion 을 불러와 서버 라우트에서 쓸 수 없음)
+const narrationOf = (sc: any, g: any) => (typeof g?.narration === 'string' && g.narration.trim() ? g.narration : sc.narration);
+const captionsOf = (sc: any, g: any) => (Array.isArray(g?.captions) && g.captions.length ? g.captions : sc.captions || []);
 const str = (v: any) => (typeof v === 'string' ? v.replace(/[ \t]+/g, ' ').trim() : '');
 const list = (v: any) => (Array.isArray(v) ? v.map((x) => str(typeof x === 'string' ? x : x?.text)).filter(Boolean) : []);
 const flat = (s: string) => s.replace(/[^가-힣A-Za-z0-9]/g, '');
