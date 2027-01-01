@@ -12,7 +12,7 @@ export type Slot = {
   date: string; order: number; topic_category: string; angle: string; hook_type: string; format: string; target: string;
   expected: number; novelty: number; experiment: boolean; reason: string; locked?: boolean; content_id?: string | null;
   title_idea?: string; hook_example?: string; flow_note?: string;
-  kind?: 'briefing' | 'tip' | 'info' | 'review' | 'post_only';   // v51 콘텐츠 유형 (공고 브리핑 · 팁 영상 · 정보글만)
+  kind?: 'briefing' | 'tip' | 'issue' | 'info' | 'review' | 'post_only';   // v51 콘텐츠 유형 (공고 브리핑 · 팁 영상 · 정보글만)
 };
 export type SeqItem = { at: string; attrs: Record<string, any> };
 export type Opts = { novelty_strength?: number; explore_rate?: number; cooldown_days?: number };
@@ -120,7 +120,7 @@ export function validateLineup(slots: Partial<Slot>[], recent: SeqItem[], o: Opt
 const TIP_ANGLES = ['실수방지', '숨은혜택', '신청절차'];
 const REVIEW_ANGLES = ['사례', '금액강조'];
 const INFO_ANGLES = ['자격체크', '오해바로잡기', '비교', '용어', '제도설명'];
-export function assignKinds(slots: Slot[], o: { tip?: number; post?: number; info?: number; review?: number } = {}): Slot[] {
+export function assignKinds(slots: Slot[], o: { tip?: number; post?: number; info?: number; review?: number; issue?: number } = {}): Slot[] {
   const reviewN = Math.max(0, Math.round(Number(o.review ?? 0)));
   const tipN = Math.max(0, Math.round(Number(o.tip ?? 2))), postN = Math.max(0, Math.round(Number(o.post ?? 0))), infoN = Math.max(0, Math.round(Number(o.info ?? 1)));
   const out = slots.map((x) => ({ ...x, kind: (x.locked || x.content_id) && x.kind ? x.kind : undefined })) as Slot[];
@@ -132,6 +132,14 @@ export function assignKinds(slots: Slot[], o: { tip?: number; post?: number; inf
     if (info >= infoN) break;
     if (near(i, 'info')) continue;
     out[i].kind = 'info'; info++;
+  }
+  // 경제 이슈 → 정책자금: 뉴스해설 각도 우선
+  const issueN = Math.max(0, Math.round(Number(o.issue ?? 0)));
+  let issue = out.filter((x) => x.kind === 'issue').length;
+  for (const { i } of free().sort((a, b) => Number(b.x.angle === '뉴스해설') - Number(a.x.angle === '뉴스해설'))) {
+    if (issue >= issueN) break;
+    if (near(i, 'issue')) continue;
+    out[i].kind = 'issue'; issue++;
   }
   // 고객 후기(실제 사례): 성공 사례 · 감정 각도 우선
   let review = out.filter((x) => x.kind === 'review').length;

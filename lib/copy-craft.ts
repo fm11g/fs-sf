@@ -69,6 +69,10 @@ export const FLOW_GUIDE: Record<string, string> = {
 - 증거: 기관 · 공고명 · 실제 사례 / 내용: 요건 · 서류 / 조건: 접수 기간 · 방법 / 한정: 해당 안 되는 경우도 솔직히 / 행동: 구체적인 다음 한 걸음`,
   tip: `## ④ 설득 순서 (팁 영상)
 - 결과 약속(무엇을 피하는지/얻는지) → 왜 중요한가 → 팁(행동 하나씩) → 근거 · 사례 → 흔한 실수 → 정리 → 다음 한 걸음(정보글)`,
+  issue: `## ④ 이야기 순서 (경제 이슈 → 정책자금)
+- 소식(무슨 일) → 숫자(얼마나) → 이유 → 내 사업에는 → 다른 선택 → 그 상황에 맞는 자금 → 되는 조건 → 지금 할 일 → 내 조건 확인
+- 다리 문장이 핵심: 소식에서 생긴 걱정("그럼 나는?")에 자금이 답이 되게. 소식과 자금이 한 문장으로 이어지지 않으면 자금을 바꿉니다
+- 겁주지 않습니다. 사실을 알려 주고 할 일을 줍니다`,
   review: `## ④ 이야기 순서 (고객 후기 — 실제 사례)
 - 결과(멈춤) → 겪은 어려움(공감) → 가장 힘든 순간 → 다 해봤지만(포기 직전) → 알게 된 계기 · 상담(전환점) → 정책자금이라 가능했던 것(증거) → 지금 달라진 삶(미래 장면) → 다른 대표님께 한마디(행동)
 - 시청자가 "내 얘기다"에서 "나도 해 볼까"로 넘어가는 다리는 전환점 장면입니다. 계기는 평범할수록 믿음이 갑니다(추천 · 검색 · 광고)
@@ -101,6 +105,7 @@ export const BEAT_JOB: Record<string, string> = {
   check: '행동 — 무엇을 · 어디서 · 얼마나 걸리는지 구체적인 다음 한 걸음',
   t_hook: '약속 — 이 팁으로 피하는 손해 · 얻는 것', t_why: '공감 — 왜 대표님 일인지', t_tip1: '해결 ① 행동 하나', t_tip2: '해결 ② 행동 하나', t_tip3: '해결 ③ 행동 하나',
   t_case: '증거 — 실제 장면', t_mistake: '반론 · 실수 — 흔한 선택 vs 이렇게', t_sum: '정리 — 3세트', t_check: '행동 — 구체적인 다음 한 걸음',
+  n_hook: '관심 — 사장님이 체감하던 일을 소식으로', n_fact: '믿음 — 공식 숫자 하나 · 기준 시점', n_why: '이해 — 진짜 이유 하나', n_you: '내 일 — 내 사업이 해당되는지 볼 신호', n_turn: '전환 — 흔한 대응과 먼저 볼 것', n_fund: '해결 — 이 상황에 맞는 자금', n_cond: '내용 — 되는지 가르는 조건', n_step: '행동 준비 — 오늘 할 일 하나', n_check: '행동 — 내 조건 확인',
   r_hook: '결과 — 어려움 한마디 + 얼마 만에 · 얼마 (멈춤)', r_pain: '공감 — 자금이 줄며 겪은 일, 대표님 말 그대로', r_worst: '가장 힘든 순간 — 구체적인 한 장면',
   r_tried: '포기 직전 — 해 본 것 → 남은 것', r_turn: '전환점 — 계기 + 상담에서 알게 된 것', r_merit: '증거 — 승인 금액 · 금리 · 은행과 다른 점',
   r_after: '미래 장면 — 지금 달라진 일상 · 매출 · 기회', r_close: '행동 — 다른 대표님께 한마디 + 내 조건 무료 확인',
@@ -155,7 +160,7 @@ ${info ? '- [정보 · 체크 글] 영상은 신청 유도가 없지만 글은 �
 
 /** 단계별로 시스템 프롬프트에 붙일 블록 */
 export function craftBlock(step: string, kind?: string | null): string {
-  const k = kind === 'tip' ? 'tip' : kind === 'info' ? 'info' : kind === 'review' ? 'review' : 'briefing';
+  const k = kind === 'tip' ? 'tip' : kind === 'issue' ? 'issue' : kind === 'info' ? 'info' : kind === 'review' ? 'review' : 'briefing';
   if (step === 'plan') return [PMM_GUIDE, HOOK_GUIDE, FLOW_GUIDE[k]].join('\n\n');
   if (step === 'script') return [PMM_GUIDE, FLOW_GUIDE[k], WRITE_GUIDE].join('\n\n');
   if (step === 'copy') return [PMM_GUIDE, HOOK_GUIDE, WRITE_GUIDE, k === 'info' ? FLOW_GUIDE.info : ''].filter(Boolean).join('\n\n');

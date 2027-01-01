@@ -25,6 +25,7 @@ import VoiceBox from './VoiceBox';
 import ThumbBox from './ThumbBox';
 import PostImagesBox from './PostImagesBox';
 import PlanFlowBox from './PlanFlowBox';
+import TrendBox from './TrendBox';
 import { previewProps } from '@/lib/preview-props';
 const Frames = dynamic(() => import('./Frames'), { ssr: false, loading: () => <p className="mute">장면 화면 그리는 중…</p> });
 import { pickBrief } from '@/lib/research-picks';
@@ -293,6 +294,7 @@ export default function Workbench({ params }: { params: { id: string } }) {
 
           {/* 02 기획: 영상 구성(종류 · 장면) — 단계 버튼 바로 아래 */}
           {(sel === 'plan' || sel === 'research') && (c.content_kind || 'briefing') !== 'post_only' && <PlanFlowBox c={c} mayWork={mayWork} busy={!!busy} onDone={load} onRun={(fb) => run(fb)} onResearch={sel === 'research'} />}
+          {['research', 'plan', 'script'].includes(sel) && (c.content_kind || 'briefing') !== 'post_only' && <TrendBox c={c} mayWork={mayWork} busy={!!busy || row.state === 'running'} step={sel} onDone={load} onRun={(fb) => run(fb)} />}
           {sel === 'render' && c.design && <VoiceBox contentId={c.id} design={c.design} mayWork={mayWork} sample={c.script?.scenes?.[0]?.narration} onSaved={() => load()} />}
           {sel === 'render' && <RenderProgress contentId={c.id} active={busy === 'render' || row.state === 'running'} onFinish={load} canStop={mayWork} />}
 
@@ -357,6 +359,9 @@ export default function Workbench({ params }: { params: { id: string } }) {
               {output != null && !edit && sel === 'post' && <PostReview post={output} contentId={c.id} stamp={row?.updated_at || ''} />}
               {output != null && !edit && sel === 'plan' && <CraftPanel pmm={output.pmm} hooks={output.hook_options} chosen={output.chosen_hook} />}
               {output != null && !edit && sel === 'plan' && <Storyboard scenes={fromPlan(output)} title={output.working_title} hook={output.chosen_hook} />}
+              {output != null && !edit && sel === 'script' && !!(c.script as any)?.polished?.length && (
+                <details className="polished"><summary>자연스럽게 다듬은 문장 {(c.script as any).polished.length}개 — 고치기 전 보기</summary><ul>{(c.script as any).polished.map((x: any) => <li key={x.id}><s>{x.before}</s><br />{x.after}</li>)}</ul></details>
+              )}
               {output != null && !edit && sel === 'script' && <Storyboard scenes={fromScript(c.script, (c as any).plan)} />}
               {output != null && !edit && sel === 'script' && (
                 <table><tbody>{(c.script?.scenes || []).map((s) => <tr key={s.id}><td className="mute">{s.id}</td><td>{s.narration}</td><td className="mute">{s.captions.join(' / ')}</td></tr>)}</tbody></table>

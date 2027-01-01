@@ -45,7 +45,7 @@ export const KEY_DEFS: KeyDef[] = [
   { key: 'YT_CLIENT_ID', label: 'OAuth 클라이언트 ID', group: '유튜브', placeholder: '….apps.googleusercontent.com' },
   { key: 'YT_CLIENT_SECRET', label: 'OAuth 클라이언트 보안 비밀', group: '유튜브', secret: true },
   { key: 'YT_REFRESH_TOKEN', label: '리프레시 토큰', group: '유튜브', secret: true, help: '직접 넣지 말고 [유튜브 계정 연결] 버튼을 누르면 자동 저장됩니다' },
-  { key: 'YT_API_KEY', label: 'YouTube Data API 키', group: '유튜브', secret: true, help: '참고 영상 정보 조회용 (선택)' },
+  { key: 'YT_API_KEY', label: 'YouTube Data API 키', group: '유튜브', secret: true, help: '인기 영상 찾기 · 참고 영상 정보 조회용 (선택 — 비우면 [유튜브 계정 연결]을 그대로 씀)' },
 
   { key: 'IG_USER_ID', label: '인스타 비즈니스 계정 ID', group: '인스타그램', placeholder: '숫자 ID (예: 17841400000000000)', help: '토큰을 만든 화면에 함께 표시되는 숫자 ID (아이디 @handle 아님)' },
   { key: 'IG_ACCESS_TOKEN', label: '장기 액세스 토큰', group: '인스타그램', secret: true, placeholder: 'IGAA… (인스타 로그인) 또는 EAA…', help: 'IGAA… 토큰은 60일 만료 — 매일 크론이 20일마다 자동 연장합니다' },

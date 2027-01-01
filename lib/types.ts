@@ -26,6 +26,7 @@ export type Settings = {
   cta_text: string;
   target: string;
   research_scope?: 'all' | 'target'; // v64 조사 대상 범위 (기본 all = 모든 사업자)
+  trend_off?: boolean; polish_off?: boolean; looks_off?: boolean; flow_fixed?: boolean; // v65 끄기 스위치 (기본은 모두 켜짐)
   research_target_only?: boolean;    // v64 true 면 설정 타깃 공고만
   banned_phrases: string[];
   offers: string;

@@ -518,3 +518,21 @@
 #tpf-admin .sheet tr.g td, #tpf-admin .sheet tr.g th { border-top: 2px solid #d8deea; }
 #tpf-admin .sheet td.bad { color: #c2410c; }
 #tpf-admin .kind-badge.review,#tpf-admin .kindrow .kind-review{background:#fff1e6;color:#a4400b;border-color:#f6c39b}
+#tpf-admin .kind-badge.issue,#tpf-admin .kindrow .kind-issue{background:#e8f3ee;color:#14603f;border-color:#a9d4c0}
+
+/* v65 인기 영상 분석 · 다듬은 문장 */
+#tpf-admin .trend .tr-note{margin:8px 0 0;font-size:13px;color:#8a4b12}
+#tpf-admin .trend .tr-k{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}
+#tpf-admin .trend .tr-k span{padding:3px 9px;border:1px solid #dbe1ea;border-radius:4px;font-size:12.5px;background:#fff}
+#tpf-admin .trend .tr-fit{margin:12px 0 0;font-size:13.5px;line-height:1.55}
+#tpf-admin .trend .tr-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px 20px;margin-top:14px}
+#tpf-admin .trend .tr-v{display:grid;grid-template-columns:108px minmax(0,1fr);gap:12px;font-size:13px;line-height:1.5}
+#tpf-admin .trend .tr-v img,#tpf-admin .trend .tr-v i{display:block;width:108px;aspect-ratio:16/9;object-fit:cover;background:#e9edf3;border-radius:4px}
+#tpf-admin .trend .tr-h{margin-top:4px}
+#tpf-admin .trend ol{margin:8px 0 0;padding-left:18px;display:grid;gap:5px}
+#tpf-admin .trend ol em{font-style:normal;color:#64748b}
+#tpf-admin .trend .tr-ig{display:grid;gap:5px;margin-top:14px;font-size:13px}
+#tpf-admin .polished{margin:0 0 12px;font-size:13px}
+#tpf-admin .polished li{margin:6px 0;line-height:1.5}
+#tpf-admin .polished s{color:#94a3b8}
+@media (max-width:480px){#tpf-admin .trend .tr-list{grid-template-columns:1fr}}

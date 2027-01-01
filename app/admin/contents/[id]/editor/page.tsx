@@ -11,6 +11,7 @@ import { sceneStarts, type ElKey, type ElStyle } from '@/worker/video/common';
 import { NEWS_LAYOUTS, NEWS_THEME } from '@/worker/video/news';
 import MediaField from './MediaField';
 import FlowBox from './FlowBox';
+import { TONES, lookDef, lookOk, looksFor } from '@/lib/looks';
 import SceneForm, { TextIn, convertLayout } from './SceneForm';
 import { Color, Field, FontSelect, Seg, WeightSelect } from './controls';
 import CaptionPanel from './CaptionPanel';
@@ -344,6 +345,14 @@ export default function VideoEditor({ params }: { params: { id: string } }) {
               <Field label="슬라이드 종류" hint="바꾸면 쓰던 문구를 새 종류의 칸으로 옮깁니다 (지워지지 않음)">
                 <select value={g.layout} onChange={(e) => { const to = e.target.value; setScene((s) => convertLayout(s, to)); }}>{LAYOUTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
               </Field>
+              {news && looksFor(g.layout).length > 0 && (
+                <div className="row">
+                  <Field label="화면 구성" hint={lookDef(g.layout, g.look)?.when || '같은 글을 다른 모양으로 보여 줍니다'}>
+                    <select value={g.look || 'basic'} onChange={(e) => setScene((s) => { s.look = e.target.value; })}>{looksFor(g.layout).map((l) => <option key={l.key} value={l.key}>{l.label}{lookOk(g, l.key) ? '' : ' (지금 글로는 기본 모양)'}</option>)}</select>
+                  </Field>
+                  <Field label="바탕"><select value={g.tone || 'night'} onChange={(e) => setScene((s) => { s.tone = e.target.value; })}>{TONES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
+                </div>
+              )}
               <SceneForm key={`${g.id}:${g.layout}`} g={g} news={news} setScene={(fn) => setSceneId(g.id, fn)} />
               {news ? (
                 <>

@@ -102,7 +102,7 @@ export type Theme = {
 export type Fonts = { title: string; body: string; caption?: string; number?: string; titleWeight?: number; bodyWeight?: number; numberWeight?: number };
 
 export type SceneProps = {
-  id: string; layout: string; headline: string; sub?: string; items?: string[]; value?: string; unit?: string;
+  id: string; layout: string; look?: string /* 화면 구성 (lib/looks.ts) */; tone?: string /* 장면 바탕 */; headline: string; sub?: string; items?: string[]; value?: string; unit?: string;
   emphasis?: string[]; motion?: string; icon?: string; cta?: string;
   kicker?: string /* 제목 위 작은 머리말: 기관·분류 */; tag?: string /* 속보·단독·공고 등 */; source?: string /* 출처 표기 */;
   layers?: Layer[]; hideLayout?: boolean /* 레이아웃 없이 레이어만 */;

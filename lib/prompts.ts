@@ -1,13 +1,15 @@
 import { FONT_NAMES } from './fonts';
-import { BEAT_KEYS, beatKeysFor, beatsFor, charRange, flowOrder, flowSummary, orderOf, LAYER_GUIDE, NEWS_LAYOUT_GUIDE, NEWS_ROLES, newsFlow, styleBlock } from './motion-guide';
+import { BEAT_KEYS, beatKeysFor, beatsFor, charRange, flowOrder, flowSummary, orderOf, LAYER_GUIDE, NEWS_LAYOUT_GUIDE, NEWS_ROLES, newsFlow, freeFlow, NEWS_ROLE_LAYOUT, styleBlock } from './motion-guide';
 import type { StyleSpec } from './video-style';
 import type { Settings } from './types';
 import type { Sop } from './sop';
 import { stepDef, type StepKey } from './steps';
 import { DIMENSIONS } from './editorial-taxonomy';
-import { NATURAL_VOICE, VOICE_EXAMPLES, COPY_VOICE, REVIEW_VOICE } from './korean-voice';
+import { NATURAL_VOICE, VOICE_EXAMPLES, COPY_VOICE, REVIEW_VOICE, TALK_VOICE } from './korean-voice';
 import { craftBlock, HOOK_PATTERNS, beatJobs } from './copy-craft';
 import { SHEET_GUIDE, SHEET_SCHEMA } from './landing-sheet';
+import { skillText } from './skills';
+import { looksGuide } from './looks';
 import { targetLine, audienceBlock, audienceFromSlot, AUDIENCE_KEYS } from './audience';
 
 export const todayKST = () =>
@@ -36,7 +38,7 @@ const FREEDOM = [
 const AI_NOTES = `"_ai": { "opinion": "이번 산출물에 대한 솔직한 의견·판단 근거 (2~4문장)", "suggestions": ["운영자에게 제안"], "alternatives": ["채택하지 않은 대안"], "questions": ["결정이 필요한 질문"], "confidence": 0.0 }`;
 
 /** 모든 단계 공통 시스템 프롬프트: 고정 규칙 + 역할 + SOP(md) + 자유도 */
-export function buildSystem(s: Settings, step: StepKey, sop: Sop, kind?: string | null) {
+export function buildSystem(s: Settings, step: StepKey, sop: Sop, kind?: string | null, c?: any) {
   return `당신은 '${s.brand}' 유튜브 쇼츠·인스타 릴스 채널 제작팀의 ${ROLE[step] || stepDef(step).label + ' 담당.'}
 ${targetLine(s)} 오늘: ${todayKST()} (KST).
 
@@ -45,7 +47,7 @@ ${targetLine(s)} 오늘: ${todayKST()} (KST).
 - 금지 표현: ${s.banned_phrases.join(', ')}. 승인·한도를 보장하는 말 금지.
 - 출력 JSON 스키마와 글자수 상한을 지킵니다.
 - 사장님이 바로 이해하는 쉬운 말, 짧은 문장, 숫자 중심.
-${['plan', 'script', 'design'].includes(step) && kind === 'tip' ? `- 이번 영상은 [팁 영상]입니다: 정책자금 팁 ${flowSummary(orderOf(s, 'tip'), 'tip')}. 특정 공고 브리핑이 아니며 랜딩 없이 정보글로 연결합니다. SOP 의 공고 브리핑 장면 지시(한도 · 금리 · 접수 일정 장면)는 이 영상에 적용하지 않고, 말투 · 사실 · 금지 규칙은 그대로 따릅니다.\n` : ''}${step === 'post' && kind === 'info' ? `- 이번 글은 [정보 · 체크 영상]의 정보글입니다: 본문은 정보 중심(재촉 · 마감 압박 없이), 체크 기준을 본 뒤와 글 끝에서 "우리 회사는 해당되는지" 무료 확인을 차분하게 제안합니다.\n` : ''}${step === 'post' && kind === 'review' ? `- 이번 글은 [고객 후기]의 정보글입니다: 조사 review(실제 사례)의 이야기를 3인칭 사례 기사로 풀고(결과 → 어려움 → 계기 · 상담 → 정책자금이라 가능했던 것 → 지금), 같은 상황의 대표님이 확인할 기준과 무료 확인 신청으로 이어집니다. 사례 원문에 없는 사실 금지 · "실제 상담 사례를 재구성했습니다 · 결과는 기관 심사에 따라 다릅니다" 안내 포함.\n` : ''}${['plan', 'script', 'design', 'copy'].includes(step) && kind === 'review' ? `- 이번 영상은 [고객 후기 영상]입니다: ${flowSummary(orderOf(s, 'review'), 'review')}. 조사 review 의 실제 사례 한 건을 그 대표님 1인칭 이야기로 — 공고 브리핑 장면 지시(한도 · 금리 · 접수 일정)와 뉴스 브리핑 말투 지시는 적용하지 않고, 사실 · 금지 규칙은 그대로 따릅니다. 사례 원문에 없는 숫자 · 사건 · 사람 금지.\n` : ''}${['plan', 'script', 'design', 'copy'].includes(step) && kind === 'info' ? `- 이번 콘텐츠는 [정보 · 체크 영상]입니다: ${flowSummary(orderOf(s, 'info'), 'info')}. 신청 · 상담 · 무료 진단을 권하지 않는 정보성 콘텐츠입니다 — 재촉 · 마감 강조 · "지금 신청" 같은 유도 문구를 쓰지 않고, 끝은 저장 · 공유 · 정보글 전체 보기로 마무리합니다. SOP 의 신청 유도 · 공고 브리핑 장면 지시는 적용하지 않고 말투 · 사실 · 금지 규칙만 따릅니다.\n` : ''}${['plan', 'script', 'design'].includes(step) && kind !== 'tip' && kind !== 'info' && kind !== 'review' ? `- 영상 형식은 정책자금 브리핑 ${flowSummary((s as any).news_flow_order)}으로 고정입니다. 아래 SOP 에 다른 장면 순서 · 장면 수가 적혀 있으면 무시하고 이 틀을 따릅니다 (여기 없는 장면은 만들지 않음).\n` : ''}
+${['plan', 'script', 'design'].includes(step) && kind === 'tip' ? `- 이번 영상은 [팁 영상]입니다: 정책자금 팁 ${flowSummary(orderOf(s, 'tip', c), 'tip')}. 특정 공고 브리핑이 아니며 랜딩 없이 정보글로 연결합니다. SOP 의 공고 브리핑 장면 지시(한도 · 금리 · 접수 일정 장면)는 이 영상에 적용하지 않고, 사실 · 금지 규칙은 그대로 따릅니다. 말투는 SOP 의 뉴스 브리핑체가 아니라 작업 지시의 '옆에서 알려 주듯'을 따릅니다.\n` : ''}${['plan', 'script', 'design'].includes(step) && kind === 'issue' ? `- 이번 영상은 [경제 이슈 영상]입니다: ${flowSummary(orderOf(s, 'issue', c), 'issue')}. 사장님들이 지금 궁금해하는 소식을 충분히 전한 뒤 그 상황에 맞는 정책자금으로 잇습니다. 랜딩 없이 정보글로 연결. SOP 의 공고 브리핑 장면 지시와 뉴스 말투는 적용하지 않고 사실 · 금지 규칙은 그대로 따릅니다.\n` : ''}${['plan', 'script', 'design'].includes(step) ? `- 장면 수 · 순서 · 화면 종류는 SOP 의 "고정 9장면" 표보다 작업 지시의 장면 목록 규칙이 우선입니다.\n` : ''}${step === 'post' && kind === 'info' ? `- 이번 글은 [정보 · 체크 영상]의 정보글입니다: 본문은 정보 중심(재촉 · 마감 압박 없이), 체크 기준을 본 뒤와 글 끝에서 "우리 회사는 해당되는지" 무료 확인을 차분하게 제안합니다.\n` : ''}${step === 'post' && kind === 'review' ? `- 이번 글은 [고객 후기]의 정보글입니다: 조사 review(실제 사례)의 이야기를 3인칭 사례 기사로 풀고(결과 → 어려움 → 계기 · 상담 → 정책자금이라 가능했던 것 → 지금), 같은 상황의 대표님이 확인할 기준과 무료 확인 신청으로 이어집니다. 사례 원문에 없는 사실 금지 · "실제 상담 사례를 재구성했습니다 · 결과는 기관 심사에 따라 다릅니다" 안내 포함.\n` : ''}${['plan', 'script', 'design', 'copy'].includes(step) && kind === 'review' ? `- 이번 영상은 [고객 후기 영상]입니다: ${flowSummary(orderOf(s, 'review', c), 'review')}. 조사 review 의 실제 사례 한 건을 그 대표님 1인칭 이야기로 — 공고 브리핑 장면 지시(한도 · 금리 · 접수 일정)와 뉴스 브리핑 말투 지시는 적용하지 않고, 사실 · 금지 규칙은 그대로 따릅니다. 사례 원문에 없는 숫자 · 사건 · 사람 금지.\n` : ''}${['plan', 'script', 'design', 'copy'].includes(step) && kind === 'info' ? `- 이번 콘텐츠는 [정보 · 체크 영상]입니다: ${flowSummary(orderOf(s, 'info', c), 'info')}. 신청 · 상담 · 무료 진단을 권하지 않는 정보성 콘텐츠입니다 — 재촉 · 마감 강조 · "지금 신청" 같은 유도 문구를 쓰지 않고, 끝은 저장 · 공유 · 정보글 전체 보기로 마무리합니다. SOP 의 신청 유도 · 공고 브리핑 장면 지시는 적용하지 않고 사실 · 금지 규칙만 따릅니다. 말투는 작업 지시의 '옆에서 알려 주듯'을 따릅니다.\n` : ''}${['plan', 'script', 'design'].includes(step) && kind !== 'tip' && kind !== 'info' && kind !== 'review' && kind !== 'issue' ? `- 영상 형식은 정책자금 브리핑 ${flowSummary((s as any).news_flow_order)}으로 고정입니다. 아래 SOP 에 다른 장면 순서 · 장면 수가 적혀 있으면 무시하고 이 틀을 따릅니다 (여기 없는 장면은 만들지 않음).\n` : ''}
 ${(() => { const b = craftBlock(step, kind); return b ? `# 카피 설계 원칙 (모든 문구의 뼈대 — 말투 규칙보다 먼저 '무엇을 · 어떤 순서로'를 정함)\n${b}\n\n` : ''; })()}## 이 단계의 SOP (운영자가 관리하는 지침 — 집중 포인트를 최우선으로)
 ${sop.content}
 
@@ -162,6 +164,52 @@ JSON 스키마:
 }${ctx.brief || ''}${revise(prev, feedback)}`;
 }
 
+/** 경제 이슈 조사 (content_kind = 'issue') — 지금 화제인 소식 + 공식 통계 + 그 상황에 맞는 정책자금 */
+function issueResearch(ctx: Ctx) {
+  const { c, prev, feedback, recentTopics } = ctx;
+  return `오늘 숏폼은 [경제 이슈 영상]입니다. 정책자금이 필요한 사업자들이 지금 가장 궁금해하는 경제 · 사업 소식 하나를 고르고, 그 소식이 만든 상황에 맞는 정책자금까지 이어서 조사하세요.
+${c.topic ? `지정 주제/힌트: "${c.topic}" — 이 소식으로 조사합니다.` : '지정 주제 없음 — 웹 검색으로 최근 30일 안에 많이 다뤄진 소식을 3개 찾아 비교한 뒤 고릅니다.'}
+최근 14일 내 다룬 주제(중복 회피): ${recentTopics?.length ? recentTopics.join(' / ') : '없음'}
+소식 분야 예: 폐업 · 공실, 기준금리와 대출 이자, 최저임금 · 인건비, 임대료, 원자재 · 물가, 환율 · 관세와 수출, 소비 · 내수, 세금 신고 · 제도 변경, 업종별 흐름
+
+${audienceBlock(ctx.s, ctx.recentAudiences, audienceFromSlot(c.editorial?.target))}
+
+고르는 기준 (세 가지를 모두 만족)
+1. 관심: 최근 30일 안의 보도나 발표가 있고 사업자가 자기 일로 느낀다
+2. 근거: 공식 통계나 기관 발표로 숫자 · 기준 시점을 확인할 수 있다 (통계청 · 국세청 · 한국은행 · 중소벤처기업부 · 소상공인시장진흥공단 · 고용노동부 등)
+3. 연결: "이 일 때문에 → 이런 돈이 필요해지고 → 이 자금이 그 용도"가 억지 없이 한 문장으로 이어진다
+
+규칙
+- fact 의 숫자는 기관 원문에서 확인하고 url 을 넣습니다. 기사만 있고 원문을 못 찾으면 그 기사에 나온 기관 · 기준 시점을 함께 적고 risk_notes 에 남깁니다. 확인 못 한 숫자는 비웁니다
+- 비교(늘었다 · 줄었다)는 기준이 있을 때만. 지난해 · 지난 분기 숫자를 이번 달 일처럼 쓰지 않습니다
+- fund 는 지금 신청할 수 있거나 상시 운영 중인 자금만. 접수 상태를 확인하지 못했으면 status 를 "확인 필요"로
+- 정책자금이 그 문제를 해결해 준다고 쓰지 않습니다. 정치적 평가를 넣지 않습니다
+
+JSON 스키마:
+{
+  "topic": "소식과 자금이 함께 보이는 한 줄 (예: 폐업이 느는 지금, 버티기 전에 볼 경영자금)",
+  "topic_category": "${DIMENSIONS.topic_category.values.join(' | ')} 중 하나",
+  "angle": "왜 지금 사업자들이 궁금해하는지",
+  "audience": "${AUDIENCE_KEYS.join(' | ')} 중 하나",
+  "issue_candidates": [{ "issue": "", "why_hot": "", "link": "정책자금과 이어지는 한 문장", "selected": false }],
+  "facts": [{ "claim": "", "source_title": "", "source_url": "", "date": "" }],
+  "issue": {
+    "hook": { "line": "사장님이 체감하는 말로 소식 한 줄", "number": "강조할 숫자 (없으면 빈 문자열)", "scope": "누구 · 어느 기간" },
+    "fact": { "label": "무엇의 숫자", "value": "숫자만", "unit": "단위", "compare": "비교 기준과 변화 (원문)", "period": "기준 시점", "source": "기관 · 통계 이름", "url": "" },
+    "why": { "title": "이유 하나 (기사 제목처럼)", "summary": "한 문장", "source": "" },
+    "signals": ["내 사업이 해당되는지 볼 신호 2~3개"],
+    "turn": { "common": "흔한 대응 (18자 이내)", "better": "먼저 볼 것 (18자 이내)", "why": "한 문장" },
+    "bridge": "이 일 때문에 → 이런 돈이 필요해지고 → 이 자금이 그 용도 (한 문장)",
+    "fund": { "name": "", "agency": "", "for_what": ["대상 · 용도 2~3줄"], "status": "접수중 | 상시 | 접수예정 | 확인 필요", "url": "" },
+    "conditions": ["되는지 가르는 조건 2~3개"],
+    "steps": [{ "when": "오늘", "what": "할 일 (16자 이내)" }]
+  },
+  "keywords": ["SEO 키워드 8~12개"],
+  "risk_notes": ["확인 안 된 사항 · 주의점"],
+  ${AI_NOTES}
+}${ctx.brief || ''}${revise(prev, feedback)}`;
+}
+
 /** 팁 영상 조사 (content_kind = 'tip') — 특정 공고가 아니라 "알아두면 돈 되는 정책자금 팁" + 근거 */
 function tipResearch(ctx: Ctx) {
   const { c, prev, feedback, recentTopics } = ctx;
@@ -169,6 +217,7 @@ function tipResearch(ctx: Ctx) {
 ${c.topic ? `지정 주제/힌트: "${c.topic}" — 이 주제로 조사합니다.` : '지정 주제 없음 — 편성 슬롯(각도 · 대상)과 시청자 요청에 맞는 팁 주제를 고릅니다.'}
 최근 14일 내 다룬 주제(중복 회피): ${recentTopics?.length ? recentTopics.join(' / ') : '없음'}
 대상: 예비창업자 · 스타트업 · 소상공인 · 중소기업 모두 (매출 4억 이상에만 맞추지 않음). 최근 대상군: ${(ctx.recentAudiences || []).filter(Boolean).join(', ') || '없음'} — 창업 초기 · 소상공인 팁(예: 창업 1년 차 자금 순서, 매출 없어도 되는 보증)도 고릅니다.
+지금 사장님들이 걱정하는 경제 · 사업 소식(금리 · 인건비 · 폐업 · 임대료 등)과 이어지는 팁이면 더 좋습니다: 왜 지금 이 팁인지를 tip.why 에 소식 한 줄(출처 · 기준 시점 포함)로 적습니다. 억지로 붙이지는 않습니다.
 좋은 팁 주제 예: 정책자금 거절 이유 3가지 · 신청 전 신용점수 관리 · 자금 용도 쓰는 법 · 운전자금 vs 시설자금 고르는 법 · 보증서 대출 순서 · 상환 유예 받는 법 · 서류 미리 준비할 3가지 · 중복 지원 제한 피하기
 근거 우선 출처: 중소벤처기업진흥공단 · 소상공인시장진흥공단 · 신용보증기금 · 기술보증기금 · 지역신보 · 중기부의 융자 안내 · 제외 기준 · FAQ (원문 주소)
 
@@ -199,7 +248,7 @@ JSON 스키마:
 }
 
 export const USER: Record<string, (x: Ctx) => string> = {
-  research: (ctx) => { const { c, prev, feedback, recentTopics } = ctx; if (c.content_kind === 'review') return reviewResearch(ctx); if (c.content_kind === 'tip') return tipResearch(ctx); if (c.content_kind === 'info') return infoResearch(ctx); return  `오늘 숏폼으로 다룰 정책자금 주제를 조사하세요.
+  research: (ctx) => { const { c, prev, feedback, recentTopics } = ctx; if (c.content_kind === 'review') return reviewResearch(ctx); if (c.content_kind === 'issue') return issueResearch(ctx); if (c.content_kind === 'tip') return tipResearch(ctx); if (c.content_kind === 'info') return infoResearch(ctx); return  `오늘 숏폼으로 다룰 정책자금 주제를 조사하세요.
 ${c.topic ? `지정 주제/힌트: "${c.topic}" — 이 주제로 조사합니다.` : '지정 주제 없음 — 시의성과 신청 가능성이 가장 높은 것을 고릅니다 (아래 대상 범위 참고).'}
 최근 14일 내 다룬 주제(중복 회피): ${recentTopics?.length ? recentTopics.join(' / ') : '없음'}
 우선 출처: 중소벤처기업진흥공단, 소상공인시장진흥공단, 창업진흥원 · K-Startup(k-startup.go.kr), 신용보증기금, 기술보증기금, 지역신용보증재단, 중소벤처기업부, 기업마당(bizinfo.go.kr), 지자체 공고.
@@ -224,6 +273,7 @@ JSON 스키마:
   "facts": [{ "claim": "", "source_title": "", "source_url": "", "date": "" }],
   "briefing": {
     "hook": { "benefit": "가장 큰 장점 한 줄 (숫자 포함, 예: 시설자금 최대 60억 지원)", "target": "누가 — 공고 대상 그대로 (예: 업력 3년 이내 창업기업 · 매출이 줄어든 소상공인 · 연매출 5억 이상 제조업)", "number": "강조할 숫자 (예: 60억)" },
+    "issue": { "line": "이 공고와 자연스럽게 이어지는 최근 경제 소식 한 줄 (없으면 빈 문자열 — 억지로 붙이지 않음)", "source": "기관 · 기준 시점", "url": "" },
     "core": { "kicker": "부처 · 분류 (예: 중소벤처기업부 · 정책)", "title": "기사 제목처럼 무엇이 달라졌나", "summary": "왜 지금 · 무엇이 좋아졌나 한 문장", "source": "보도자료 · 공고 이름" },
     "notice_no": "공고 번호 (원문에 있으면, 예: 제2026-112호)",
     "eligibility": ["지원 대상: …", "업력 · 매출 요건: …", "지원 한도: …", "제외 대상: …"],
@@ -243,7 +293,7 @@ JSON 스키마:
 briefing 은 숏폼 ${flowSummary((ctx.s as any).news_flow_order)}의 재료입니다. 공고 원문에서 확인한 것만 채우고, 모르는 칸은 빈 문자열("")로 둡니다(지어내기 금지). schedule 은 원문 날짜만 2~4개, 마지막이 마감.
 candidates 는 서로 다른 공고 3개. 그중 이번에 조사한 topic 과 같은 후보 하나에 "selected": true (운영자가 화면에서 나머지 후보도 골라 따로 진행할 수 있으니 각 후보의 공고 · 마감 · 원문 주소를 정확히). score 는 0~100 (시의성 · 대상 폭 · 대상 적합 · 신청 가능성).${ctx.brief || ''}${revise(prev, feedback)}`; },
 
-  plan: (ctx) => { const { s, c, prev, feedback } = ctx; return `조사: ${J(c.research)}
+  plan: (ctx) => { const { s, prev, feedback } = ctx; const c = { ...ctx.c, plan: null }; const free = freeFlow(s, c.content_kind, c); const talk = ['tip', 'info', 'issue'].includes(c.content_kind); return `조사: ${J(c.research)}
 
 ${(() => { const n = flowOrder(orderOf(s, c.content_kind, c), c.content_kind).length; return `${c.content_kind === 'tip' ? '정책자금 팁' : c.content_kind === 'info' ? '정책자금 정보 · 체크' : '정책자금 브리핑'} 숏폼(약 ${charRange(n).sec}초 · ${n}장면)`; })()} 기획안을 만드세요. 기획 결과가 곧 영상 콘티입니다 — 장면마다 화면에 뜰 글(screen)과 하단 자막(caption)까지 적습니다.
 JSON 스키마:
@@ -255,21 +305,28 @@ JSON 스키마:
   "target": "${DIMENSIONS.target.values.join(' | ')} 중 하나",
   "pmm": "누가(대상 · 고민) · 무엇을 해서 · 어떻게 되나 — 한 줄",
   "hook_options": [{ "type": "${DIMENSIONS.hook_type.values.join('|')}", "pattern": "${HOOK_PATTERNS.map((p) => p.key).join('|')}", "text": "", "score": { "B": 0, "T": 0, "R": 0, "N": 0, "U": 0, "Tr": 0, "Su": 0, "St": 0 } }],
-  "chosen_hook": "",
+  "chosen_hook": "",${free ? '\n  "flow_order": ["고른 beat 순서"], "flow_reason": "이 순서를 고른 이유 한 줄",' : ''}
   "mood": "urgent | calm | hopeful | serious",
   "structure": [{ "id": "s1", "beat": "${beatKeysFor(c.content_kind).join('|')}", "role": "${NEWS_ROLES.join('|')}", "point": "이 장면에서 전달할 한 가지", "seconds": 5,
-    "screen": { "tag": "", "kicker": "", "headline": "", "sub": "", "value": "", "unit": "", "items": [], "emphasis": [], "cta": "", "source": "", "case_id": null },
+    "screen": { "tag": "", "kicker": "", "headline": "", "sub": "", "value": "", "unit": "", "items": [], "emphasis": [], "cta": "", "source": "", "case_id": null, "look": "", "tone": "" },
     "caption": "하단 자막 한 줄 (20자 이내, 뉴스 자막처럼)" }],
   "cta": "${s.cta_text} 를 자연스럽게 변형",
   ${AI_NOTES}
 }
 
-${newsFlow(orderOf(s, c.content_kind, c), c.content_kind)}
+${newsFlow(orderOf(s, c.content_kind, c), c.content_kind, free)}
 
-hook_options 는 서로 다른 패턴 4~6개, 각 8요소 1~5점 자체 채점. 합이 가장 높은 것을 chosen_hook 으로(뉴스 리드 문장으로 다듬기). 모든 장면 point 는 pmm 한 줄을 받쳐야 합니다.
-seconds 합계 40~46. chosen_hook = 1장면(${beatsFor(c.content_kind)[0].key}) 내레이션 — 대상 호명 + 최대 금액(가장 큰 장점)을 뉴스 리드 문장으로 짧게 (예: "연매출 5억 원 넘는 제조업 대표님, 시설자금 최대 60억 원 공고가 나왔습니다."). hook_options 3개는 서로 다른 type. caption 은 뉴스 자막처럼 20자 이내 한 줄.
+hook_options 는 서로 다른 패턴 4~6개, 각 8요소 1~5점 자체 채점. 합이 높은 것 중 "다음이 궁금한" 것을 chosen_hook 으로${talk || c.content_kind === 'review' ? '' : '(뉴스 리드 문장으로 다듬기)'}. 모든 장면 point 는 pmm 한 줄을 받쳐야 합니다.
+seconds 합계 40~46. chosen_hook = 1장면(${beatsFor(c.content_kind)[0].key}) 내레이션${talk ? ' — 의외의 사실 · 손해 · 결과로 열고 답은 다음 장면에 남깁니다. 주제 소개 문장("~하는 이유는 세 가지입니다") 금지.' : c.content_kind === 'review' ? ' — 그 대표님의 결과 한마디.' : ` — 대상 호명 + 최대 금액(가장 큰 장점)을 뉴스 리드 문장으로 짧게 (예: "연매출 5억 원 넘는 제조업 대표님, 시설자금 최대 60억 원 공고가 나왔습니다.").`} hook_options 3개는 서로 다른 type. caption 은 뉴스 자막처럼 20자 이내 한 줄.
 
-${c.content_kind === 'review' ? REVIEW_VOICE : NATURAL_VOICE}
+${c.content_kind === 'review' ? REVIEW_VOICE : talk ? TALK_VOICE : NATURAL_VOICE}
+
+# 작가 스킬 (tpf-shorts-writer)
+${skillText('tpf-shorts-writer')}
+
+${looksGuide(NEWS_ROLE_LAYOUT)}
+고른 look 과 tone 을 screen 에 적습니다.${c.content_kind === 'briefing' || !c.content_kind ? '\n조사 briefing.issue 에 소식이 있으면 2번째나 3번째 장면을 그 소식으로 열어 왜 지금 이 공고인지 느끼게 합니다 (출처 표기).' : ''}
+
 screen 은 role 별로 위 'on_screen 예' 의 칸만 채웁니다 (조사 briefing 의 값을 그대로 옮기고 글자수만 다듬기).${caseBlock(ctx.cases)}${assetBlock(ctx.assets)}${ctx.brief || ''}${revise(prev, feedback)}`; },
 
   script: ({ s, c, prev, feedback, assets, cases }) => `조사: ${J(c.research)}
@@ -288,7 +345,7 @@ ${c.content_kind === 'review' ? `
 ` : ''}
 규칙:
 - 기획 structure 의 id · beat · role 그대로 장면 분할 (기획 screen 을 on_screen 의 출발점으로)
-- 전체 내레이션 공백 제외 ${(() => { const r = charRange(flowOrder(orderOf(s, c.content_kind, c), c.content_kind).length); return `${r.lo}~${r.hi}자`; })()} · 장면당 1~2개의 짧은 리포트 문장 (장면당 25~32자) · 아래 '말투' 지침이 최우선
+- 전체 내레이션 공백 제외 ${(() => { const r = charRange(flowOrder(orderOf(s, c.content_kind, c), c.content_kind).length); return `${r.lo}~${r.hi}자`; })()} · 장면당 1~2개의 짧은 문장 (장면당 25~32자) · 아래 '말투' 지침이 최우선
 - captions: 화면 아래 '정책자금 브리핑' 자막. 장면당 정확히 1줄, 20자 이내(공백 포함), 그 장면 요지를 기사 제목처럼 — 내레이션 첫 구절이나 요지 (예: "연매출 5억 넘는 제조업 대표님," · "공고문 핵심은 이렇습니다" · "일반 대출과 무엇이 다를까요" · "고정 댓글에서 확인하세요")
 - on_screen: 그 장면 화면에 띄울 글(디자인 · 렌더가 그대로 씀). role 별:
   breaking{tag,kicker,headline,emphasis,sub,source} · article{kicker,headline,sub,source} · document{tag:"공고",kicker(공고번호),headline(공고 제목),items[3~4],emphasis,source}
@@ -297,7 +354,10 @@ ${c.content_kind === 'review' ? `
 - 숫자 · 날짜 · 기관 · 금리는 조사(briefing · facts · program)에 있는 것만. 장면을 빼지 말고 '근거가 없을 때' 방식으로 채웁니다
 - 후기(review) 장면: 아래 등록 사례가 있으면 case_id 를 넣고 그 사례의 제목 · 대상만 사용(공장이 원문으로 교체). 없으면 조사 briefing.quote 를 인용하고 sub 에 기관명
 
-${c.content_kind === 'review' ? REVIEW_VOICE : `${NATURAL_VOICE}\n\n${VOICE_EXAMPLES}`}
+${c.content_kind === 'review' ? REVIEW_VOICE : ['tip', 'info', 'issue'].includes(c.content_kind) ? TALK_VOICE : `${NATURAL_VOICE}\n\n${VOICE_EXAMPLES}`}
+
+# 작가 스킬 (tpf-shorts-writer)
+${skillText('tpf-shorts-writer')}
 
 JSON 스키마:
 { "total_chars": 0, "scenes": [{ "id": "s1", "beat": "${beatsFor(c.content_kind)[0].key}", "role": "breaking", "narration": "", "captions": [""], "on_screen": { "tag": "", "kicker": "", "headline": "", "sub": "", "value": "", "unit": "", "items": [], "emphasis": [], "cta": "", "source": "", "case_id": null, "media_id": null } }], ${AI_NOTES} }${caseBlock(cases)}${assetBlock(assets)}${revise(prev, feedback)}`,
@@ -364,16 +424,16 @@ JSON 스키마: { "values": { "슬롯key": "문구" },${cases?.length ? ' "cases
 ${st ? styleBlock(style.name, st) : ''}
 
 장면마다 화면 그래픽을 설계하세요. 자막은 하단에 따로 나가므로 화면 글자는 핵심 단어·숫자만.${(s as any)?.briefing_lock !== false ? '\n★ 브리핑 틀 고정: 색 · 폰트 · 배치 · 자막 띠 · 모션은 공장이 기준 디자인(언론사 네이비)으로 고정합니다. layers · els · bg · media 는 넣지 말고, 장면별 문구(kicker · tag · headline · sub · items · value · unit · emphasis · source · cta)만 정확히 채우세요. emphasis 는 제목 · 목록 안의 핵심 숫자 1개(예: 60억) — 노란색으로 강조됩니다. 공고문(document) 장면은 형광펜 칠할 단어를 emphasis 로.' : ''}
-${news ? `대본은 정책자금 브리핑 장면 틀(beat)입니다 — 장면 수 · 순서 · 문구를 바꾸지 말고 화면만 설계합니다. role → layout: breaking→breaking, stat→stat, points→list, compare→compare, quote→quote, document→document, timeline→timeline, apply→cta, article→headline, footage→footage. on_screen 의 글을 그대로 쓰되 글자수 규칙에 맞게만 다듬습니다. on_screen.media_id 가 있으면 첨부 목록의 그 url 을 media 로 넣습니다.` : ''}
+${news ? `대본은 정책자금 브리핑 장면 틀(beat)입니다 — 장면 수 · 순서 · 문구를 바꾸지 말고 화면만 설계합니다. ${(s as any).looks_off ? '' : '기획이 고른 look · tone 은 on_screen 에 있습니다. 완성된 글을 보고 더 어울리는 것이 있으면 바꿉니다. '}role → layout: breaking→breaking, stat→stat, points→list, compare→compare, quote→quote, document→document, timeline→timeline, apply→cta, article→headline, footage→footage. on_screen 의 글을 그대로 쓰되 글자수 규칙에 맞게만 다듬습니다. on_screen.media_id 가 있으면 첨부 목록의 그 url 을 media 로 넣습니다.` : ''}
 ${news ? NEWS_LAYOUT_GUIDE : 'layout: hook(큰 질문), stat(큰 숫자+단위), list(항목 2~4개), compare(2항목), quote(한 문장), cta(행동 유도). motion: pop, slide, typewriter, countup, zoom.'}
-글자수: headline 한 줄 10자 안팎(최대 2줄, \n), sub 24자 이하, list items 각 18자 이하, kicker 14자 이하, source 30자 이하.
+${news && !(s as any).looks_off ? `${looksGuide()}\n` : ''}글자수: headline 한 줄 10자 안팎(최대 2줄, \n), sub 24자 이하, list items 각 18자 이하, kicker 14자 이하, source 30자 이하.
 숫자·기관명·날짜는 조사 산출물에 있는 것만. 출처가 없으면 source 를 비우고 숫자 장면을 만들지 마세요.
 
 ${LAYER_GUIDE}
 
 JSON 스키마:
 {
-  "scenes": [{ "id": "s1", "layout": "${news ? 'breaking' : 'hook'}", "kicker": "", "tag": "", "headline": "", "sub": "", "items": [], "value": "", "unit": "", "emphasis": [], "source": "", "cta": "", "media": null, "layers": [] }],
+  "scenes": [{ "id": "s1", "layout": "${news ? 'breaking' : 'hook'}", "look": "", "tone": "", "kicker": "", "tag": "", "headline": "", "sub": "", "items": [], "value": "", "unit": "", "emphasis": [], "source": "", "cta": "", "media": null, "layers": [] }],
   "caption_label": "하단 자막 라벨 — 기본 \"정책자금 브리핑\" (8자 이내)",
   "ticker": "티커 문구 (스타일이 티커를 쓸 때만, 40자 이내 · 오늘 공고 요약)",
   ${AI_NOTES}
@@ -383,7 +443,7 @@ JSON 스키마:
   copy: ({ s, c, prev, feedback }) => `조사: ${J(c.research)}
 대본: ${J(c.script?.scenes?.map((x: any) => x.narration) || c.script)}
 랜딩 문구: ${J(c.landing_variants?.[0]?.site || c.landing_variants?.[0] || null)}
-${c.content_kind === 'review' ? '[고객 후기 영상] 실제 사례 한 건의 이야기. 첫 줄은 그 대표님의 결과 한마디("자금 압박 심했는데 3주 만에 2억" — 사례 숫자 그대로), points 는 어려움 → 계기 → 지금 순서 3줄, cta 는 "같은 상황이라면 내 조건 무료 확인". 링크는 후기 정보글(끝에 무료 확인 신청폼). 사례에 없는 숫자 · 사실 금지, 캡션 끝에 "실제 상담 사례 재구성"' : c.content_kind === 'info' ? '[정보 · 체크 영상] 영상 문구는 정보 중심 — 링크는 정보글 하나(정보글 끝에 무료 확인 신청폼이 있음). cta 는 "전체 체크리스트 + 내 회사 해당 여부 확인은 정보글에" 처럼 차분하게 다음 걸음을 제안. 마감 재촉 · "지금 신청하세요" 금지' : '신청 안내: 이벤트 없음 — 링크에서 "내 조건으로 가능한지 무료 확인"(홈페이지 신청폼)'}
+${c.content_kind === 'issue' ? '[경제 이슈 영상] 첫 줄은 소식(사장님이 체감하는 일), points 는 무슨 일 → 내 사업에는 → 연결되는 자금 3줄, cta 는 내 조건 확인. 겁주는 말 · 낚시 제목 금지, 통계는 기간과 함께. 링크는 정보글' : c.content_kind === 'review' ? '[고객 후기 영상] 실제 사례 한 건의 이야기. 첫 줄은 그 대표님의 결과 한마디("자금 압박 심했는데 3주 만에 2억" — 사례 숫자 그대로), points 는 어려움 → 계기 → 지금 순서 3줄, cta 는 "같은 상황이라면 내 조건 무료 확인". 링크는 후기 정보글(끝에 무료 확인 신청폼). 사례에 없는 숫자 · 사실 금지, 캡션 끝에 "실제 상담 사례 재구성"' : c.content_kind === 'info' ? '[정보 · 체크 영상] 영상 문구는 정보 중심 — 링크는 정보글 하나(정보글 끝에 무료 확인 신청폼이 있음). cta 는 "전체 체크리스트 + 내 회사 해당 여부 확인은 정보글에" 처럼 차분하게 다음 걸음을 제안. 마감 재촉 · "지금 신청하세요" 금지' : '신청 안내: 이벤트 없음 — 링크에서 "내 조건으로 가능한지 무료 확인"(홈페이지 신청폼)'}
 기본 해시태그: ${s.default_hashtags.join(' ')}
 
 ${COPY_VOICE}
@@ -393,7 +453,7 @@ ${COPY_VOICE}
 - 훅 후보 5개를 서로 다른 도입 패턴으로 쓰고 hook_candidates 에 8요소 점수와 함께 남깁니다. 합계 1위를 short, 2 · 3위를 short_options 로. 제목도 같은 방식(패턴이 다른 대안 2개)
 - 흐름: 첫 줄(멈춤) → points(믿음 · 숫자 · 3세트) → cta(구체적 다음 행동). 세 부분이 한 메시지로 이어지게 — 첫 줄에서 약속한 것을 points 가 증명
 - youtube.title: 40자 이내, 앞 20자 안에 대상 + 핵심 숫자, 끝에 " #shorts". 영상 내용 그대로(낚시 금지)
-- points: 3줄, 각 28자 이내 — ${c.content_kind === 'review' ? '[후기] "😮‍💨 어려움" · "💡 계기 · 상담" · "🙌 지금" 순서로 사례 원문 그대로' : c.content_kind === 'info' ? '[정보 영상] 체크 3개를 "✔ 업력 · 매출 기준" 처럼 확인할 것 한 줄씩' : c.content_kind === 'tip' ? '[팁 영상] 팁 3개를 "✔ 1. …" · "✔ 2. …" · "✔ 3. …" 처럼 행동 한 줄씩' : '"✔ 대상" · "💰 한도 · 금리" · "📅 접수 기간" 순서. 조사 숫자만'}${c.content_kind === 'tip' ? '\n- [팁 영상] 랜딩 없이 정보글 하나로 연결합니다. link_labels.lp 는 비우고 post 만 (예: "팁 전체 정리 + 무료 진단"). cta 는 정리글 · 무료 진단으로 이어지게' : ''}
+- points: 3줄, 각 28자 이내 — ${c.content_kind === 'issue' ? '[이슈] "📰 무슨 일" · "🏪 내 사업에는" · "💰 연결되는 자금" 순서' : c.content_kind === 'review' ? '[후기] "😮‍💨 어려움" · "💡 계기 · 상담" · "🙌 지금" 순서로 사례 원문 그대로' : c.content_kind === 'info' ? '[정보 영상] 체크 3개를 "✔ 업력 · 매출 기준" 처럼 확인할 것 한 줄씩' : c.content_kind === 'tip' ? '[팁 영상] 팁 3개를 "✔ 1. …" · "✔ 2. …" · "✔ 3. …" 처럼 행동 한 줄씩' : '"✔ 대상" · "💰 한도 · 금리" · "📅 접수 기간" 순서. 조사 숫자만'}${c.content_kind === 'tip' ? '\n- [팁 영상] 랜딩 없이 정보글 하나로 연결합니다. link_labels.lp 는 비우고 post 만 (예: "팁 전체 정리 + 무료 진단"). cta 는 정리글 · 무료 진단으로 이어지게' : ''}
 - cta: 30자 이내 한 줄 — 얻는 것 중심 행동 유도
 - link_labels: 링크 앞에 붙일 이름 2개, 각 12자 이내 — lp(신청 · 내 조건 확인 랜딩) · post(자세한 정리 글)
 - instagram.short: 유튜브와 같은 뜻, 다른 표현(인스타는 더 감성 · 공감 한 스푼). 인스타 본문에는 링크가 없으니 "첫 댓글"로 자연스럽게 이어지게 cta 를 씀
@@ -423,7 +483,7 @@ JSON 스키마:
   post: ({ s, c, prev, feedback }) => `오늘 숏폼과 같은 주제로 '${s.brand}' 사이트 정보글을 작성하세요.
 조사: ${J(c.research)}
 숏폼 대본: ${J(c.script?.scenes?.map((x: any) => x.narration))}
-${c.content_kind === 'review' ? `글 성격: [고객 후기 사례 글] — 조사 review(실제 사례 #${c.research?.review?.case_id || '?'})를 사례 기사로. 흐름: 결론(누가 · 얼마 만에 · 얼마) → "## 어떤 상황이었나"(어려움 · 가장 힘든 순간) → "## 해 볼 수 있는 건 다 해봤지만" → "## 정책자금을 알게 된 계기"(계기 · 상담에서 알게 된 것) → "## 정책자금이라 가능했던 것"(금액 · 금리 · 기간, 은행과 차이) → [1차 무료 확인 안내] → "## 지금은" → "## 우리 회사도 비슷하다면"(확인할 기준 3개 · 최종 안내) → 안내문(실제 상담 사례 재구성 · 결과는 기관 심사에 따라 다름). 대표님 말은 짧은 인용("…")으로 2~3곳, 사례에 없는 사실 금지` : c.content_kind === 'info' ? `글 성격: [정보 · 체크리스트 글] — 정보가 중심이되, 끝까지 읽은 대표님이 "우리 회사는 어떤지 확인받자"로 넘어가게. 흐름: 결론 요약 → 왜 알아야 하나 → 체크 항목별 설명(기준 · 예외 · 근거) → [기준이 애매하면 무료 확인 안내] → 헷갈리는 것(오해 vs 사실) → 준비 순서 → "## 한눈에 체크리스트"(✔ 목록) → "## 내 회사는 해당될까"(무료 확인 안내) → 참고 자료. 재촉 · 마감 압박은 쓰지 않음` : '신청 안내: 이벤트 없음 — 무료 자금 진단(내 조건으로 가능한지 · 얼마까지 되는지 확인)이 이 글의 목적지. 흐름: 결론 → 대상 · 혜택 → 기준 → [1차 안내] → 일반 대출과 차이 · 사례 → 일정 · 서류 → [최종 안내] → 참고 공고'}
+${c.content_kind === 'issue' ? `글 성격: [경제 이슈 해설 글] — 조사 issue 를 바탕으로 결론 요약 → "## 무슨 일이 있었나"(공식 통계 · 기준 시점 · 출처) → "## 왜 이렇게 됐나" → "## 내 사업도 해당될까"(신호) → "## 이럴 때 쓸 수 있는 정책자금"(대상 · 용도 · 조건) → [1차 무료 확인 안내] → "## 지금 할 일" → 최종 안내. 소식 자체로도 읽을 가치가 있게, 겁주기 · 정치 평가 금지` : c.content_kind === 'review' ? `글 성격: [고객 후기 사례 글] — 조사 review(실제 사례 #${c.research?.review?.case_id || '?'})를 사례 기사로. 흐름: 결론(누가 · 얼마 만에 · 얼마) → "## 어떤 상황이었나"(어려움 · 가장 힘든 순간) → "## 해 볼 수 있는 건 다 해봤지만" → "## 정책자금을 알게 된 계기"(계기 · 상담에서 알게 된 것) → "## 정책자금이라 가능했던 것"(금액 · 금리 · 기간, 은행과 차이) → [1차 무료 확인 안내] → "## 지금은" → "## 우리 회사도 비슷하다면"(확인할 기준 3개 · 최종 안내) → 안내문(실제 상담 사례 재구성 · 결과는 기관 심사에 따라 다름). 대표님 말은 짧은 인용("…")으로 2~3곳, 사례에 없는 사실 금지` : c.content_kind === 'info' ? `글 성격: [정보 · 체크리스트 글] — 정보가 중심이되, 끝까지 읽은 대표님이 "우리 회사는 어떤지 확인받자"로 넘어가게. 흐름: 결론 요약 → 왜 알아야 하나 → 체크 항목별 설명(기준 · 예외 · 근거) → [기준이 애매하면 무료 확인 안내] → 헷갈리는 것(오해 vs 사실) → 준비 순서 → "## 한눈에 체크리스트"(✔ 목록) → "## 내 회사는 해당될까"(무료 확인 안내) → 참고 자료. 재촉 · 마감 압박은 쓰지 않음` : '신청 안내: 이벤트 없음 — 무료 자금 진단(내 조건으로 가능한지 · 얼마까지 되는지 확인)이 이 글의 목적지. 흐름: 결론 → 대상 · 혜택 → 기준 → [1차 안내] → 일반 대출과 차이 · 사례 → 일정 · 서류 → [최종 안내] → 참고 공고'}
 
 이 글은 '${s.brand}' 홈페이지 「정책자금 정보」에 그대로 발행되고(검색 유입 → 신청), 글 처음에 ## 소제목으로 목차가 자동 생성됩니다.
 - 제목 32자 이내: 검색어(자금 이름·대상·핵심 혜택)를 앞쪽에. 숏폼 제목을 그대로 쓰지 말고 검색형으로
@@ -446,11 +506,11 @@ JSON 스키마:
 };
 
 /** AI 검수자: SOP 체크리스트로 채점 */
-export function reviewPrompt(s: Settings, step: StepKey, sop: Sop, inputs: Record<string, any>, output: any, checks: any[]) {
+export function reviewPrompt(s: Settings, step: StepKey, sop: Sop, inputs: Record<string, any>, output: any, checks: any[], kind?: string | null) {
   return {
     system: `당신은 '${s.brand}' 제작팀의 품질 검수자입니다. '${stepDef(step).label}' 단계 산출물을 SOP의 체크리스트와 금지 항목으로 엄격하게 검수합니다.
 작성자를 봐주지 않습니다. 사실 오류·근거 없는 숫자·금지 표현(${s.banned_phrases.join(', ')})·승인 보장 뉘앙스는 무조건 revise 입니다.
-취향 차이만으로는 반려하지 않습니다. 오늘: ${todayKST()}.${step === 'script' || step === 'plan' ? '\n대사는 소리 내어 읽었을 때 사람이 하는 말인지 봅니다. 방송 뉴스 브리핑체(~습니다/~입니다, 주어 → 사실 → 숫자)가 아니거나, "~요/~죠" 구어체 · AI 상투어(알아보겠습니다 · 살펴보겠습니다 · 놓치지 마세요 · 중요합니다 · 다양한 · ~를 통해 · 또한 · 여러분 · 느낌표) · 번역투가 있으면 revise 하고, feedback 에 어색한 문장과 고친 예를 짝지어 적습니다.' : ''}
+취향 차이만으로는 반려하지 않습니다. 오늘: ${todayKST()}.${step === 'script' || step === 'plan' ? '\n대사는 소리 내어 읽었을 때 사람이 하는 말인지 봅니다. ' + (['tip', 'info', 'issue', 'review'].includes(String(kind)) ? '옆에서 알려 주듯(~예요 · ~거든요 · ~습니다 섞임)이 아니라 뉴스 원고나 목록 읽기처럼 딱딱하거나, 첫째 · 둘째로 나열하거나, ' : '방송 뉴스 브리핑체(~습니다/~입니다)가 아니거나, "~요/~죠" 구어체 · ') + 'AI 상투어(알아보겠습니다 · 살펴보겠습니다 · 놓치지 마세요 · 중요합니다 · 다양한 · ~를 통해 · 또한 · 여러분 · 느낌표) · 번역투가 있으면 revise 하고, feedback 에 어색한 문장과 고친 예를 짝지어 적습니다. 첫 문장이 주제 소개에 그치거나, 장면이 이어지지 않고 따로 놀면 revise 합니다.' : ''}
 
 ${['plan', 'script', 'copy', 'post', 'landing'].includes(step) ? `
 ## 카피 흐름 검수 (책 기반 원칙 — 사실 · 금지 표현 다음으로 중요)

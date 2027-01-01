@@ -8,6 +8,7 @@ import { Captions } from './caption';
 import { Layers } from './layers';
 import { NewsChrome, NewsScene, SceneMediaBg } from './news';
 import { OutroCard } from './outro';
+import { toned } from './looks';
 import { FPS, Emph, elT, font, fw, outroSec, sizeOf, totalFrames, type ElKey, type SceneProps, type ShortProps } from './common';
 export * from './common';
 
@@ -35,13 +36,14 @@ export const Short: React.FC<ShortProps> = (p) => {
     return { s, from, len };
   });
   const cur = seqs.find((x) => frame >= x.from && frame < x.from + x.len)?.s;
-  const bg = cur?.bg?.bg || p.theme.bg;
-  const bg2 = cur?.bg?.bg2 || p.theme.bg2;
+  const cp = news ? toned(p, cur?.tone) : p; // 지금 장면의 바탕 분위기 (상단 표시 글자색도 함께)
+  const bg = cur?.bg?.bg || cp.theme.bg;
+  const bg2 = cur?.bg?.bg2 || cp.theme.bg2;
   const vol = p.bgmVolume ?? 0.12;
 
   return (
     <AbsoluteFill style={{ background: news ? `linear-gradient(180deg, ${bg} 0%, ${bg2} 100%)` : `linear-gradient(160deg, ${bg} 0%, ${bg2} 100%)`, color: p.theme.text, overflow: 'hidden' }}>
-      {news ? <NewsChrome p={p} k={k} W={W} H={H} /> : (
+      {news ? <NewsChrome p={cp} k={k} W={W} H={H} /> : (
         <>
           {ch.backdrop && <Backdrop theme={p.theme} k={k} />}
           {ch.progress && <div style={{ position: 'absolute', top: 0, left: 0, height: 10 * k, width: `${(frame / durationInFrames) * 100}%`, background: p.theme.accent }} />}
@@ -57,9 +59,9 @@ export const Short: React.FC<ShortProps> = (p) => {
       {seqs.map(({ s, from, len }) => (
         <Sequence key={s.id} from={from} durationInFrames={len} name={s.id}>
           <AbsoluteFill>
-            {news && s.media?.url && <SceneMediaBg s={s} p={p} len={len} k={k} W={W} H={H} />}
+            {news && s.media?.url && <SceneMediaBg s={s} p={toned(p, s.tone)} len={len} k={k} W={W} H={H} />}
             <Layers layers={s.layers} p={p} len={len} k={k} W={W} H={H} zMax={0} />
-            {!s.hideLayout && (news ? <NewsScene s={s} p={p} len={len} k={k} W={W} H={H} /> : <Scene s={s} p={p} len={len} k={k} H={H} />)}
+            {!s.hideLayout && (news ? <NewsScene s={s} p={toned(p, s.tone)} len={len} k={k} W={W} H={H} /> : <Scene s={s} p={p} len={len} k={k} H={H} />)}
             <Layers layers={s.layers} p={p} len={len} k={k} W={W} H={H} zMin={1} />
             {!s.els?.caption?.hidden && !p.caption?.hidden && <Captions s={s} p={p} len={len} k={k} W={W} H={H} />}
           </AbsoluteFill>

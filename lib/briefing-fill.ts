@@ -2,6 +2,7 @@
  * 9장면 보정 — AI 가 장면을 빠뜨리거나 순서를 바꿔도, 자동 실행 결과가 항상 정책자금 브리핑 9장면이 되게 함.
  * 빠진 장면은 조사 산출물(briefing · program · facts)로만 채움 (지어내지 않음 · 근거 없으면 공고 표현 · 일반 안내).
  */
+import { fitRole } from './motion-guide';
 import { BRIEFING_BEATS, beatOf, flowOrder } from './motion-guide';
 
 /** 받침에 맞는 조사: josa('공단','이','가') */
@@ -166,10 +167,29 @@ function reviewFiller(key: string, r: any): { narration: string; captions: strin
   }
 }
 
+/** 경제 이슈 장면 채우기 — 조사 issue 산출물로만 */
+function issueFiller(key: string, r: any): { narration: string; captions: string[]; on_screen: any } {
+  const v = r?.issue || {}; const f = v.fact || {}; const fd = v.fund || {};
+  const say = (x: string) => { const s = t(x).replace(/[.。]+$/, ''); return s ? `${s}${/[다요죠까]$/.test(s) ? '.' : '입니다.'}` : ''; };
+  const arr = (x: any, n = 3, len = 20) => (Array.isArray(x) ? x : []).filter(Boolean).map((y: any) => cut(t(y), len)).slice(0, n);
+  switch (key) {
+    case 'n_hook': { const x = t(v.hook?.line) || t(r?.topic) || '요즘 사장님들이 많이 묻는 소식'; return { narration: say(x), captions: [cut(x, 20)], on_screen: { tag: '이슈', kicker: cut(t(v.hook?.scope), 14), headline: twoLines(x), emphasis: [t(v.hook?.number)].filter(Boolean), sub: '', source: t(f.source) } }; }
+    case 'n_fact': { const val = `${t(f.value)}${t(f.unit)}`; return { narration: val ? `${t(f.label)} ${val}${t(f.compare) ? `, ${t(f.compare)}` : ''}입니다.` : say(t(v.why?.summary) || t(r?.topic)), captions: [cut(t(f.label) || '숫자로 보면', 20)], on_screen: { kicker: t(f.period), headline: cut(t(f.label) || '숫자로 보면', 18), value: t(f.value), unit: t(f.unit), sub: cut(t(f.compare), 24), source: t(f.source) } }; }
+    case 'n_why': { const x = t(v.why?.title) || '이유가 있습니다'; return { narration: say(t(v.why?.summary) || x), captions: [cut(x, 20)], on_screen: { kicker: '배경', headline: twoLines(x), sub: cut(t(v.why?.summary), 40), source: t(v.why?.source) } }; }
+    case 'n_you': { const l = arr(v.signals); return { narration: l.length ? `${l[0]}. 이런 신호가 있다면 같은 흐름일 수 있습니다.` : '내 사업도 같은 흐름인지 먼저 봅니다.', captions: ['내 사업은 어떨까요'], on_screen: { kicker: '내 사업은', headline: '이 신호가 있다면', items: l } }; }
+    case 'n_turn': { const a = t(v.turn?.common) || '급한 대로 카드론', b = t(v.turn?.better) || '정책자금부터 확인'; return { narration: say(t(v.turn?.why) || `${a}보다 ${b}이 먼저입니다`), captions: ['순서를 바꿔 보세요'], on_screen: { headline: '급할 때 먼저 볼 것', items: [`흔한 선택|${cut(a, 18)}`, `먼저 볼 것|${cut(b, 18)}`] } }; }
+    case 'n_fund': { const l = arr(fd.for_what); return { narration: `${t(fd.agency) ? `${t(fd.agency)}의 ` : ''}${t(fd.name) || '정책자금'}이 이런 상황을 위한 자금입니다.`, captions: [cut(t(fd.name) || '연결되는 정책자금', 20)], on_screen: { tag: '정책자금', headline: twoLines(t(fd.name) || '이 상황에 맞는 자금'), items: l.length ? l : ['용도와 대상은 기관 안내에서 확인'], source: t(fd.agency) } }; }
+    case 'n_cond': { const l = arr(v.conditions); return { narration: `${l.slice(0, 2).join(', ') || '체납과 제외 업종'}부터 확인합니다.`, captions: ['먼저 볼 조건'], on_screen: { tag: '조건', headline: '먼저 볼 조건', items: l.length ? l : ['체납: 남은 세금이 있는지', '업종: 제외 업종인지'] } }; }
+    case 'n_step': { const l = (Array.isArray(v.steps) ? v.steps : []).filter((x: any) => x?.what).slice(0, 3).map((x: any) => `${cut(t(x.when) || '먼저', 8)}|${cut(t(x.what), 16)}`); const it = l.length >= 2 ? l : ['먼저|조건 확인', '그다음|매출 자료 정리', '마지막|맞는 자금 선택']; return { narration: `${it[0].split('|')[1]}부터 시작하면 됩니다.`, captions: ['지금 할 일'], on_screen: { headline: '이 순서로', items: it } }; }
+    default: return { narration: '내 사업이 되는지는 고정 댓글에서 확인할 수 있습니다.', captions: ['고정 댓글에서 확인하세요'], on_screen: { kicker: '무료 자금 진단', headline: '내 조건으로\n먼저 확인', cta: '고정 댓글에서 내 조건 확인', sub: '상담은 무료 · 승인은 기관 심사로 결정' } };
+  }
+}
+
 export function fillerScene(key: string, r: any): { narration: string; captions: string[]; on_screen: any } {
   if (key.startsWith('t_')) return tipFiller(key, r);
   if (key.startsWith('i_')) return infoFiller(key, r);
   if (key.startsWith('r_')) return reviewFiller(key, r);
+  if (key.startsWith('n_')) return issueFiller(key, r);
   const b = r?.briefing || {};
   const p = r?.program || {};
   const agency = t(p.agency) || '공고 기관';
@@ -278,7 +298,7 @@ export function ensurePlanBeats(structure: any[], r: any, order?: string[] | nul
       filled.push(b.label);
       x = { beat: k, role: b.role, point: b.label, seconds: b.sec, screen: f.on_screen, caption: f.captions[0], _filled: true };
     }
-    return { ...x, id: `s${i + 1}`, beat: k, role: b.role, seconds: Number(x.seconds) || b.sec };
+    return { ...x, id: `s${i + 1}`, beat: k, role: fitRole(k, x.role, x.screen), seconds: Number(x.seconds) || b.sec };
   });
   return { structure: out, filled };
 }
@@ -298,7 +318,7 @@ export function ensureScriptBeats(scenes: any[], plan: any, r: any, order?: stri
       filled.push(b.label);
       x = { ...f, on_screen: { ...f.on_screen, ...(pl?.screen || {}) }, captions: pl?.caption ? [pl.caption] : f.captions, _filled: true };
     }
-    return { ...x, on_screen: x.on_screen || {}, captions: x.captions || [], id: pl?.id || `s${i + 1}`, beat: k, role: b.role };
+    return { ...x, on_screen: x.on_screen || {}, captions: x.captions || [], id: pl?.id || `s${i + 1}`, beat: k, role: fitRole(k, pl?.role || x.role, x.on_screen || {}) };
   });
   return { scenes: out, filled };
 }

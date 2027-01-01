@@ -2,6 +2,8 @@ import React from 'react';
 import { Img, OffthreadVideo, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
 import { Emph, alpha, countText, elT, font, fw, isLight, prog, tint, type ElKey, type SceneProps, type ShortProps } from './common';
 
+import { renderLook } from './looks';
+
 /**
  * 언론사 템플릿 — 공식·신뢰 톤.
  * 원칙: 왼쪽 정렬 · 색 3개(바탕/브랜드/속보 빨강) · 절제된 모션(마스크 리빌·와이프·카운트업) · 출처 표기 · 쇼츠 UI 안전 영역
@@ -167,9 +169,9 @@ export const NewsScene: React.FC<{ s: SceneProps; p: ShortProps; len: number; k:
     <div style={{ ...T('kicker', { fontSize: 34 * k, color, letterSpacing: '0.02em' }, BF, 700), marginBottom: 22 * k, opacity: prog(t, at, 0.35) }}>{s.kicker}</div>
   ) : null);
 
-  let body: React.ReactNode = null;
+  let body: React.ReactNode = renderLook({ s, p, t, k });
 
-  if (layout === 'breaking') {
+  if (body) { /* 화면 구성(look)으로 그림 */ } else if (layout === 'breaking') {
     body = (
       <>
         <div style={{ display: 'flex', alignItems: 'center', gap: 20 * k, marginBottom: 34 * k }}>

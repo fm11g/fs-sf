@@ -124,28 +124,28 @@ export const BRIEFING_BEATS: Beat[] = [
 export const TIP_BEATS: Beat[] = [
   { key: 't_hook', role: 'breaking', label: '팁 오프닝', sec: 5, screen: '태그 "팁"(또는 체크·주의) + 분류 + 2줄 큰 제목(핵심 숫자 노랑) + 대상 한 줄',
     on: 'tag "팁" · kicker "정책자금 신청 전 체크" · headline "정책자금 거절\\n이유 3가지" · emphasis ["3가지"] · sub "신청 전 대표님이 꼭 볼 것" · source ""',
-    narr: '"정책자금이 거절되는 이유, 대부분 세 가지로 정리됩니다."', cap: '거절 이유는 세 가지입니다', research: 'tip.hook {benefit, target, number}', fallback: '없음 — 반드시 있어야 함' },
+    narr: '"매출은 멀쩡한데 정책자금에서 떨어졌다면, 이 세 가지 중 하나예요."', cap: '매출은 괜찮은데 왜 떨어질까', research: 'tip.hook {benefit, target, number}', fallback: '없음 — 반드시 있어야 함' },
   { key: 't_why', role: 'article', label: '왜 중요한가', sec: 5, screen: '흰 기사 카드: 분류 + 제목 2줄 + 요약 1줄 + 출처',
     on: 'kicker "정책자금 · 심사" · headline "서류보다 먼저\\n보는 것이 있습니다" · sub "심사 기관은 상환 능력과 자금 용도를 먼저 확인합니다" · source "중진공 융자 안내"',
-    narr: '"심사 기관은 서류보다 상환 능력과 자금 용도를 먼저 봅니다."', cap: '심사에서 먼저 보는 것', research: 'tip.why {title, summary, source}', fallback: '팁 주제의 배경 한 줄' },
+    narr: '"심사에서는 매출보다 갚을 수 있는지, 어디에 쓸지를 먼저 보거든요."', cap: '매출보다 먼저 보는 것', research: 'tip.why {title, summary, source}', fallback: '팁 주제의 배경 한 줄' },
   { key: 't_tip1', role: 'document', label: '팁 1', sec: 5, screen: '카드: 태그 "TIP 1" + 제목 + 설명 2~3줄(핵심 형광펜) + 출처',
     on: 'tag "TIP 1" · headline "세금 체납부터\\n정리하세요" · items ["체납이 있으면 대부분 접수 제한","분납 확인서로 예외 인정되는 경우도"] · emphasis ["체납"] · source "중진공 융자 제외 기준"',
-    narr: '"첫째, 세금 체납이 있으면 대부분 접수부터 막힙니다."', cap: '첫째, 체납부터 정리', research: 'tip.tips[0] {title, detail[], source}', fallback: '조사 facts 첫 번째' },
+    narr: '"그래서 체납부터 확인해야 해요. 남아 있으면 접수부터 막힙니다."', cap: '체납이 있으면 접수부터 막힘', research: 'tip.tips[0] {title, detail[], source}', fallback: '조사 facts 첫 번째' },
   { key: 't_tip2', role: 'document', label: '팁 2', sec: 5, screen: '카드: 태그 "TIP 2" + 제목 + 설명 2~3줄 + 출처',
     on: 'tag "TIP 2" · headline "자금 용도를\\n숫자로 적으세요" · items ["견적서 · 계약서로 용도 증빙","막연한 운영비는 감점"] · emphasis ["견적서"] · source ""',
-    narr: '"둘째, 자금 용도는 견적서와 계약서로 숫자까지 보여 줘야 합니다."', cap: '둘째, 용도는 숫자로', research: 'tip.tips[1]', fallback: '조사 facts 두 번째' },
+    narr: '"그다음이 돈 쓸 곳이에요. 운영비라고만 쓰면 약하고, 견적서가 있어야 합니다."', cap: '"운영비"라고만 쓰면 약해요', research: 'tip.tips[1]', fallback: '조사 facts 두 번째' },
   { key: 't_tip3', role: 'document', label: '팁 3', sec: 5, screen: '카드: 태그 "TIP 3" + 제목 + 설명 2~3줄 + 출처',
     on: 'tag "TIP 3" · headline "신용점수는\\n신청 3개월 전에" · items ["카드론 · 현금서비스 정리","연체 기록은 즉시 해소"] · emphasis ["3개월"] · source ""',
-    narr: '"셋째, 신용점수는 신청 석 달 전부터 관리해야 합니다."', cap: '셋째, 신용은 미리', research: 'tip.tips[2]', fallback: '조사 facts 세 번째' },
+    narr: '"의외로 많이 놓치는 게 신용점수예요. 석 달 전에는 챙겨야 늦지 않아요."', cap: '신용점수는 석 달 전부터', research: 'tip.tips[2]', fallback: '조사 facts 세 번째' },
   { key: 't_case', role: 'quote', label: '사례', sec: 5, screen: '큰 따옴표 + 사례 한 줄(2줄) + 누구',
     on: 'case_id(등록 사례) · headline "용도를 다시 쓰고\\n승인됐습니다" · sub "제조업 5년차 대표 · 운전자금"',
     narr: '"한 제조업 대표는 용도를 다시 정리한 뒤 승인을 받았습니다."', cap: '먼저 해 본 대표의 이야기', research: '(등록된 실제 사례) · 없으면 tip.case', fallback: '등록 사례가 없으면 기관 안내문 인용 — 지어낸 후기 금지' },
   { key: 't_mistake', role: 'compare', label: '흔한 실수', sec: 4, screen: '두 패널: 위 흔한 실수(회색) ▼ 아래 이렇게(파랑 강조)',
     on: 'headline "이렇게 하면 손해" · items ["흔한 실수|여러 기관에 동시 신청","이렇게|조건 맞는 한 곳부터"]',
-    narr: '"여러 기관에 동시에 넣기보다, 조건이 맞는 한 곳부터 준비하는 게 낫습니다."', cap: '흔한 실수는 이것입니다', research: 'tip.mistake {wrong, right}', fallback: '일반 원칙만 — 숫자 비교 금지' },
+    narr: '"급하다고 여러 곳에 한꺼번에 넣는 분이 많은데, 조건 맞는 한 곳이 먼저예요."', cap: '급할수록 한 곳부터', research: 'tip.mistake {wrong, right}', fallback: '일반 원칙만 — 숫자 비교 금지' },
   { key: 't_sum', role: 'points', label: '3줄 정리', sec: 4, screen: '번호 목록 3줄',
     on: 'kicker "정리" · headline "신청 전 3가지" · items ["체납 정리","용도는 숫자로","신용은 3개월 전"]',
-    narr: '"체납 정리, 용도는 숫자로, 신용은 석 달 전. 이 세 가지입니다."', cap: '세 가지만 기억하세요', research: 'tip.summary[3]', fallback: '팁 1~3 제목' },
+    narr: '"체납, 돈 쓸 곳, 신용점수. 신청서보다 이 셋이 먼저입니다."', cap: '신청서보다 이 셋이 먼저', research: 'tip.summary[3]', fallback: '팁 1~3 제목' },
   { key: 't_check', role: 'apply', label: '내 조건으로 확인', sec: 4, screen: '신청 방법: 머리말 + 2줄 제목 + 흰 버튼 띠 + 무료·심사 안내',
     on: 'kicker "무료 자금 진단" · headline "내 조건으로\\n가능한지 확인" · cta "고정 댓글 정리글에서 30초 진단" · sub "상담은 무료 · 승인은 기관 심사로 결정"',
     narr: '"내 조건으로 가능한지는 고정 댓글 정리글에서 30초면 확인됩니다."', cap: '고정 댓글에서 확인하세요', research: '—', fallback: '없음 — 반드시 마지막' },
@@ -158,19 +158,19 @@ export const TIP_BEATS: Beat[] = [
 export const INFO_BEATS: Beat[] = [
   { key: 'i_hook', role: 'breaking', label: '질문 오프닝', sec: 5, screen: '태그 "체크"(또는 정보) + 분류 + 2줄 큰 질문형 제목(핵심 숫자 노랑) + 대상 한 줄',
     on: 'tag "체크" · kicker "정책자금 기초" · headline "정책자금 받기 전\\n확인할 3가지" · emphasis ["3가지"] · sub "처음 알아보는 대표님이라면" · source ""',
-    narr: '"정책자금, 알아보기 전에 먼저 확인할 것이 세 가지 있습니다."', cap: '먼저 확인할 세 가지', research: 'info.hook {question, number, target}', fallback: '없음 — 반드시 있어야 함' },
+    narr: '"정책자금 공고, 다 읽고 나서야 대상이 아닌 걸 알게 되는 경우가 많아요."', cap: '다 읽고 나서야 아는 것', research: 'info.hook {question, number, target}', fallback: '없음 — 반드시 있어야 함' },
   { key: 'i_why', role: 'article', label: '왜 알아야 하나', sec: 5, screen: '흰 기사 카드: 분류 + 제목 2줄 + 요약 1줄 + 출처',
     on: 'kicker "정책자금 · 기초" · headline "모르면 시간만\\n쓰게 됩니다" · sub "기관마다 대상과 순서가 다릅니다" · source "중진공 융자 안내"',
-    narr: '"기관마다 대상과 순서가 달라, 모르고 시작하면 시간만 쓰게 됩니다."', cap: '왜 알아야 할까요', research: 'info.why {title, summary, source}', fallback: '주제의 배경 한 줄' },
+    narr: '"기관마다 보는 기준이 달라서 그래요. 세 가지만 보면 금방 걸러집니다."', cap: '세 가지만 보면 걸러져요', research: 'info.why {title, summary, source}', fallback: '주제의 배경 한 줄' },
   { key: 'i_check1', role: 'document', label: '체크 1', sec: 5, screen: '카드: 태그 "CHECK 1" + 제목 + 설명 2~3줄(핵심 형광펜) + 출처',
     on: 'tag "CHECK 1" · headline "업력과 매출\\n기준부터" · items ["기관마다 업력 · 매출 기준이 다름","사업자등록일 기준으로 계산"] · emphasis ["업력"] · source "중진공 융자 대상"',
-    narr: '"첫째, 업력과 매출 기준이 맞는지부터 봅니다."', cap: '첫째, 업력과 매출', research: 'info.checks[0] {title, detail[], source}', fallback: '조사 facts 첫 번째' },
+    narr: '"먼저 업력이에요. 사업자등록일부터 세는데, 여기서 꽤 갈립니다."', cap: '업력은 등록일부터', research: 'info.checks[0] {title, detail[], source}', fallback: '조사 facts 첫 번째' },
   { key: 'i_check2', role: 'document', label: '체크 2', sec: 5, screen: '카드: 태그 "CHECK 2" + 제목 + 설명 2~3줄 + 출처',
     on: 'tag "CHECK 2" · headline "자금 종류를\\n구분하세요" · items ["운전자금: 인건비 · 원자재","시설자금: 기계 · 공장"] · emphasis ["운전자금"] · source ""',
-    narr: '"둘째, 운전자금인지 시설자금인지 먼저 구분합니다."', cap: '둘째, 자금 종류 구분', research: 'info.checks[1]', fallback: '조사 facts 두 번째' },
+    narr: '"업력이 맞으면 돈의 종류를 봐요. 월급이나 재료비면 운전자금, 기계면 시설자금입니다."', cap: '월급은 운전, 기계는 시설', research: 'info.checks[1]', fallback: '조사 facts 두 번째' },
   { key: 'i_check3', role: 'document', label: '체크 3', sec: 5, screen: '카드: 태그 "CHECK 3" + 제목 + 설명 2~3줄 + 출처',
     on: 'tag "CHECK 3" · headline "제외 대상인지\\n확인하세요" · items ["세금 체납 · 휴폐업은 제외","일부 업종은 지원 불가"] · emphasis ["제외"] · source ""',
-    narr: '"셋째, 체납이나 제외 업종에 해당하지 않는지 확인합니다."', cap: '셋째, 제외 대상 확인', research: 'info.checks[2]', fallback: '조사 facts 세 번째' },
+    narr: '"그런데 둘 다 맞아도 안 되는 회사가 있어요. 체납이 있거나 제외 업종인 경우입니다."', cap: '다 맞아도 안 되는 경우', research: 'info.checks[2]', fallback: '조사 facts 세 번째' },
   { key: 'i_myth', role: 'compare', label: '헷갈리는 것', sec: 4, screen: '두 패널: 위 흔한 오해(회색) ▼ 아래 사실(파랑 강조)',
     on: 'headline "많이 헷갈리는 것" · items ["오해|정책자금은 무상 지원","사실|대부분 갚는 융자"]',
     narr: '"정책자금은 무상 지원이 아니라, 대부분 갚는 융자입니다."', cap: '많이 헷갈리는 것', research: 'info.myth {wrong, right, source}', fallback: '기관 안내 원칙 — 숫자 비교 금지' },
@@ -179,7 +179,7 @@ export const INFO_BEATS: Beat[] = [
     narr: '"석 달 전에는 신용을, 한 달 전에는 서류를 준비합니다."', cap: '준비는 이 순서로', research: 'info.steps[2~4] {when, what}', fallback: '체크 1~3 순서대로' },
   { key: 'i_sum', role: 'points', label: '체크리스트 정리', sec: 4, screen: '번호 목록 3줄 (✔ 체크리스트)',
     on: 'kicker "체크리스트" · headline "이 세 가지만" · items ["✔ 업력 · 매출 기준","✔ 자금 종류 구분","✔ 제외 대상 확인"]',
-    narr: '"업력과 매출, 자금 종류, 제외 대상. 이 세 가지만 확인하세요."', cap: '세 가지만 확인하세요', research: 'info.summary[3]', fallback: '체크 1~3 제목' },
+    narr: '"업력, 돈의 종류, 제외 대상. 공고를 열면 이 순서로 보면 됩니다."', cap: '공고는 이 순서로', research: 'info.summary[3]', fallback: '체크 1~3 제목' },
   { key: 'i_save', role: 'apply', label: '저장해 두세요', sec: 4, screen: '마무리: 머리말 + 2줄 제목 + 흰 띠(정보글 안내) — 신청 · 상담 권유 없음',
     on: 'kicker "체크리스트 저장" · headline "필요할 때\\n꺼내 보세요" · cta "전체 정리는 고정 댓글 정보글에" · sub "저장 · 공유해 두면 다음 공고 때 바로 확인"',
     narr: '"전체 체크리스트는 고정 댓글 정보글에 정리해 두었습니다. 저장해 두세요."', cap: '저장해 두고 꺼내 보세요', research: '—', fallback: '없음 — 반드시 마지막 · 신청 권유 금지' },
@@ -216,21 +216,56 @@ export const REVIEW_BEATS: Beat[] = [
     on: 'kicker "다른 대표님께" · headline "진작 알았으면\\n좋았을 텐데요" · cta "내 조건 무료 확인은 고정 댓글에" · sub "실제 사례 재구성 · 승인은 기관 심사로 결정"',
     narr: '"진작 알았으면 제 돈만 넣지는 않았을 거예요. 자금이 막혔다면 꼭 한번 살펴보세요."', cap: '꼭 한번 살펴보세요', research: 'review.close — 사례 story.words', fallback: '없음 — 반드시 마지막 · 보장 표현 금지' },
 ];
+/**
+ * ★ 경제 이슈 → 정책자금 9장면 (v65 · content_kind = 'issue') — 사장님들이 지금 궁금해하는 경제 · 사업 소식을 충분히 전하고,
+ * 그 상황에서 쓸 수 있는 정책자금으로 자연스럽게 잇는 영상. 소식만 미끼로 쓰지 않음: 앞 절반은 소식 자체로 쓸모 있어야 함
+ */
+export const ISSUE_BEATS: Beat[] = [
+  { key: 'n_hook', role: 'breaking', label: '지금 벌어진 일', sec: 5, screen: '태그 "이슈" + 2줄 큰 제목(숫자 강조) + 기간 · 대상',
+    on: 'tag "이슈" · kicker "자영업 동향" · headline "문 닫는 가게가\\n다시 늘고 있습니다" · emphasis ["다시"] · sub "올해 상반기 기준" · source "통계 이름"',
+    narr: '"요즘 동네에 빈 점포가 늘었다 싶으셨다면, 기분 탓이 아니에요."', cap: '빈 점포가 늘어난 이유', research: 'issue.hook {line, number, scope}', fallback: '없음 — 반드시 있어야 함' },
+  { key: 'n_fact', role: 'stat', label: '숫자로 확인', sec: 5, screen: '큰 숫자 + 무엇의 숫자인지 + 기간 · 출처',
+    on: 'kicker "폐업 사업자" · headline "1년 동안 문 닫은 곳" · value "" · unit "" · sub "전년보다 늘었습니다" · source "통계 기관 · 기준 시점"',
+    narr: '"공식 통계를 보면 지난해보다 분명히 늘었습니다."', cap: '공식 통계로 보면', research: 'issue.fact {label, value, unit, compare, period, source, url}', fallback: '숫자가 없으면 기사 카드(article)로 발표 내용 요약' },
+  { key: 'n_why', role: 'article', label: '왜 그런지', sec: 5, screen: '제목 2줄 + 이유 한 줄 + 출처',
+    on: 'kicker "배경" · headline "매출보다 무서운 건\\n고정비였습니다" · sub "임대료 · 인건비 · 이자가 함께 올랐습니다" · source ""',
+    narr: '"매출이 준 것도 있지만, 줄지 않는 월세랑 이자가 더 컸어요."', cap: '줄지 않는 돈이 문제', research: 'issue.why {title, summary, source}', fallback: '발표 자료의 원인 설명' },
+  { key: 'n_you', role: 'points', label: '내 사업에는', sec: 5, screen: '내 가게가 해당되는지 볼 신호 2~3줄',
+    on: 'kicker "내 가게는" · headline "이 신호가 있다면" · items ["매출은 그대로인데 잔고가 준다","이자가 월세만큼 나간다"]',
+    narr: '"매출은 비슷한데 통장 잔고가 계속 준다면, 같은 흐름에 들어온 거예요."', cap: '잔고가 먼저 말해줍니다', research: 'issue.signals[2~3]', fallback: '이유(issue.why)를 사장님 상황으로 바꿔 말하기' },
+  { key: 'n_turn', role: 'compare', label: '다른 선택', sec: 5, screen: '두 칸: 흔한 대응 → 먼저 볼 것',
+    on: 'headline "급할 때 먼저 찾는 돈" · items ["흔한 선택|카드론 · 현금서비스","먼저 볼 것|정책자금"]',
+    narr: '"이때 카드론부터 찾기 쉬운데, 순서를 바꾸면 이자가 달라집니다."', cap: '순서를 바꾸면 달라져요', research: 'issue.turn {common, better, why}', fallback: '일반 원칙만 — 숫자 비교 금지' },
+  { key: 'n_fund', role: 'document', label: '연결되는 정책자금', sec: 5, screen: '자금 이름 + 어떤 상황에 쓰는지 2~3줄 + 출처',
+    on: 'tag "정책자금" · headline "경영이 어려울 때\\n쓰는 자금" · items ["대상: 매출이 줄어든 소상공인","용도: 재료비 · 인건비 · 임대료"] · emphasis ["대상"] · source "기관 안내"',
+    narr: '"정부도 이런 상황을 위한 자금을 따로 두고 있어요. 월세나 재료비에도 쓸 수 있고요."', cap: '이런 상황을 위한 자금', research: 'issue.fund {name, agency, for_what[], status, url}', fallback: '없음 — 공식 안내가 확인된 자금만' },
+  { key: 'n_cond', role: 'document', label: '되는 조건', sec: 5, screen: '확인할 조건 2~3줄',
+    on: 'tag "조건" · headline "먼저 볼 조건" · items ["업종: 제외 업종인지","체납: 남은 세금이 있는지"] · source ""',
+    narr: '"다만 체납이 있거나 제외 업종이면 막히니까, 이 두 가지부터 보세요."', cap: '체납과 업종부터', research: 'issue.conditions[2~3]', fallback: '기관의 공통 제외 기준' },
+  { key: 'n_step', role: 'timeline', label: '지금 할 일', sec: 4, screen: '순서 2~3줄',
+    on: 'headline "이번 주에 할 일" · items ["오늘|체납 확인","이번 주|매출 자료 정리","그다음|맞는 자금 찾기"]',
+    narr: '"오늘은 체납만 확인하고, 이번 주에 매출 자료를 모아 두면 됩니다."', cap: '오늘은 체납 확인부터', research: 'issue.steps[2~3] {when, what}', fallback: '조건 확인 → 자료 정리 → 자금 선택' },
+  { key: 'n_check', role: 'apply', label: '내 조건으로 확인', sec: 4, screen: '마무리: 2줄 제목 + 안내 + 심사 안내',
+    on: 'kicker "무료 자금 진단" · headline "버티기 전에\\n확인부터" · cta "고정 댓글에서 내 조건 확인" · sub "상담은 무료 · 승인은 기관 심사로 결정"',
+    narr: '"내 가게가 되는지는 고정 댓글에서 확인할 수 있어요. 버티기 전에 먼저 보세요."', cap: '버티기 전에 확인부터', research: '—', fallback: '없음 — 반드시 마지막' },
+];
 export const TIP_KEYS = TIP_BEATS.map((b) => b.key);
+export const ISSUE_KEYS = ISSUE_BEATS.map((b) => b.key);
 export const INFO_KEYS = INFO_BEATS.map((b) => b.key);
 export const REVIEW_KEYS = REVIEW_BEATS.map((b) => b.key);
 export const BEAT_KEYS = BRIEFING_BEATS.map((b) => b.key);
-const ALL_BEATS = [...BRIEFING_BEATS, ...TIP_BEATS, ...INFO_BEATS, ...REVIEW_BEATS];
+const ALL_BEATS = [...BRIEFING_BEATS, ...TIP_BEATS, ...INFO_BEATS, ...REVIEW_BEATS, ...ISSUE_BEATS];
 export const beatOf = (k?: string | null) => ALL_BEATS.find((b) => b.key === k);
 export const isTipKind = (kind?: string | null) => kind === 'tip';
 export const isInfoKind = (kind?: string | null) => kind === 'info';
 export const isReviewKind = (kind?: string | null) => kind === 'review';
 /** 영상 흐름 종류 — 브리핑(신청 유도) · 팁 · 정보(신청 유도 없음) */
-export type FlowKind = 'briefing' | 'tip' | 'info' | 'review';
-export const flowKind = (kind?: string | null): FlowKind => (kind === 'tip' ? 'tip' : kind === 'info' ? 'info' : kind === 'review' ? 'review' : 'briefing');
+export type FlowKind = 'briefing' | 'tip' | 'issue' | 'info' | 'review';
+export const flowKind = (kind?: string | null): FlowKind => (kind === 'tip' ? 'tip' : kind === 'issue' ? 'issue' : kind === 'info' ? 'info' : kind === 'review' ? 'review' : 'briefing');
 export const FLOW_META: Record<FlowKind, { beats: Beat[]; keys: string[]; setting: string; title: string; label: string }> = {
   briefing: { beats: BRIEFING_BEATS, keys: BEAT_KEYS, setting: 'news_flow_order', title: '정책자금 브리핑', label: '공고 브리핑 (신청 유도)' },
   tip: { beats: TIP_BEATS, keys: TIP_KEYS, setting: 'tip_flow_order', title: '정책자금 팁', label: '팁 영상' },
+  issue: { beats: ISSUE_BEATS, keys: ISSUE_KEYS, setting: 'issue_flow_order', title: '경제 이슈 → 정책자금', label: '경제 이슈 (소식 → 정책자금 연결)' },
   info: { beats: INFO_BEATS, keys: INFO_KEYS, setting: 'info_flow_order', title: '정책자금 정보 · 체크', label: '정보 · 체크 (신청 유도 없음)' },
   review: { beats: REVIEW_BEATS, keys: REVIEW_KEYS, setting: 'review_flow_order', title: '정책자금 고객 후기', label: '고객 후기 (실제 사례 · 신청 유도)' },
 };
@@ -242,11 +277,55 @@ export function validOrder(order: any, kind?: string | null): order is string[] 
   return Array.isArray(order) && order.length >= 5 && order.every((k) => keys.includes(k)) && new Set(order).size === order.length
     && order[0] === keys[0] && order[order.length - 1] === keys[keys.length - 1];
 }
+/** 기획이 장면 순서를 고를 수 있는지 — 사람이 순서를 정하지 않았고, 설정에서 순서를 고정하지 않았을 때 */
+export function freeFlow(s: any, kind?: string | null, c?: any): boolean {
+  const fk = flowKind(kind);
+  if (s?.flow_fixed === true) return false;
+  if (validOrder(c?.editorial?.flow_order, kind)) return false;
+  const set = s?.[FLOW_META[fk].setting];
+  return !validOrder(set, kind) || set.join() === FLOW_META[fk].keys.join();
+}
+/** 기획이 골랐어도 빠지면 안 되는 장면 */
+export const MUST_BEATS: Record<FlowKind, string[]> = {
+  briefing: ['hook', 'eligibility', 'schedule', 'check'], tip: ['t_hook', 't_check'], issue: ['n_hook', 'n_fact', 'n_fund', 'n_check'], info: ['i_hook', 'i_save'], review: ['r_hook', 'r_turn', 'r_merit', 'r_close'],
+};
+export const goodFlow = (order: any, kind?: string | null): order is string[] => validOrder(order, kind) && order.length >= 6 && MUST_BEATS[flowKind(kind)].every((k) => order.includes(k));
+
+/** 같은 내용을 다른 화면 종류로 보여 줄 수 있는 장면 (없으면 표의 role 만) */
+export const ALT_ROLES: Record<string, string[]> = {
+  core: ['stat', 'compare'], eligibility: ['points'], rate: ['stat', 'document'], diff: ['article'],
+  t_why: ['compare', 'stat'], t_tip1: ['compare', 'points', 'stat', 'timeline', 'article'], t_tip2: ['compare', 'points', 'stat', 'timeline', 'article'], t_tip3: ['compare', 'points', 'stat', 'timeline', 'article'], t_mistake: ['article'], t_sum: ['document'],
+  n_fact: ['article', 'compare'], n_why: ['compare', 'points'], n_you: ['document', 'article'], n_turn: ['article'], n_fund: ['points', 'stat'], n_cond: ['points'], n_step: ['points'],
+  i_why: ['compare', 'stat'], i_check1: ['compare', 'points', 'stat'], i_check2: ['compare', 'points', 'stat'], i_check3: ['compare', 'points', 'stat'], i_myth: ['article'], i_steps: ['points'], i_sum: ['document'],
+  r_worst: ['quote'], r_tried: ['article'], r_turn: ['article'], r_after: ['article'],
+};
+/** 고른 화면 종류가 그 장면에 허용되고 필요한 글이 다 있으면 그대로, 아니면 표의 role */
+export function fitRole(beat: string, role: any, screen: any): string {
+  const b = beatOf(beat);
+  if (!b) return role;
+  const can = (r: string) => {
+    const it = (Array.isArray(screen?.items) ? screen.items : []).filter(Boolean).map(String);
+    const pair = it.filter((x: string) => /\|/.test(x)).length;
+    if (r === 'stat') return /\d/.test(String(screen?.value || ''));
+    if (r === 'compare') return it.length === 2 && pair === 2;
+    if (r === 'timeline') return it.length >= 2 && pair === it.length;
+    if (r === 'points' || r === 'document') return it.length >= 2 && pair === 0;
+    return !!screen?.headline;
+  };
+  if (role !== b.role && (ALT_ROLES[beat] || []).includes(role) && can(role)) return role;
+  // 표의 role 이 숫자 장면인데 숫자가 없으면 기사 카드로
+  if (b.role === 'stat' && !can('stat') && (ALT_ROLES[beat] || []).includes('article') && screen?.headline) return 'article';
+  return b.role;
+}
+
 /** 장면 순서: 이 콘텐츠에서 정한 구성(작업대 › 기획 › 영상 구성) → 설정의 종류별 순서 → 기본 */
 export const orderOf = (s: any, kind?: string | null, c?: any) => {
   const own = c?.editorial?.flow_order;
   if (validOrder(own, kind)) return own as string[];
-  return s?.[FLOW_META[flowKind(kind)].setting] as string[] | undefined;
+  const set = s?.[FLOW_META[flowKind(kind)].setting] as string[] | undefined;
+  // v65 설정에서 순서를 따로 정하지 않았으면, 기획이 인기 영상 흐름을 보고 고른 순서
+  if (freeFlow(s, kind, c) && goodFlow(c?.plan?.flow_order, kind)) return c.plan.flow_order as string[];
+  return set;
 };
 export const DEFAULT_FLOW_ORDER = BEAT_KEYS;
 /** 설정 순서(그 종류의 장면 키 · 첫/마지막 고정 · 최소 5장면)만 사용, 아니면 기본 9장면 */
@@ -279,7 +358,14 @@ const RULES: Record<FlowKind, string[]> = {
     '첫 장면은 결과가 바로 보이게: "무엇을 알면 무엇을 피하는지/얻는지" + 숫자(3가지 · 3개월 등). 인사 · 서론 금지',
     '팁은 구체적 행동 하나씩 (제목 = 행동, items = 근거 · 방법). 일반론 · 뻔한 말 금지. 근거(기관 안내 · 공고 기준)는 조사에 있는 것만',
     '특정 공고의 마감 · 한도를 단정하지 않습니다 (팁 영상은 언제 봐도 맞는 내용). 숫자는 조사 근거가 있을 때만',
-    '말투: 방송 뉴스 브리핑체 "~습니다/~입니다". "첫째 · 둘째 · 셋째"는 팁 장면 도입에만 짧게',
+    '말투: 현장을 잘 아는 사람이 알려 주듯 ("~예요 · ~거든요 · ~습니다" 섞어서). "첫째 · 둘째"로 나열하지 말고 앞 장면을 받아 이어 말하기',
+  ],
+  issue: [
+    '★ 경제 · 사업 소식에서 정책자금으로 잇는 영상입니다. 앞 절반은 소식 자체로 쓸모 있게(무슨 일 · 얼마나 · 왜 · 내 사업에는), 뒤 절반에서 그 상황에 맞는 자금으로 이어집니다. 소식을 미끼로만 쓰지 않습니다',
+    '연결은 한 문장으로 설명돼야 합니다: "이 일 때문에 → 사장님에게 이런 돈이 필요해지고 → 이 자금이 그 용도다". 이 문장이 억지스러우면 다른 자금을 고릅니다',
+    '통계는 공식 발표의 숫자 · 기간 · 기관 그대로. 비교 기준(전년 · 전월)과 기준 시점을 함께. 오래된 숫자를 지금 일처럼 말하지 않습니다',
+    '겁주기 · 과장 금지: "망합니다 · 줄도산 · 큰일" 대신 사실과 할 일. 정책자금이 그 문제를 없애 준다고 말하지 않습니다. 정치적 평가 · 책임 공방은 다루지 않습니다',
+    '말투: 소식을 잘 아는 사람이 알려 주듯 ("~예요 · ~거든요 · ~습니다" 섞어서), 통계 장면은 "~습니다"로 단단하게',
   ],
   info: [
     '★ 정보 영상입니다 — 신청 · 상담 · 진단을 권하지 않습니다. "신청하세요 · 지금 확인하세요 · 무료 진단 · 마감 임박 · 서두르세요" 같은 유도 표현 금지',
@@ -287,7 +373,7 @@ const RULES: Record<FlowKind, string[]> = {
     '체크 장면은 확인할 기준 하나씩 (제목 = 확인할 것, items = 기준 · 예외). 기관 기준 · 공식 안내에 있는 것만, 숫자는 근거가 있을 때만',
     '특정 공고 홍보가 아니라 언제 봐도 맞는 정보 · 제도 설명. 마감 · 한도를 단정하지 않습니다',
     '마지막 장면은 "저장 · 공유 · 정보글 전체 보기"로 차분하게 마무리 (구독 · 저장 권유까지만)',
-    '말투: 설명하는 뉴스 해설체 "~습니다/~입니다". 담담하고 친절하게, 감탄 · 과장 · 재촉 금지',
+    '말투: 헷갈리는 것을 풀어 주듯 차분하게 ("~예요 · ~습니다" 섞어서). 감탄 · 과장 · 재촉 금지, "첫째 · 둘째" 나열 금지',
   ],
   review: [
     '★ 고객 후기 영상입니다 — 등록된 실제 사례(case_id) 한 건의 이야기를 그 대표님 1인칭으로 들려줍니다. 사례가 없으면 만들지 않습니다',
@@ -302,19 +388,20 @@ const RULES: Record<FlowKind, string[]> = {
 const INTRO: Record<FlowKind, string> = {
   briefing: '',
   tip: ' (공고 브리핑이 아니라 "알아두면 돈 되는 팁" 영상 · 랜딩 없이 정보글로 연결)',
+  issue: ' (사장님들이 지금 궁금해하는 경제 · 사업 소식 → 그 상황에 맞는 정책자금 · 랜딩 없이 정보글로 연결)',
   info: ' (신청 유도가 아닌 정보 · 체크리스트 영상 · 랜딩 없이 정보글로 연결 · 끝은 저장 · 공유)',
   review: ' (등록된 실제 사례를 고객 1인칭 이야기로 · 랜딩 없이 후기 정보글(끝에 무료 확인 신청폼)로 연결)',
 };
 
 /** 운영자가 정한 순서(설정 > 장면 순서)를 반영한 장면 지침 — 기획 · 대사 공용 · 종류(브리핑 · 팁 · 정보)별 */
-export function newsFlow(order?: string[] | null, kind?: string | null) {
+export function newsFlow(order?: string[] | null, kind?: string | null, free = false) {
   const fk = flowKind(kind);
   const meta = FLOW_META[fk];
   const keys = flowOrder(order, kind);
   const custom = keys.join() !== meta.keys.join();
   const rows = keys.map((k, i) => { const b = beatOf(k)!; return `| ${i + 1} | ${b.key} | ${b.role} | ${b.label} | ${b.screen} | ${b.narr} | ${b.cap} |`; }).join('\n');
   const ons = keys.map((k, i) => { const b = beatOf(k)!; return `${i + 1}. ${b.key}(${b.role}) — on_screen 예: ${b.on}\n   근거: ${b.research} · 근거가 없을 때: ${b.fallback}`; }).join('\n');
-  return `★ ${meta.title} ${keys.length}장면 — 이 순서 · 이 구성 그대로 만듭니다${INTRO[fk]}${custom ? ' (운영자가 설정에서 정한 순서)' : ''}.
+  return `★ ${meta.title} ${keys.length}장면 — ${free ? '아래는 쓸 수 있는 장면 목록(기본 순서)입니다. 순서는 주제와 인기 영상 흐름에 맞게 고릅니다' : '이 순서 · 이 구성 그대로 만듭니다'}${INTRO[fk]}${custom ? ' (운영자가 설정에서 정한 순서)' : ''}.
 흐름: ${keys.map((k) => beatOf(k)!.label).join(' → ')}${keys.length !== meta.keys.length ? ` (운영자가 ${keys.length}장면으로 정함 — 빠진 장면은 만들지 않습니다)` : ''}
 | 순서 | beat | role | 내용 | 화면 | 내레이션 예 (톤 참고용 · 사실은 조사 기준) | 하단 자막 예 |
 |---|---|---|---|---|---|---|
@@ -324,7 +411,7 @@ ${rows}
 ${ons}
 
 규칙:
-- 장면 수 = ${keys.length}개, id 는 s1~s${keys.length}, 각 장면에 beat 와 role 을 위 표 그대로. 순서를 바꾸거나 장면을 빼지 않습니다 (근거가 없으면 '근거가 없을 때' 방식으로 채움)
+${free ? `- 장면은 위 목록에서 7~${keys.length}개를 골라 배치합니다. 첫 장면 ${keys[0]} 과 마지막 장면 ${keys[keys.length - 1]} 은 고정, 가운데는 순서를 바꾸거나 뺄 수 있습니다 (꼭 있어야 하는 장면: ${MUST_BEATS[fk].join(', ')}). 늘 같은 순서로 쓰지 말고, 이 주제에서 가장 궁금한 것이 늦게 풀리도록 짭니다. 고른 beat 순서를 flow_order 에 적고 structure 도 같은 순서로. id 는 s1 부터\n- 화면 종류(role)는 표가 기본이고, 내용이 더 잘 보이면 바꿀 수 있습니다: ${keys.filter((k) => ALT_ROLES[k]).map((k) => `${k} → ${ALT_ROLES[k].join('/')}`).join(' · ')}. 바꾸면 그 role 의 칸을 채웁니다(compare · timeline 은 "라벨|내용", stat 은 value 숫자). 연달아 같은 role 을 쓰지 않습니다` : `- 장면 수 = ${keys.length}개, id 는 s1~s${keys.length}, 각 장면에 beat 와 role 을 위 표 그대로. 순서를 바꾸거나 장면을 빼지 않습니다 (근거가 없으면 '근거가 없을 때' 방식으로 채움)`}
 ${RULES[fk].map((r) => `- ${r}`).join('\n')}
 - 하단 자막(captions): 장면당 정확히 1줄, 20자 이내, 뉴스 자막처럼 (위 '하단 자막 예' 톤)
 - 화면 제목(headline)은 한 줄 11자 안팎 · 최대 2줄(\\n) — 자막과 같은 문장을 반복하지 말고 화면은 핵심 단어 · 숫자`;

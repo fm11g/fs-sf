@@ -1,6 +1,14 @@
 'use client';
 import React from 'react';
+import dynamic from 'next/dynamic';
 import { beatOf } from '@/lib/motion-guide';
+import { lookDef } from '@/lib/looks';
+import { fontHrefs } from '@/lib/fonts';
+import { NEWS_ROLE_LAYOUT } from '@/lib/motion-guide';
+import { BUILTIN_STYLES, DEFAULT_STYLE_KEY, applyStyle } from '@/lib/video-style';
+import { buildProps } from '@/worker/video/props';
+
+const BoardFrame = dynamic(() => import('./BoardFrame'), { ssr: false, loading: () => <div style={{ width: 200, height: 356, borderRadius: 8, background: '#0B1424' }} /> });
 
 /**
  * 콘티 보기 — 기획(structure.screen) · 대사(scenes.on_screen)를 실제 영상 틀(언론사 템플릿)처럼 9:16 카드로.
@@ -162,9 +170,18 @@ export function fromScript(sc: any, plan?: any): Sc[] {
 export default function Storyboard({ scenes, title, hook }: { scenes: Sc[]; title?: string; hook?: string }) {
   if (!scenes.length) return null;
   const date = kstDate();
+  // v65 화면 구성(look)이 정해진 콘티는 실제 렌더와 같은 그림으로
+  const real = scenes.some((x) => x.screen?.look) ? (() => {
+    try {
+      const navy = BUILTIN_STYLES.find((x) => x.key === DEFAULT_STYLE_KEY)!;
+      const d: any = applyStyle({ scenes: [] }, navy.style); d.caption = { ...d.caption, box: 'lower', label: '정책자금 브리핑' };
+      return buildProps({ design: d, script: { scenes: scenes.map((x) => ({ id: x.id, role: x.role === 'hook' ? 'breaking' : x.role, on_screen: x.screen, captions: [x.caption || ''], narration: x.narration || x.point || '' })) } }, { brand: '오늘의 정책자금', dateLabel: date });
+    } catch { return null; }
+  })() : null;
   const total = scenes.reduce((n, x) => n + Number(x.seconds || 0), 0);
   return (
     <div style={{ marginBottom: 14 }}>
+      {real && fontHrefs().map((hf) => <link key={hf} rel="stylesheet" href={hf} />)}
       <div className="row" style={{ justifyContent: 'space-between', marginBottom: 6 }}>
         <b>🎬 콘티 {title ? `— ${title}` : ''}</b>
         <span className="mute" style={{ fontSize: 12, marginLeft: 8 }}>{scenes.length}장면{total ? ` · ${total}초` : ''}</span>
@@ -174,7 +191,8 @@ export default function Storyboard({ scenes, title, hook }: { scenes: Sc[]; titl
         {scenes.map((s, i) => (
           <div key={s.id} style={{ width: 200, flex: 'none' }}>
             <div style={{ fontSize: 12, marginBottom: 4 }}><b>{i + 1}</b> {beatOf(s.beat)?.label || s.role}{s.seconds ? <span className="mute"> · {s.seconds}초</span> : null}</div>
-            <Card s={s} date={date} />
+            {real ? <BoardFrame props={real} index={i} /> : <Card s={s} date={date} />}
+            {real && s.screen?.look && <div className="mute" style={{ fontSize: 11.5, marginTop: 4 }}>화면: {lookDef(NEWS_ROLE_LAYOUT[s.role || ''] || s.role, s.screen.look)?.label}</div>}
             {(s.narration || s.point) && <div style={{ fontSize: 12, marginTop: 5, lineHeight: 1.45 }}>{s.narration ? `🎙 ${s.narration}` : s.point}</div>}
           </div>
         ))}

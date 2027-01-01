@@ -6,7 +6,7 @@ const nextConfig = {
   experimental: {
     serverComponentsExternalPackages: ['cheerio'],
     // sop/*.md 를 서버 함수 번들에 포함 (기본 SOP 읽기용)
-    outputFileTracingIncludes: { '/api/**/*': ['./sop/**/*'], '/admin/**/*': ['./sop/**/*'] },
+    outputFileTracingIncludes: { '/api/**/*': ['./sop/**/*', './skills/**/*'], '/admin/**/*': ['./sop/**/*'] },
   },
   // 영상 편집기가 worker/video/Short.tsx 를 그대로 씀 → remotion 은 루트 것 하나만 쓰도록 (중복 인스턴스 방지)
   webpack(config) {

@@ -16,6 +16,7 @@ export const SKIP_STEPS: Record<ContentKind, StepKey[]> = {
   tip: ['landing'],
   info: ['landing'],
   review: ['landing'],
+  issue: ['landing'],
   post_only: ['plan', 'script', 'landing', 'design', 'copy', 'render', 'publish'],
 };
 const SKIP_NOTE = (k: ContentKind) => `유형상 생략 (${KIND_LABEL[k]})`;

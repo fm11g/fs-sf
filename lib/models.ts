@@ -41,6 +41,7 @@ export const TASKS: { key: string; label: string; group: '공정 단계' | '검�
   { key: 'research', label: '01 조사', group: '공정 단계', tier: 'deep', why: '웹검색 결과에서 공고·숫자·마감일을 가려내고 출처를 확인', defaults: { claude: 'claude-sonnet-5-5', effort: 'high' }, web: true },
   { key: 'plan', label: '02 기획', group: '공정 단계', tier: 'deep', why: '타깃·각도·훅을 정하는 판단 — 영상 성과를 가장 크게 좌우', defaults: { claude: 'claude-opus-5-5', effort: 'high' } },
   { key: 'script', label: '03 40초 대사', group: '공정 단계', tier: 'deep', why: '짧은 시간 안에 훅·전개·CTA 를 설계하는 창작', defaults: { claude: 'claude-opus-5-5', effort: 'high' } },
+  { key: 'polish', label: '03 대사 다듬기 (작가 스킬)', group: '공정 단계', tier: 'deep', why: '초안을 소리 내어 읽듯 고쳐 자연스럽게 — 사실·숫자는 그대로', defaults: { claude: 'claude-opus-5-5', effort: 'medium' } },
   { key: 'landing', label: '04 랜딩 문구', group: '공정 단계', tier: 'normal', why: '슬롯별 글자수에 맞춰 쓰기 — 정확성 위주', defaults: { claude: 'claude-sonnet-5-5', effort: 'low' } },
   { key: 'design', label: '05 디자인·모션', group: '공정 단계', tier: 'normal', why: '장면 구성·강조어·색을 JSON 으로 — 규칙 기반', defaults: { claude: 'claude-sonnet-5-5', effort: 'low' } },
   { key: 'copy', label: '06 카피(설명·댓글)', group: '공정 단계', tier: 'normal', why: '채널별 설명·고정 댓글·캡션 — 짧은 카피', defaults: { claude: 'claude-sonnet-5-5', effort: 'medium' } },
