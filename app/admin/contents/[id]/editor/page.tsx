@@ -12,6 +12,7 @@ import { NEWS_LAYOUTS, NEWS_THEME } from '@/worker/video/news';
 import MediaField from './MediaField';
 import FlowBox from './FlowBox';
 import { TONES, lookDef, lookOk, looksFor } from '@/lib/looks';
+import PhrasePick from './PhrasePick';
 import SceneForm, { TextIn, convertLayout } from './SceneForm';
 import { Color, Field, FontSelect, Seg, WeightSelect } from './controls';
 import CaptionPanel from './CaptionPanel';
@@ -354,6 +355,7 @@ export default function VideoEditor({ params }: { params: { id: string } }) {
                 </div>
               )}
               <SceneForm key={`${g.id}:${g.layout}`} g={g} news={news} setScene={(fn) => setSceneId(g.id, fn)} />
+              <PhrasePick key={`ph:${g.id}`} slot="headline" kind={c.content_kind || 'briefing'} beat={sc?.beat} not={params.id} onPick={(v) => setSceneId(g.id, (s) => { s.headline = v; })} />
               {news ? (
                 <>
                   {g.layout === 'stat' && <label className="row" style={{ gap: 4 }}><input type="checkbox" checked={g.motion !== 'none'} onChange={(e) => setScene((s) => { s.motion = e.target.checked ? undefined : 'none'; })} /> 숫자 카운트업</label>}
@@ -380,6 +382,7 @@ export default function VideoEditor({ params }: { params: { id: string } }) {
               <Field label="🔊 대사 (AI 목소리가 읽는 문장 · 바꾸면 렌더 때 새로 녹음)">
                 <TextIn key={`n:${g.id}`} multiline rows={3} value={narr} onCommit={(v) => setSceneId(g.id, (s) => { s.narration = v === sc.narration ? undefined : v; })} />
               </Field>
+              <PhrasePick key={`pn:${g.id}`} slot="narration" kind={c.content_kind || 'briefing'} beat={sc?.beat} not={params.id} onPick={(v) => setSceneId(g.id, (s) => { s.narration = v; })} />
               {g.narration && <button onClick={() => setScene((s) => { delete s.narration; })}>원래 대사로</button>}
             </div>
           )}

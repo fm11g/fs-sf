@@ -1,3 +1,4 @@
+import { phrasesFor } from './phrases';
 import { sbAdmin } from './supabase/server';
 import { dispatch, oldWorker } from './github';
 import { ask } from './llm';
@@ -199,7 +200,8 @@ export async function makeVariants(id: string, by: string) {
     const base = cleanSpec(row.spec), s = await getSettings(), cands = await candidates();
     const images = ((row.frames as any[]) || []).map((f) => f.url).filter(Boolean).slice(0, 8);
     const o = { system: SYSTEM, images, maxTokens: 14000, chain: (s as any).llm_chain, task: 'ad_variants', meta: { refTable: 'ad_projects', refId: id, by } };
-    const hook = !!row.auto?.hook && geminiReady(), body = prompt(base, cands, hook);
+    const ph = (s as any).phrases_off === true ? '' : await phrasesFor('ad', { id }).then((x) => x.text).catch(() => '');
+    const hook = !!row.auto?.hook && geminiReady(), body = prompt(base, cands, hook) + ph;
     const res = await ask<any>({ ...o, prompt: body });
     let vs: any[] = (res.data.versions || []).slice(0, 5);
     if (!vs.length) throw new Error('AI 가 버전을 만들지 못했습니다');

@@ -1,4 +1,5 @@
 import { trendFor } from '@/lib/trends';
+import { listPhrases } from '@/lib/phrases';
 import { NextRequest, NextResponse } from 'next/server';
 import { advance, aiDecide, decide, ensureSteps, getOutput, getSettings, newSlug, onEdited, requireApproved, runStep, stepBrief, stepSubmit } from '@/lib/pipeline';
 import { providersStatus, resolveChain } from '@/lib/llm';
@@ -55,6 +56,7 @@ const TOOLS: { name: string; description: string; inputSchema: any; run: (a: any
     if (!c) throw new Error('콘텐츠 없음');
     return a.refresh || !c.trend ? trendFor(c, c.research ? 'plan' : 'research', { force: true, studies: 5, budgetMs: 200_000 }) : c.trend;
   } },
+  { name: 'phrases_get', description: '문구 보관함: 영상에 실제로 쓴 최종 문구(좋은 순). kind=briefing|tip|issue|info|review|ad, slot=hook(첫 문장)|narration|caption|headline|title|short|points|cta|flow, only=pinned|edited. 말투 · 길이만 참고하고 숫자 · 조건은 이번 조사만 쓸 것', inputSchema: obj({ kind: str, slot: str, q: str, only: str, limit: { type: 'number' } }), run: async (a) => { const r = await listPhrases({ kind: a.kind, slot: a.slot, q: a.q, only: a.only, size: a.limit || 30 }); return { total: r.total, items: r.items.map((p) => ({ kind: p.kind, slot: p.slot, beat: p.beat, text: p.text, before: p.before_text, score: p.score, db: p.leads, pinned: p.pinned, topic: p.topic })) }; } },
   { name: 'providers_status', description: '서버 AI 제공자(claude/openai/oss) 준비 상태와 전환 순서', inputSchema: obj({}), run: async () => { const s = await getSettings().catch(() => ({ llm_chain: undefined } as any)); return { ...providersStatus(), effective_chain: resolveChain(s.llm_chain) }; } },
   { name: 'step_decide', description: '단계 산출물 승인/반려. 반려 note 는 다음 재생성의 피드백으로 쓰임', inputSchema: obj({ content_id: str, step: stepEnum, decision: { type: 'string', enum: ['approve', 'reject'] }, note: str }, ['content_id', 'step', 'decision']), run: (a) => decide(a.step, a.content_id, a.decision, a.note || '', 'human') },
   { name: 'step_ai_decide', description: 'AI 검수자에게 판단을 맡김: SOP 체크리스트로 채점해 통과면 승인. apply=true 면 미달 시 피드백 반영 재생성', inputSchema: obj({ content_id: str, step: { type: 'string', enum: AI_STEPS }, apply: { type: 'boolean' } }, ['content_id', 'step']), run: (a) => aiDecide(a.step, a.content_id, !!a.apply) },

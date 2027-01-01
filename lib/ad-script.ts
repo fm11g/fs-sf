@@ -1,3 +1,4 @@
+import { phrasesFor } from './phrases';
 import { sbAdmin } from './supabase/server';
 import { ask } from './llm';
 import { getSettings } from './settings';
@@ -53,12 +54,13 @@ ${text.slice(0, 5000)}
 - title 3줄: 1줄 16자, 2 · 3줄 11자 이내. low 는 22자 이내(bars · dates 는 ""). caps 는 대사 순서대로 1~2줄, 줄마다 32자 이내, 줄 안의 줄바꿈은 " / "
 
 JSON 형식: { "flow": ["참고 대본의 설득 순서"], "title": ["", "", ""], "scenes": [{ "src": 1, "narration": "", "low": "", "caps": "줄\\n줄" }] }`;
-  const s = await getSettings(), o = { system: SYSTEM.replace(/완성된 원본 광고의[^\n]+/, '참고 영상 대본의 설득 흐름을 분석해, 우리 광고의 사실만으로 새 대본을 씁니다. 아래에서 "원본"은 우리 광고를 뜻합니다.').replace(/\n- 다섯 버전은[^\n]+/, ''), maxTokens: 6000, chain: (s as any).llm_chain, task: 'ad_script', meta: { refTable: 'ad_projects', refId: id, by } };
+  const s = await getSettings(), ph = (s as any).phrases_off === true ? '' : await phrasesFor('ad', { id }).then((x) => x.text).catch(() => '');
+  const ask1 = prompt + ph, o = { system: SYSTEM.replace(/완성된 원본 광고의[^\n]+/, '참고 영상 대본의 설득 흐름을 분석해, 우리 광고의 사실만으로 새 대본을 씁니다. 아래에서 "원본"은 우리 광고를 뜻합니다.').replace(/\n- 다섯 버전은[^\n]+/, ''), maxTokens: 6000, chain: (s as any).llm_chain, task: 'ad_script', meta: { refTable: 'ad_projects', refId: id, by } };
   const check = (v: any) => { const c = problems(v, base, brief), k = text && copied(text, (v?.scenes || []).map((x: any) => x.narration).join('\n')); if (k) c.push(`참고 대본과 같은 문장: "${k}…"`); return c; };
   const t0 = Date.now();
-  let r = (await ask<any>({ ...o, prompt })).data, bad = check(r);
+  let r = (await ask<any>({ ...o, prompt: ask1 })).data, bad = check(r);
   if (bad.length && Date.now() - t0 < 110_000) {
-    try { const n = (await ask<any>({ ...o, prompt: `${prompt}\n\n## 고쳐 쓰기\n문제: ${bad.join(' / ')}\n아래 결과에서 문제만 고쳐 같은 JSON 형식으로 다시 쓰세요.\n${JSON.stringify(r)}` })).data, b = check(n); if (b.length < bad.length) { r = { ...r, ...n }; bad = b; } } catch (e) { console.warn('대본 고쳐 쓰기 실패', e); }
+    try { const n = (await ask<any>({ ...o, prompt: `${ask1}\n\n## 고쳐 쓰기\n문제: ${bad.join(' / ')}\n아래 결과에서 문제만 고쳐 같은 JSON 형식으로 다시 쓰세요.\n${JSON.stringify(r)}` })).data, b = check(n); if (b.length < bad.length) { r = { ...r, ...n }; bad = b; } } catch (e) { console.warn('대본 고쳐 쓰기 실패', e); }
   }
   const spec = toSpec(r, base, []);
   if (!Array.isArray(r.scenes) || !r.scenes.length) throw new Error('AI 가 대본을 쓰지 못했습니다. 다시 시도해 주세요');

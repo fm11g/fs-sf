@@ -536,3 +536,18 @@
 #tpf-admin .polished li{margin:6px 0;line-height:1.5}
 #tpf-admin .polished s{color:#94a3b8}
 @media (max-width:480px){#tpf-admin .trend .tr-list{grid-template-columns:1fr}}
+/* v66 문구 보관함 */
+#tpf-admin .ph-list{padding-top:4px;padding-bottom:4px}
+#tpf-admin .ph{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:start;padding:14px 0;border-bottom:1px solid #e6eaf1}
+#tpf-admin .ph:last-child{border-bottom:0}
+#tpf-admin .ph p{margin:0}
+#tpf-admin .ph .ph-t{font-size:15.5px;line-height:1.6;white-space:pre-line;word-break:keep-all}
+#tpf-admin .ph.pin .ph-t{font-weight:600}
+#tpf-admin .ph .ph-b{margin-top:4px;font-size:13px;color:#8a4b12;white-space:pre-line}
+#tpf-admin .ph .mute{margin-top:5px;font-size:12.5px}
+#tpf-admin .ph .row{gap:6px;flex-wrap:nowrap}
+#tpf-admin .ph-pop{margin-top:8px;padding:12px;border:1px solid #dbe1ea;border-radius:8px;background:#fff;max-height:340px;overflow:auto}
+#tpf-admin .ph-pop .mute{margin:8px 0;font-size:12.5px}
+#tpf-admin .ph-o{display:block;width:100%;text-align:left;white-space:pre-line;line-height:1.5;margin-top:6px;height:auto}
+#tpf-admin .ph-o small{display:block;margin-top:3px;color:#6b7686}
+@media (max-width:640px){#tpf-admin .ph{grid-template-columns:1fr;gap:10px}}

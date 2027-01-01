@@ -19,6 +19,7 @@ const FIELDS: [string, string, 'text' | 'number' | 'bool' | 'list' | 'json'][] =
   ['flow_fixed', '장면 순서를 항상 같은 순서로 고정 (끄면 기본: 주제마다 기획이 순서를 고름)', 'bool'],
   ['looks_off', '화면 구성을 기본 모양 하나로 고정 (끄면 기본: 장면마다 다른 구성과 바탕)', 'bool'],
   ['polish_off', '대사 다듬기를 끄기 (기본 켜짐: 초안을 한 번 더 자연스럽게 고침)', 'bool'],
+  ['phrases_off', '문구 보관함 재사용을 끄기 (기본 켜짐: 영상에 쓴 최종 문구를 다음 기획 · 대사 · 디자인 · 카피 · 광고가 참고 — 꺼도 모으기는 계속)', 'bool'],
   ['cta_text', '기본 CTA', 'text'],
   ['offers', '제공 가능한 것 (랜딩 문구가 이 안에서만 약속 — 예: 무료 자금 진단)', 'text'],
   ['lead_webhook', '신청 접수 웹훅 URL (기존 DB 시스템으로 전달, 선택)', 'text'],

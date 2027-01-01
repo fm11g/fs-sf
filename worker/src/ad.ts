@@ -170,6 +170,11 @@ export async function renderAd(id: string) {
     throw e;
   } finally { clearInterval(timer); }
 
+  // 최종 광고 문구를 문구 보관함 · GitHub 에 (실패해도 매일 동기화에서 다시)
+  try {
+    await fetch(`${env('SITE_URL').replace(/\/$/, '')}/api/phrases`, { method: 'POST', signal: AbortSignal.timeout(30_000), headers: { 'content-type': 'application/json', 'x-worker-secret': env('WORKER_SECRET') }, body: JSON.stringify({ action: 'collect', ad_id: id }) });
+  } catch (e: any) { console.warn('문구 보관 요청 실패:', e.message); }
+
   // 5) 원본이면 5가지 버전 자동 제작 (실패해도 완성본은 그대로 — 화면에서 다시 누를 수 있음)
   if (!row.parent_id && row.auto_variants && row.variants_state === 'none') {
     try {

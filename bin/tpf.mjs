@@ -44,6 +44,7 @@ const HELP = `tpf <명령> [인자] [--옵션]
 
 에이전트 직접 작업 (서버 API 키 없이, 지금 이 에이전트가 산출물을 만든다)
   trend <id> [--refresh]            이 주제의 인기 쇼츠 · 흐름 분석 · 관심 키워드
+  phrases [검색어] [--kind tip] [--slot hook|narration|caption|headline|title|cta] [--only pinned|edited] [--limit 30]   영상에 실제로 쓴 최종 문구 (좋은 순)
   brief <id> <step> [--feedback "…"] 지시문(system·task·출력 형식) 받기
   submit <id> <step> <file.json> [--agent codex] [--model claude-opus-5-5 --platform anthropic --in 12000 --out 3000]   만든 JSON 제출 (사용량은 선택)
   set-output <id> <step> <file.json> 산출물 직접 교체
@@ -139,6 +140,7 @@ async function main() {
     case 'perf': return out(await call('performance_overview', { days: Number(a1) || 90 }));
     case 'site-sync': return out(await call('site_sync', { content_id: await id(a1), force: !!flags.force }));
     case 'publish': return out(await call('publish_request', { content_id: await id(a1), ...(flags.targets ? { targets: String(flags.targets).split(',') } : {}) }));
+    case 'phrases': return out(await call('phrases_get', { ...(a1 ? { q: a1 } : {}), ...(flags.kind ? { kind: flags.kind } : {}), ...(flags.slot ? { slot: flags.slot } : {}), ...(flags.only ? { only: flags.only } : {}), ...(flags.limit ? { limit: Number(flags.limit) } : {}) }));
     case 'trend': return out(await call('trend_get', { content_id: await id(a1), ...(flags.refresh ? { refresh: true } : {}) }));
     case 'brief': return out(await call('step_brief', { content_id: await id(a1), step: need(a2, 'step'), ...(flags.feedback ? { feedback: flags.feedback } : {}) }));
     case 'submit': return out(await call('step_submit', { content_id: await id(a1), step: need(a2, 'step'), output: readJson(a3), agent: flags.agent || process.env.TPF_AGENT || 'agent', ...(flags.model || flags.in ? { usage: { model: flags.model, platform: flags.platform, effort: flags.effort, input_tokens: Number(flags.in || 0), output_tokens: Number(flags.out || 0) } } : {}) }));

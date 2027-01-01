@@ -28,6 +28,7 @@ import { assignLooks } from './looks';
 import { polishScript } from './polish';
 import { trendFor } from './trends';
 import { copiedFrom, trendBlock } from './trend-core';
+import { markPhrasesUsed, phrasesFor, repeatChecks } from './phrases';
 import { cleanSheet, sheetFindings } from './landing-sheet';
 import { rankForReview, finalizeReview, reviewResearchFindings, reviewTextFindings } from './review-story';
 import { ensurePlanBeats, ensureScriptBeats, numToken, fillerScene } from './briefing-fill';
@@ -360,7 +361,7 @@ function applyCase(os: any, cases: LandingCase[] | undefined) {
   return { ...os, case_id: k.id, headline: half, sub: who, source: '' };
 }
 
-type Prep = { system: string; prompt: string; webSearch: boolean; maxTokens: number; slots?: any[]; tpl?: any; refs?: number[]; refVideos?: number[]; samples?: number[]; cases?: LandingCase[]; casePos?: Record<number, CaseField[]>; style?: StyleRow; assets?: { id: number; kind: string; url: string; name?: string; note?: string }[]; images?: string[] };
+type Prep = { system: string; prompt: string; webSearch: boolean; maxTokens: number; slots?: any[]; tpl?: any; refs?: number[]; refVideos?: number[]; samples?: number[]; phrases?: number[]; cases?: LandingCase[]; casePos?: Record<number, CaseField[]>; style?: StyleRow; assets?: { id: number; kind: string; url: string; name?: string; note?: string }[]; images?: string[] };
 type Gen = { output: any; notes: any; usage: Usage; slots?: any[]; provider?: string; model?: string; tried?: any[]; input?: { system: string; prompt: string }; candidates?: number; pred_score?: number | null; judge?: any; refs?: number[] };
 
 /** 이 단계에서 모델(또는 에이전트)이 받을 지시문 전체 */
@@ -445,6 +446,10 @@ async function prepare(step: StepKey, c: any, s: Settings, sop: Sop, feedback?: 
     prep.prompt += fs.text;
     prep.refs = fs.ids;
   } catch { /* 예시 없음 */ }
+  // v66 문구 보관함: 영상에 실제로 쓴 우리 문구 중 좋은 것 (실패해도 단계는 계속)
+  if (s.phrases_off !== true && ['plan', 'script', 'design', 'copy'].includes(step)) {
+    try { const b = await phrasesFor(step, c); prep.prompt += b.text; prep.phrases = b.ids; } catch (e: any) { console.warn('문구 보관함 건너뜀', e?.message); }
+  }
   // 참고 대사 샘플: 고른 샘플(없으면 기본 적용 샘플)의 말투 · 리듬대로
   if (step === 'script') {
     try {
@@ -739,6 +744,7 @@ async function generate(step: StepKey, c: any, s: Settings, sop: Sop, feedback?:
   }
   if (prep.refVideos?.length) markUsed(prep.refVideos).catch(() => {});
   if (prep.samples?.length) markSamplesUsed(prep.samples).catch(() => {});
+  if (prep.phrases?.length) markPhrasesUsed(prep.phrases).catch(() => {});
   const pred = judge?.scores?.find((x: any) => x.i === pick)?.score ?? null;
   return {
     ...gen, usage: add(gen.usage, usage), provider: res.provider, model: res.model, tried: res.tried,
@@ -780,6 +786,7 @@ async function settle(step: StepKey, contentId: string, row: StepRow, s: Setting
   let usage = gen.usage;
   let checks = lint(step, gen.output, c, s, { slots: gen.slots });
   try { const nv = await noveltyChecks(step, gen.output, c); if (nv.length) checks = [...checks.filter((x) => x.level !== 'ok'), ...nv]; } catch { /* 무시 */ }
+  try { const rp = await repeatChecks(step, gen.output, c); if (rp.length) checks = [...checks.filter((x) => x.level !== 'ok'), ...rp]; } catch { /* 027 마이그레이션 전 */ }
   let aiReview: any = null;
   let state: StepRow['state'] = 'review';
   let decidedBy: string | null = null;

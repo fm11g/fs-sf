@@ -18,6 +18,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     { href: '/admin/program-changes', label: '공고 변경 확인', block: 'board' },
   ] },
   { title: '콘텐츠 자산', items: [
+    { href: '/admin/phrases', label: '문구 보관함', block: 'script_samples' },
     { href: '/admin/script-samples', label: '대사 샘플', block: 'script_samples' },
     { href: '/admin/styles', label: '영상 스타일', block: 'styles' },
     { href: '/admin/references', label: '참고 영상', block: 'references' },

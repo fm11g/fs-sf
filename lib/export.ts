@@ -8,6 +8,7 @@ import { summarize } from './email';
 import { learningData } from './learn-data';
 import { learningNotesMd } from './learn-notes';
 import { getSop } from './sop';
+import { bookMd, itemMd, type Phrase, type PhraseDraft } from './phrase-core';
 
 /**
  * 모든 결과물·중간 데이터 → GitHub(data 브랜치) + 구글 시트
@@ -19,6 +20,7 @@ import { getSop } from './sop';
  *   ratings/<step>/<gold|silver|neutral|negative>/…   점수 매긴 결과물 (등급별 폴더)
  *   pairs/<step>/…                                     사람이 고친 예 (AI 원본 ↔ 최종본)
  *   datasets/<step>/sft.jsonl · preference.jsonl · negative.jsonl
+ *   phrases/items/YYYY-MM/<slug>.md · phrases/<종류>.md · phrases/phrases.jsonl   영상에 실제로 쓴 최종 문구
  *   index/ratings.csv · index/summary.json
  *   learnings/<NN-step>.md · sop/<NN-step>.md · sop-history/<step>/…
  */
@@ -129,6 +131,42 @@ export async function exportRating(exemplarId: number, oldPath?: string | null) 
       ]],
     },
   });
+}
+
+/** 영상 1편의 최종 문구 → 읽는 글자 파일 (v66) */
+export async function exportPhraseItem(m: { source: string; ref_id: string; slug: string | null; kind: string; topic: string | null; score: number | null; leads: number | null; final_at: string }, rows: PhraseDraft[]) {
+  // 다시 렌더해도 같은 파일을 고치도록 폴더는 콘텐츠 번호(슬러그)의 날짜 기준
+  const month = /^\d{4}-\d{2}/.exec(m.slug || '')?.[0] || (m.source === 'ad' ? 'ads' : 'etc');
+  return enqueue('phrase', m.ref_id, { files: [{ path: `data/phrases/items/${month}/${m.slug || m.ref_id}.md`, content: itemMd(m, rows) }], message: `data(phrase): ${m.slug || m.ref_id} 최종 문구` });
+}
+
+/** 문구 모음(종류별) · 전체 JSONL · 최종본 학습 데이터 */
+async function phraseFiles(): Promise<DataFile[]> {
+  const db = sbAdmin(), all: Phrase[] = [], files: DataFile[] = [];
+  for (let from = 0; from < 40_000; from += 1000) {
+    const { data, error } = await db.from('phrase_book').select('*').order('id').range(from, from + 999);
+    if (error) { console.warn('문구 보관함 내보내기 건너뜀', error.message); return []; }
+    all.push(...((data || []) as Phrase[]));
+    if ((data || []).length < 1000) break;
+  }
+  if (!all.length) return [];
+  for (const k of [...new Set(all.map((p) => p.kind))]) files.push({ path: `data/phrases/${k}.md`, content: bookMd(k, all) });
+  files.push({ path: 'data/phrases/phrases.jsonl', content: all.map((p) => JSON.stringify({ id: p.id, source: p.source, slug: p.slug, kind: p.kind, topic: p.topic, slot: p.slot, ord: p.ord, beat: p.beat, role: p.role, text: p.text, before: p.before_text, score: p.score, leads: p.leads, pinned: p.pinned, hidden: p.hidden, final_at: p.final_at })).join('\n') + '\n' });
+  // 점수를 안 매겼어도 영상으로 나간 대사는 지시문 → 최종본 한 쌍으로 (제외한 문구가 있거나 ★2 이하인 영상은 뺌)
+  const say = new Map<string, Phrase[]>();
+  for (const p of all) if (p.source === 'content' && p.slot === 'narration') (say.get(p.ref_id) || say.set(p.ref_id, []).get(p.ref_id)!).push(p);
+  const ids = [...say.entries()].filter(([, l]) => !l.some((p) => p.hidden) && (l[0].score == null || l[0].score > 2)).sort((a, b) => b[1][0].final_at.localeCompare(a[1][0].final_at)).slice(0, 300).map(([id]) => id);
+  const out: string[] = [];
+  for (let i = 0; i < ids.length; i += 50) {
+    const { data } = await db.from('steps').select('content_id, ai_input').eq('step', 'script').in('content_id', ids.slice(i, i + 50));
+    for (const r of data || []) {
+      if (!r.ai_input?.prompt) continue;
+      const l = say.get(r.content_id)!.sort((a, b) => a.ord - b.ord);
+      out.push(JSON.stringify({ slug: l[0].slug, kind: l[0].kind, score: l[0].score, leads: l[0].leads, edited: l.some((p) => p.before_text), messages: [...msg(r.ai_input), { role: 'assistant', content: JSON.stringify({ scenes: l.map((p) => ({ beat: p.beat, role: p.role, narration: p.text })) }) }] }));
+    }
+  }
+  if (out.length) files.push({ path: 'data/datasets/script/final.jsonl', content: out.join('\n') + '\n' });
+  return files;
 }
 
 /** SOP 변경(제안 반영·거절) + 현재 SOP 스냅샷 + 학습 노트 */
@@ -258,6 +296,8 @@ export async function rebuildDatasets() {
     summary.steps[d.key] = { label: d.label, ratings: L.counts.rated, avg: L.avg, sft: sft.length, preference: pref.length, negative: neg.length, sop_trend: L.sopTrend.slice(-5), top_lift: L.lift.slice(0, 5) };
   }
 
+  files.push(...await phraseFiles().catch((e) => { console.warn('문구 모음 실패', e?.message); return [] as DataFile[]; }));
+
   const head = ['id', 'created_at', 'step', 'score', 'tier', 'kind', 'tags', 'note', 'slug', 'topic', 'provider', 'model', 'sop_hash', 'source', 'github_path', ...FEATURE_COLUMNS];
   const csv = [head.join(','), ...all.map((e: any) => [e.id, e.created_at, e.step, e.score ?? '', tierOf(e.score), e.kind, (e.tags || []).join('|'), e.note, slugOf.get(e.content_id) || '', e.topic, e.provider, e.model, e.sop_hash, e.source, e.github_path,
     ...FEATURE_COLUMNS.map((k) => e.features?.[k] ?? '')].map(csvCell).join(','))].join('\n');
@@ -316,6 +356,10 @@ const DATA_README = `# 오늘의 정책자금 — 학습 데이터
 | datasets/<단계>/sft.jsonl | ★4 이상 · chat 형식 {messages:[system,user,assistant]} — 지도 미세조정용 | 매일 |
 | datasets/<단계>/preference.jsonl | 사람 수정 쌍 {input, preferred_output, non_preferred_output} — 선호 학습(DPO)용 | 매일 |
 | datasets/<단계>/negative.jsonl | ★2 이하 + 이유 — 피할 예시 | 매일 |
+| phrases/items/YYYY-MM/<슬러그>.md | 영상 1편에 실제로 들어간 최종 문구 (대사 · 자막 · 화면 글 · 제목 · 고치기 전 문장) | 렌더 · 업로드 완료 때 |
+| phrases/<종류>.md | 종류별 좋은 문구 모음 (고정 · 성과 · DB 순) | 매일 |
+| phrases/phrases.jsonl | 모든 최종 문구 한 줄씩 | 매일 |
+| datasets/script/final.jsonl | 대사 지시문 → 영상에 쓴 최종 대사 (점수를 안 매긴 것도 포함) | 매일 |
 | index/ratings.csv | 모든 평가 한 표 (점수 · 등급 · 내 태그 · 특징 태그 열 분리) | 매일 |
 | index/summary.json | 단계별 평균 점수 · SOP 버전별 점수 · 점수를 올린 조건 | 매일 |
 | learnings/<NN-단계>.md | 지금까지의 학습 노트 (SOP 정리 때 AI 가 읽는 원본) | SOP 변경·매일 |
